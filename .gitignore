@@ -34,3 +34,8 @@ datasets/raw_sensitive/
 
 # Logs
 *.log
+# Database certificates and credentials
+database/certs/
+.env
+.env.*
+!.env.example

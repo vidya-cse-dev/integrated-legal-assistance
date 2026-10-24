@@ -1,4 +1,5 @@
-
+from app.admin.dataset_routes import router as dataset_router
+from app.models.dataset_upload import DatasetUpload
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.court.case_routes import router as case_router
@@ -30,7 +31,7 @@ app.include_router(court_router)
 app.include_router(admin_router)
 app.include_router(analytics_router)
 app.include_router(case_router)
-
+app.include_router(dataset_router)
 
 @app.get("/")
 def root():

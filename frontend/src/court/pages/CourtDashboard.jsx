@@ -1,433 +1,474 @@
 
-import { useEffect, useState } from 'react'
+import { useMemo, useState } from 'react'
 import '../CourtDashboard.css'
 
 const API_BASE_URL = 'http://127.0.0.1:8000'
 
-function CourtDashboard() {
-  const [summary, setSummary] = useState(null)
-  const [dailyData, setDailyData] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+const historicalClusters = [
+  {
+    name: 'Duration Group 1',
+    cases: 981788,
+    median: 4,
+    range: '1–11 days',
+  },
+  {
+    name: 'Duration Group 2',
+    cases: 1104787,
+    median: 31,
+    range: '12–80 days',
+  },
+  {
+    name: 'Duration Group 3',
+    cases: 1298832,
+    median: 197,
+    range: '81–1,554 days',
+  },
+]
 
+const formatNumber = (value) => value.toLocaleString('en-IN')
+
+function calculateDuration(filingDate, decisionDate) {
+  if (!filingDate || !decisionDate) return null
+
+  const start = new Date(`${filingDate}T00:00:00Z`)
+  const end = new Date(`${decisionDate}T00:00:00Z`)
+
+  return Math.round((end - start) / 86400000)
+}
+
+function CourtAnalytics() {
   const [cases, setCases] = useState([])
-  const [casesLoading, setCasesLoading] = useState(true)
-  const [casesError, setCasesError] = useState('')
-  const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
+  const [caseNumber, setCaseNumber] = useState('')
+  const [title, setTitle] = useState('')
+  const [caseType, setCaseType] = useState('')
+  const [courtName, setCourtName] = useState('')
+  const [filingDate, setFilingDate] = useState('')
+  const [decisionDate, setDecisionDate] = useState('')
+  const [nextHearingDate, setNextHearingDate] = useState('')
+  const [status, setStatus] = useState('pending')
+  const [description, setDescription] = useState('')
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [filterStatus, setFilterStatus] = useState('all')
 
-  useEffect(() => {
-    let cancelled = false
+  const caseAnalytics = useMemo(() => {
+    const pending = cases.filter(
+      (item) => item.status.toLowerCase() === 'pending',
+    ).length
 
-    async function fetchAnalytics() {
-      try {
-        setLoading(true)
-        setError('')
+    const disposedCases = cases.filter(
+      (item) => item.status.toLowerCase() === 'disposed',
+    )
 
-        const [summaryResponse, dailyResponse] = await Promise.all([
-          fetch(`${API_BASE_URL}/admin/analytics/summary`),
-          fetch(`${API_BASE_URL}/admin/analytics/daily`),
-        ])
+    const durations = disposedCases
+      .map((item) =>
+        calculateDuration(item.filing_date, item.decision_date),
+      )
+      .filter((duration) => duration !== null && duration >= 0)
 
-        if (!summaryResponse.ok || !dailyResponse.ok) {
-          throw new Error('Unable to load analytics from the server.')
-        }
+    const averageDuration = durations.length
+      ? durations.reduce((sum, value) => sum + value, 0) /
+        durations.length
+      : null
 
-        const summaryResult = await summaryResponse.json()
-        const dailyResult = await dailyResponse.json()
+    return {
+      total: cases.length,
+      pending,
+      disposed: disposedCases.length,
+      averageDuration,
+    }
+  }, [cases])
 
-        if (!cancelled) {
-          setSummary(summaryResult)
-          setDailyData(
-            Array.isArray(dailyResult)
-              ? dailyResult
-              : dailyResult.value ?? [],
-          )
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : 'Something went wrong while loading analytics.',
-          )
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
+  const filteredCases = useMemo(() => {
+    if (filterStatus === 'all') return cases
+
+    return cases.filter(
+      (item) => item.status.toLowerCase() === filterStatus,
+    )
+  }, [cases, filterStatus])
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setMessage('')
+    setError('')
+
+    if (
+      !caseNumber.trim() ||
+      !title.trim() ||
+      !caseType ||
+      !courtName.trim() ||
+      !filingDate
+    ) {
+      setError('Please fill in all required fields.')
+      return
+    }
+
+    if (decisionDate && decisionDate < filingDate) {
+      setError('Decision date cannot be earlier than filing date.')
+      return
+    }
+
+    if (nextHearingDate && nextHearingDate < filingDate) {
+      setError('Next hearing date cannot be earlier than filing date.')
+      return
+    }
+
+    if (status === 'disposed' && !decisionDate) {
+      setError('Enter a decision date for a disposed case.')
+      return
+    }
+
+    if (status === 'pending' && decisionDate) {
+      setError('Remove the decision date for a pending case.')
+      return
+    }
+
+    if (status === 'disposed' && nextHearingDate) {
+      setError('A disposed case cannot have a next hearing date.')
+      return
+    }
+
+    const payload = {
+      case_number: caseNumber.trim(),
+      title: title.trim(),
+      case_type: caseType,
+      court_name: courtName.trim(),
+      status,
+      filing_date: filingDate,
+      decision_date: decisionDate || null,
+      next_hearing_date: nextHearingDate || null,
+      description: description.trim() || null,
+    }
+
+    setSaving(true)
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/court/cases`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      })
+
+      const result = await response.json().catch(() => null)
+
+      if (!response.ok) {
+        const detail = result?.detail
+        const messageText = Array.isArray(detail)
+          ? detail.map((item) => item.msg).join(', ')
+          : typeof detail === 'string'
+            ? detail
+            : 'Unable to save the case.'
+
+        throw new Error(messageText)
       }
+
+      setCases((previous) => [
+        {
+          ...result,
+          status: result.status || status,
+        },
+        ...previous.filter((item) => item.id !== result.id),
+      ])
+
+      setCaseNumber('')
+      setTitle('')
+      setCaseType('')
+      setCourtName('')
+      setFilingDate('')
+      setDecisionDate('')
+      setNextHearingDate('')
+      setStatus('pending')
+      setDescription('')
+      setMessage(`Case ${result.case_number} saved successfully to MySQL.`)
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'An unexpected error occurred while saving the case.',
+      )
+    } finally {
+      setSaving(false)
     }
-
-    fetchAnalytics()
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-
-    async function fetchCases() {
-      try {
-        setCasesLoading(true)
-        setCasesError('')
-
-        const params = new URLSearchParams()
-
-        if (search.trim()) params.set('search', search.trim())
-        if (statusFilter) params.set('status_filter', statusFilter)
-
-        const query = params.toString()
-        const url = `${API_BASE_URL}/court/cases${query ? `?${query}` : ''}`
-
-        const response = await fetch(url)
-
-        if (!response.ok) {
-          throw new Error('Unable to load court cases.')
-        }
-
-        const result = await response.json()
-
-        if (!cancelled) {
-          setCases(Array.isArray(result) ? result : [])
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setCasesError(
-            err instanceof Error
-              ? err.message
-              : 'Something went wrong while loading cases.',
-          )
-        }
-      } finally {
-        if (!cancelled) setCasesLoading(false)
-      }
-    }
-
-    fetchCases()
-
-    return () => {
-      cancelled = true
-    }
-  }, [search, statusFilter])
-
-  const services = [
-    {
-      icon: 'CM',
-      title: 'Case Management',
-      description: 'View and manage registered court cases.',
-      action: 'View cases',
-      href: '#cases',
-    },
-    {
-      icon: 'HS',
-      title: 'Hearing Schedule',
-      description: 'Organize upcoming hearings and court dates.',
-      action: 'View schedule',
-      href: '#hearings',
-    },
-    {
-      icon: 'CT',
-      title: 'Court Access',
-      description: 'Submit and track court access requests.',
-      action: 'Manage access',
-      href: '#access',
-    },
-    {
-      icon: 'CA',
-      title: 'Case Analytics',
-      description: 'Review case activity and court statistics.',
-      action: 'View analytics',
-      href: '#analytics',
-    },
-  ]
-
-  const metrics = summary
-    ? [
-        { label: 'Total Requests', value: summary.total_requests ?? 0 },
-        { label: 'Pending', value: summary.pending_requests ?? 0 },
-        { label: 'Approved', value: summary.approved_requests ?? 0 },
-        { label: 'Rejected', value: summary.rejected_requests ?? 0 },
-      ]
-    : []
-
-  const maxDailyRequests = Math.max(
-    1,
-    ...dailyData.map((item) => Number(item.total_requests) || 0),
-  )
+  }
 
   return (
-    <div className="court-dashboard">
-      <header className="court-header">
-        <a className="court-brand" href="#home">
-          <span className="court-brand-icon">NM</span>
-          <span>
-            <strong>NyayaMarga</strong>
-            <small>COURT MANAGEMENT PORTAL</small>
-          </span>
-        </a>
-
-        <nav className="court-navigation">
-          <a className="active" href="#home">Dashboard</a>
-          <a href="#cases">Cases</a>
-          <a href="#hearings">Hearings</a>
-          <a href="#analytics">Analytics</a>
-        </nav>
-
-        <div className="court-profile">
-          <span className="court-avatar">C</span>
-          <span className="court-profile-label">Court Portal</span>
+    <section className="court-section" id="court-analytics">
+      <div className="court-section-heading">
+        <div>
+          <p className="court-eyebrow">COURT ADMINISTRATION</p>
+          <h2>Interactive Court Analytics</h2>
         </div>
-      </header>
+        <p>Historical insights and live case records</p>
+      </div>
 
-      <main className="court-main" id="home">
-        <section className="court-welcome">
-          <div>
-            <p className="court-eyebrow">
-              INTEGRATED LEGAL ASSISTANCE SYSTEM
-            </p>
-            <h1>Welcome to the Court Portal</h1>
-            <p className="court-welcome-description">
-              Manage court information, access requests, and case-related
-              services from one centralized workspace.
-            </p>
-          </div>
-          <div className="court-emblem" aria-hidden="true">NM</div>
-        </section>
+      <div className="court-notice">
+        <div>
+          <h3>Register a court case</h3>
+          <p>
+            Save a new case to the backend database. Saved cases remain
+            available after refreshing the dashboard.
+          </p>
 
-        <section className="court-section">
-          <div className="court-section-heading">
-            <div>
-              <p className="court-eyebrow">YOUR WORKSPACE</p>
-              <h2>Court Services</h2>
-            </div>
-            <p>Select a service to get started.</p>
-          </div>
-
-          <div className="court-service-grid">
-            {services.map((service) => (
-              <article className="court-service-card" key={service.title}>
-                <div className="court-service-icon">{service.icon}</div>
-                <h3>{service.title}</h3>
-                <p>{service.description}</p>
-                <a href={service.href} className="court-service-link">
-                  {service.action} <span>&rarr;</span>
-                </a>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="court-section" id="cases">
-          <div className="court-section-heading">
-            <div>
-              <p className="court-eyebrow">CASE RECORDS</p>
-              <h2>Case Management</h2>
-            </div>
-            <p>{cases.length} case(s) shown</p>
-          </div>
-
-          <div className="court-case-controls">
+          <form className="court-case-controls" onSubmit={handleSubmit}>
             <input
-              type="search"
-              aria-label="Search court cases"
-              placeholder="Search by case number, title, or court..."
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              type="text"
+              aria-label="Case number"
+              placeholder="Case number (e.g. NM-2026-002)"
+              value={caseNumber}
+              onChange={(event) => setCaseNumber(event.target.value)}
+              maxLength={100}
+              required
+            />
+
+            <input
+              type="text"
+              aria-label="Case title"
+              placeholder="Case title"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              maxLength={250}
+              minLength={2}
+              required
             />
 
             <select
-              aria-label="Filter cases by status"
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
+              aria-label="Case type"
+              value={caseType}
+              onChange={(event) => setCaseType(event.target.value)}
+              required
             >
-              <option value="">All statuses</option>
-              <option value="pending">Pending</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
-              <option value="closed">Closed</option>
+              <option value="">Select case type</option>
+              <option value="Civil">Civil</option>
+              <option value="Criminal">Criminal</option>
+              <option value="Writ Petition">Writ Petition</option>
+              <option value="Appeal">Appeal</option>
+              <option value="Other">Other</option>
             </select>
+
+            <input
+              type="text"
+              aria-label="Court name"
+              placeholder="Enter court name"
+              value={courtName}
+              onChange={(event) => setCourtName(event.target.value)}
+              maxLength={200}
+              minLength={2}
+              required
+            />
+
+            <label>
+              Filing date
+              <input
+                type="date"
+                value={filingDate}
+                onChange={(event) => setFilingDate(event.target.value)}
+                required
+              />
+            </label>
+
+            <label>
+              Decision date
+              <input
+                type="date"
+                value={decisionDate}
+                min={filingDate || undefined}
+                onChange={(event) => setDecisionDate(event.target.value)}
+              />
+            </label>
+
+            <label>
+              Next hearing date
+              <input
+                type="date"
+                value={nextHearingDate}
+                min={filingDate || undefined}
+                onChange={(event) =>
+                  setNextHearingDate(event.target.value)
+                }
+              />
+            </label>
+
+            <select
+              aria-label="Case status"
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+            >
+              <option value="pending">Pending</option>
+              <option value="disposed">Disposed</option>
+            </select>
+
+            <textarea
+              aria-label="Case description"
+              placeholder="Case description (optional)"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              maxLength={5000}
+              rows={3}
+            />
+
+            <button
+              type="submit"
+              className="court-analytics-button"
+              disabled={saving}
+            >
+              {saving ? 'Saving case...' : 'Save case'}
+            </button>
+          </form>
+
+          {message && (
+            <p className="court-analytics-message" role="status">
+              {message}
+            </p>
+          )}
+
+          {error && (
+            <p className="court-analytics-message" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="court-service-grid">
+        <article className="court-service-card">
+          <p>Cases saved this session</p>
+          <h3>{formatNumber(caseAnalytics.total)}</h3>
+        </article>
+
+        <article className="court-service-card">
+          <p>Pending cases saved this session</p>
+          <h3>{formatNumber(caseAnalytics.pending)}</h3>
+        </article>
+
+        <article className="court-service-card">
+          <p>Disposed cases saved this session</p>
+          <h3>{formatNumber(caseAnalytics.disposed)}</h3>
+        </article>
+
+        <article className="court-service-card">
+          <p>Average disposal duration</p>
+          <h3>
+            {caseAnalytics.averageDuration === null
+              ? '—'
+              : `${caseAnalytics.averageDuration.toFixed(1)} days`}
+          </h3>
+        </article>
+      </div>
+
+      <div className="court-notice">
+        <div>
+          <h3>Cases saved in this session</h3>
+
+          <div className="court-case-controls">
+            <select
+              aria-label="Filter new cases by status"
+              value={filterStatus}
+              onChange={(event) => setFilterStatus(event.target.value)}
+            >
+              <option value="all">All cases</option>
+              <option value="pending">Pending</option>
+              <option value="disposed">Disposed</option>
+            </select>
+
+            <span>{filteredCases.length} case(s) displayed</span>
           </div>
 
-          {casesLoading && <p role="status">Loading court cases...</p>}
-
-          {!casesLoading && casesError && (
-            <div className="court-notice" role="alert">
-              <span className="court-notice-icon">!</span>
-              <div>
-                <h3>Cases unavailable</h3>
-                <p>{casesError}</p>
-                <p>Check that the FastAPI backend is running on port 8000.</p>
-              </div>
-            </div>
-          )}
-
-          {!casesLoading && !casesError && cases.length === 0 && (
-            <div className="court-notice">
-              <span className="court-notice-icon">i</span>
-              <div>
-                <h3>No cases found</h3>
-                <p>Try another search term or status filter.</p>
-              </div>
-            </div>
-          )}
-
-          {!casesLoading && !casesError && cases.length > 0 && (
+          {filteredCases.length === 0 ? (
+            <p>
+              No cases have been saved through this form in the current
+              session yet.
+            </p>
+          ) : (
             <div className="court-case-list">
-              {cases.map((courtCase) => (
-                <article className="court-case-card" key={courtCase.id}>
+              {filteredCases.map((item) => (
+                <article className="court-case-card" key={item.id}>
                   <div className="court-case-heading">
                     <div>
-                      <p className="court-eyebrow">
-                        {courtCase.case_number}
-                      </p>
-                      <h3>{courtCase.title}</h3>
+                      <p className="court-eyebrow">{item.case_number}</p>
+                      <h3>{item.title}</h3>
                     </div>
                     <span
                       className={`court-case-status status-${String(
-                        courtCase.status,
+                        item.status,
                       ).toLowerCase()}`}
                     >
-                      {courtCase.status}
+                      {item.status}
                     </span>
                   </div>
 
                   <div className="court-case-details">
-                    <p><strong>Case type:</strong> {courtCase.case_type}</p>
-                    <p><strong>Court:</strong> {courtCase.court_name}</p>
-                    <p><strong>Filing date:</strong> {courtCase.filing_date}</p>
                     <p>
-                      <strong>Next hearing:</strong>{' '}
-                      {courtCase.next_hearing_date || 'Not scheduled'}
+                      <strong>Case type:</strong> {item.case_type}
+                    </p>
+                    <p>
+                      <strong>Court:</strong> {item.court_name}
+                    </p>
+                    <p>
+                      <strong>Filing date:</strong> {item.filing_date}
+                    </p>
+                    <p>
+                      <strong>Decision date:</strong>{' '}
+                      {item.decision_date || 'Not decided'}
+                    </p>
+                    <p>
+                      <strong>Duration:</strong>{' '}
+                      {calculateDuration(
+                        item.filing_date,
+                        item.decision_date,
+                      ) === null
+                        ? 'Not available'
+                        : `${calculateDuration(
+                            item.filing_date,
+                            item.decision_date,
+                          )} days`}
                     </p>
                   </div>
-
-                  {courtCase.description && (
-                    <p className="court-case-description">
-                      {courtCase.description}
-                    </p>
-                  )}
                 </article>
               ))}
             </div>
           )}
-        </section>
+        </div>
+      </div>
 
-        <section className="court-section" id="analytics">
-          <div className="court-section-heading">
-            <div>
-              <p className="court-eyebrow">LIVE BACKEND DATA</p>
-              <h2>Access Request Analytics</h2>
-            </div>
-            <p>Request status overview</p>
-          </div>
-
-          {loading && <p role="status">Loading analytics...</p>}
-
-          {!loading && error && (
-            <div className="court-notice" role="alert">
-              <span className="court-notice-icon">!</span>
-              <div>
-                <h3>Analytics unavailable</h3>
-                <p>{error}</p>
-                <p>Check that the FastAPI backend is running on port 8000.</p>
-              </div>
-            </div>
-          )}
-
-          {!loading && !error && summary && (
-            <>
-              <div className="court-service-grid">
-                {metrics.map((metric) => (
-                  <article className="court-service-card" key={metric.label}>
-                    <p>{metric.label}</p>
-                    <h3>{metric.value}</h3>
-                  </article>
-                ))}
-              </div>
-
-              <section className="court-notice">
-                <span className="court-notice-icon">i</span>
-                <div>
-                  <h3>Daily request activity</h3>
-                  {dailyData.length === 0 ? (
-                    <p>No daily activity data is available yet.</p>
-                  ) : (
-                    <div className="court-daily-list">
-                      {dailyData.map((item) => (
-                        <div className="court-daily-row" key={item.date}>
-                          <span>{item.date}</span>
-                          <div
-                            className="court-daily-track"
-                            aria-label={`${item.total_requests} requests`}
-                          >
-                            <div
-                              className="court-daily-bar"
-                              style={{
-                                width: `${
-                                  (Number(item.total_requests || 0) /
-                                    maxDailyRequests) *
-                                  100
-                                }%`,
-                              }}
-                            />
-                          </div>
-                          <strong>{item.total_requests}</strong>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </section>
-            </>
-          )}
-
-          <p className="court-analytics-note">
-            These metrics represent access requests, not the total number of
-            court cases.
+      <div className="court-notice">
+        <div>
+          <h3>Historical K-Means duration analysis</h3>
+          <p>
+            These groups were produced by the trained model using
+            historical case durations alone. New case entries do not
+            change these historical cluster counts.
           </p>
-        </section>
 
-        <section className="court-notice" id="hearings">
-          <span className="court-notice-icon">i</span>
-          <div>
-            <h3>Hearing Schedule</h3>
-            <p>
-              Upcoming hearing dates are available in each case record above.
-              A dedicated hearing calendar can be added next.
-            </p>
+          <div className="court-daily-list">
+            {historicalClusters.map((cluster) => (
+              <div key={cluster.name}>
+                <p>
+                  <strong>{cluster.name}</strong>
+                  {' · '}
+                  {formatNumber(cluster.cases)} cases
+                </p>
+                <p>
+                  Median duration: {cluster.median} days
+                  {' · '}
+                  Range: {cluster.range}
+                </p>
+              </div>
+            ))}
           </div>
-        </section>
+        </div>
+      </div>
 
-        <section className="court-notice" id="access">
-          <span className="court-notice-icon">i</span>
-          <div>
-            <h3>Court Access</h3>
-            <p>
-              Court access requests are managed through the existing access
-              request API and Admin review workflow.
-            </p>
-          </div>
-        </section>
-
-        <section className="court-notice">
-          <span className="court-notice-icon">i</span>
-          <div>
-            <h3>System information</h3>
-            <p>
-              Case Management now reads case records from the backend.
-              Access request analytics remain separate from case statistics.
-            </p>
-          </div>
-        </section>
-      </main>
-
-      <footer className="court-footer">
-        <span>NyayaMarga &middot; Court Management Portal</span>
-        <span>NyayaMarga — The Path to Accessible Justice</span>
-      </footer>
-    </div>
+      <p className="court-analytics-note">
+        Cases submitted through this form are stored in MySQL. The session
+        counters show cases saved through this form during the current
+        browser session; they are not totals for the entire database.
+        Historical K-Means results remain separate from live case records.
+      </p>
+    </section>
   )
 }
 
-export default CourtDashboard
+export default CourtAnalytics

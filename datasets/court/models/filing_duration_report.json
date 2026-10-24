@@ -1,0 +1,34 @@
+{
+  "model": "Random Forest Regression",
+  "prediction_point": "Case filing",
+  "dataset": "court_admin_historical_case_dataset.csv",
+  "eligible_records": 506,
+  "training_records": 404,
+  "testing_records": 102,
+  "features": [
+    "case_category",
+    "case_sub_category",
+    "case_complexity",
+    "court_level",
+    "jurisdiction",
+    "court_type"
+  ],
+  "target": "actual_case_duration_months",
+  "random_forest": {
+    "mae_months": 12.894,
+    "rmse_months": 14.69,
+    "r2": -0.082
+  },
+  "mean_baseline": {
+    "mae_months": 12.698,
+    "rmse_months": 14.148,
+    "r2": -0.004
+  },
+  "sklearn_version": "1.9.1",
+  "limitations": [
+    "Experimental model; not yet validated for real-world court cases.",
+    "Selected features must genuinely be available at filing time.",
+    "Final duration labels include Disposed, Settled and Withdrawn cases.",
+    "Random split is an initial evaluation, not temporal validation."
+  ]
+}

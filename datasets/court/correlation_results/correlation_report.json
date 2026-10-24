@@ -1,0 +1,15 @@
+{
+  "dataset": "C:\\Projects\\integrated-legal-assistance\\datasets\\court\\cleaned\\justice_2018_training_candidate.csv",
+  "records_loaded": 4688073,
+  "numeric_columns_analyzed": [
+    "duration_days",
+    "female_adv_def",
+    "female_adv_pet"
+  ],
+  "method": "Pearson correlation",
+  "duration_correlations": {
+    "female_adv_pet": 0.0868,
+    "female_adv_def": -0.0032
+  },
+  "interpretation_note": "Correlation indicates linear association, not causation. Binary indicators may be imbalanced. Numeric identifiers were excluded from the primary correlation matrix."
+}

@@ -1,7 +1,7 @@
-import LawyerDashboard from './lawyer/pages/LawyerDashboard'
+import CourtDashboard from './court/pages/CourtDashboard'
 
 function App() {
-  return <LawyerDashboard />
+  return <CourtDashboard />
 }
 
 export default App

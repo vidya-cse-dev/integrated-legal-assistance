@@ -1,0 +1,31 @@
+{
+  "algorithm": "Random Forest Regression",
+  "dataset": "court_admin_historical_case_dataset.csv",
+  "eligible_records": 506,
+  "training_records": 404,
+  "testing_records": 102,
+  "features": [
+    "case_age_months",
+    "number_of_hearings",
+    "number_of_adjournments",
+    "document_count",
+    "case_complexity",
+    "case_category",
+    "case_stage",
+    "hearing_frequency",
+    "case_activity_frequency"
+  ],
+  "target": "actual_case_duration_months",
+  "mae_months": 13.067,
+  "rmse_months": 14.859,
+  "r2": -0.107,
+  "random_state": 42,
+  "sklearn_version": "1.9.1",
+  "model_file": "random_forest_duration.joblib",
+  "limitations": [
+    "Results depend on the quality and representativeness of the supplied dataset.",
+    "Case age and current activity features may overlap with the duration target.",
+    "Random train/test split is an initial baseline, not a time-based validation.",
+    "Predictions are estimates, not guarantees of case outcomes."
+  ]
+}

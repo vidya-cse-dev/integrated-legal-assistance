@@ -39,3 +39,7 @@ database/certs/
 .env
 .env.*
 !.env.example
+# Large court datasets retained locally
+datasets/court/cleaned/justice_2018_duration_clean.csv
+datasets/court/cleaned/justice_2018_training_candidate.csv
+datasets/court/justice_data.zip

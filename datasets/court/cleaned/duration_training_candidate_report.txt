@@ -1,0 +1,12 @@
+DURATION TRAINING CANDIDATE REPORT
+Review cutoff: 2026-10-24
+Input rows: 4,688,082
+Rows excluded for future decision dates: 9
+Candidate rows: 4,688,073
+Zero-day durations retained: 1,302,666
+Long-duration records retained for review: 0
+
+Important:
+This is a candidate dataset, not final approval for model training.
+Zero-day and long-duration cases remain included pending validation.
+The source dataset's observation cutoff is not verified.

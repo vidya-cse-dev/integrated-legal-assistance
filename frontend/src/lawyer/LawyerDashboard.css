@@ -1,0 +1,64 @@
+.lawyer-header {
+margin-bottom: 32px;
+}
+
+.lawyer-header h1 {
+margin: 0 0 8px;
+font-size: 32px;
+color: #17365d;
+}
+
+.lawyer-header p {
+margin: 0;
+color: #64748b;
+font-size: 16px;
+}
+
+.lawyer-cards {
+display: grid;
+grid-template-columns: repeat(2, minmax(0, 1fr));
+gap: 24px;
+}
+
+.lawyer-card {
+padding: 24px;
+background: #ffffff;
+border: 1px solid #e2e8f0;
+border-radius: 12px;
+box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+}
+
+.lawyer-card h2 {
+margin-top: 0;
+color: #17365d;
+font-size: 21px;
+}
+
+.lawyer-card p {
+color: #64748b;
+line-height: 1.6;
+}
+
+.lawyer-card button {
+padding: 10px 16px;
+border: none;
+border-radius: 6px;
+background: #17365d;
+color: #ffffff;
+font-size: 14px;
+cursor: pointer;
+}
+
+.lawyer-card button {
+background: #244b7a;
+}
+
+@media (max-width: 650px) {
+.lawyer-dashboard {
+padding: 20px;
+}
+
+.lawyer-cards {
+grid-template-columns: 1fr;
+}
+}

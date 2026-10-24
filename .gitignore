@@ -2,40 +2,20 @@
 # Environment variables and secrets
 .env
 .env.*
+
+# Allow example environment configuration
 !.env.example
 
-# Python
+# Python virtual environment
+venv/
+.venv/
+
+# Python cache files
 __pycache__/
 *.py[cod]
-.venv/
-venv/
-.pytest_cache/
-.mypy_cache/
 
-# Node.js
+# Frontend dependencies
 node_modules/
+
+# Build output
 dist/
-npm-debug.log*
-
-# IDE and operating system
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
-
-# Local database backups and sensitive data
-*.sql.bak
-*.dump
-*.sqlite
-*.sqlite3
-*.db
-datasets/private/
-datasets/raw_sensitive/
-
-# Logs
-*.log
-# Database certificates and credentials
-database/certs/
-.env
-.env.*
-!.env.example

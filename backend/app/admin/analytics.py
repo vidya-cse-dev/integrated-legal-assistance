@@ -1,12 +1,15 @@
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import func
+from sqlalchemy import Date, cast, func
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
 from app.models.court_access_request import CourtAccessRequest
 
-router = APIRouter(prefix="/admin/analytics", tags=["Admin Analytics"])
+router = APIRouter(
+    prefix="/admin/analytics",
+    tags=["Admin Analytics"],
+)
 
 
 @router.get("/summary")
@@ -39,6 +42,7 @@ def get_analytics_summary(db: Session = Depends(get_db)):
     def percentage(count: int) -> float:
         if total_requests == 0:
             return 0.0
+
         return round((count / total_requests) * 100, 2)
 
     return {
@@ -52,3 +56,26 @@ def get_analytics_summary(db: Session = Depends(get_db)):
             "rejected": percentage(rejected_requests),
         },
     }
+
+
+@router.get("/daily")
+def get_daily_analytics(db: Session = Depends(get_db)):
+    request_date = cast(CourtAccessRequest.created_at, Date)
+
+    results = (
+        db.query(
+            request_date.label("date"),
+            func.count(CourtAccessRequest.id).label("total_requests"),
+        )
+        .group_by(request_date)
+        .order_by(request_date)
+        .all()
+    )
+
+    return [
+        {
+            "date": str(row.date),
+            "total_requests": row.total_requests,
+        }
+        for row in results
+    ]

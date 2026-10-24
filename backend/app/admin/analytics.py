@@ -1,0 +1,42 @@
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from app.db.database import get_db
+from app.models.court_access_request import CourtAccessRequest
+
+router = APIRouter(prefix="/admin/analytics", tags=["Admin Analytics"])
+
+
+@router.get("/summary")
+def get_analytics_summary(db: Session = Depends(get_db)):
+    total_requests = db.query(func.count(CourtAccessRequest.id)).scalar() or 0
+
+    pending_requests = (
+        db.query(func.count(CourtAccessRequest.id))
+        .filter(CourtAccessRequest.status == "pending")
+        .scalar()
+        or 0
+    )
+
+    approved_requests = (
+        db.query(func.count(CourtAccessRequest.id))
+        .filter(CourtAccessRequest.status == "approved")
+        .scalar()
+        or 0
+    )
+
+    rejected_requests = (
+        db.query(func.count(CourtAccessRequest.id))
+        .filter(CourtAccessRequest.status == "rejected")
+        .scalar()
+        or 0
+    )
+
+    return {
+        "total_requests": total_requests,
+        "pending_requests": pending_requests,
+        "approved_requests": approved_requests,
+        "rejected_requests": rejected_requests,
+    }

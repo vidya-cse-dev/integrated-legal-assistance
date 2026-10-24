@@ -1,0 +1,91 @@
+
+import httpx
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
+router = APIRouter(
+    prefix="/api/v1",
+    tags=["Legal Chat"],
+)
+
+OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
+OLLAMA_MODEL = "gemma3:4b"
+
+
+class LegalChatRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=5000)
+    language: str = "English"
+    category: str = "General"
+
+
+@router.post("/legal-chat")
+async def legal_chat(data: LegalChatRequest):
+    question = data.question.strip()
+
+    if not question:
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a legal question.",
+        )
+
+    payload = {
+        "model": OLLAMA_MODEL,
+        "stream": False,
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    "You are NyayaMarga, a friendly Indian legal "
+                    "information assistant. Reply in "
+                    f"{data.language}. Use simple everyday words. "
+                    "Answer directly in 2-4 short sentences. "
+                    "Explain practical next steps and relevant "
+                    "documents when useful. Consider the legal "
+                    f"category: {data.category}. Never invent laws "
+                    "or legal citations. Ask one short question "
+                    "if essential details are missing. "
+                    "Give general information, not guaranteed "
+                    "legal advice."
+                ),
+            },
+            {
+                "role": "user",
+                "content": question,
+            },
+        ],
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            response = await client.post(
+                OLLAMA_URL,
+                json=payload,
+            )
+            response.raise_for_status()
+            result = response.json()
+
+        answer = result.get("message", {}).get("content", "").strip()
+
+        if not answer:
+            raise HTTPException(
+                status_code=502,
+                detail="Ollama returned an empty response.",
+            )
+
+        return {"answer": answer}
+
+    except httpx.TimeoutException:
+        raise HTTPException(
+            status_code=504,
+            detail="AI response timed out. Please try again.",
+        )
+    except httpx.HTTPStatusError:
+        raise HTTPException(
+            status_code=502,
+            detail="Ollama returned an error. Check the model and Ollama service.",
+        )
+    except httpx.RequestError:
+        raise HTTPException(
+            status_code=503,
+            detail="Cannot connect to Ollama. Make sure Ollama is running.",
+        )

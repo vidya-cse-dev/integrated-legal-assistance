@@ -11,7 +11,9 @@ router = APIRouter(prefix="/admin/analytics", tags=["Admin Analytics"])
 
 @router.get("/summary")
 def get_analytics_summary(db: Session = Depends(get_db)):
-    total_requests = db.query(func.count(CourtAccessRequest.id)).scalar() or 0
+    total_requests = (
+        db.query(func.count(CourtAccessRequest.id)).scalar() or 0
+    )
 
     pending_requests = (
         db.query(func.count(CourtAccessRequest.id))
@@ -34,9 +36,19 @@ def get_analytics_summary(db: Session = Depends(get_db)):
         or 0
     )
 
+    def percentage(count: int) -> float:
+        if total_requests == 0:
+            return 0.0
+        return round((count / total_requests) * 100, 2)
+
     return {
         "total_requests": total_requests,
         "pending_requests": pending_requests,
         "approved_requests": approved_requests,
         "rejected_requests": rejected_requests,
+        "status_percentages": {
+            "pending": percentage(pending_requests),
+            "approved": percentage(approved_requests),
+            "rejected": percentage(rejected_requests),
+        },
     }

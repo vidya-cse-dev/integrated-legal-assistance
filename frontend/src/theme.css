@@ -297,3 +297,299 @@ html[data-theme="dark"] .dataset-status-badge {
     animation-iteration-count: 1 !important;
   }
 }
+
+:root[data-theme="dark"] .auth-page,
+:root[data-theme="dark"] .consultation-page,
+:root[data-theme="dark"] .legal-page,
+:root[data-theme="dark"] .lawyers-page,
+:root[data-theme="dark"] .profile-page {
+  background: var(--page-bg);
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .auth-navbar,
+:root[data-theme="dark"] .consult-nav,
+:root[data-theme="dark"] .legal-nav,
+:root[data-theme="dark"] .lawyers-nav,
+:root[data-theme="dark"] .profile-nav {
+  background: var(--navbar-bg);
+  border-color: var(--border-color);
+}
+
+:root[data-theme="dark"] .auth-layout {
+  background:
+    radial-gradient(ellipse at 10% 25%, #263754 0, transparent 45%),
+    var(--page-bg);
+}
+
+:root[data-theme="dark"] .auth-card,
+:root[data-theme="dark"] .role-card,
+:root[data-theme="dark"] .query-panel,
+:root[data-theme="dark"] .guidance-panel,
+:root[data-theme="dark"] .query-results,
+:root[data-theme="dark"] .consult-form-panel,
+:root[data-theme="dark"] .consult-info,
+:root[data-theme="dark"] .consult-success,
+:root[data-theme="dark"] .profile-card,
+:root[data-theme="dark"] .lawyer-search,
+:root[data-theme="dark"] .lawyer-filters,
+:root[data-theme="dark"] .lawyer-card,
+:root[data-theme="dark"] .no-lawyers,
+:root[data-theme="dark"] .lawyer-modal {
+  background: var(--card-bg);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .auth-brand,
+:root[data-theme="dark"] .auth-navbar nav a,
+:root[data-theme="dark"] .auth-intro h1,
+:root[data-theme="dark"] .auth-quote p,
+:root[data-theme="dark"] .auth-form-content > h2,
+:root[data-theme="dark"] .role-card,
+:root[data-theme="dark"] .auth-input > span,
+:root[data-theme="dark"] .consult-brand,
+:root[data-theme="dark"] .consult-heading h1,
+:root[data-theme="dark"] .consult-form-panel label,
+:root[data-theme="dark"] .consult-step strong,
+:root[data-theme="dark"] .consult-success h2,
+:root[data-theme="dark"] .legal-brand,
+:root[data-theme="dark"] .legal-heading h1,
+:root[data-theme="dark"] .query-panel label,
+:root[data-theme="dark"] .lawyers-brand,
+:root[data-theme="dark"] .lawyers-hero h1,
+:root[data-theme="dark"] .lawyers-title-row h2,
+:root[data-theme="dark"] .lawyer-card h3,
+:root[data-theme="dark"] .lawyer-modal h2,
+:root[data-theme="dark"] .profile-brand,
+:root[data-theme="dark"] .profile-heading h1,
+:root[data-theme="dark"] .profile-card-heading h2,
+:root[data-theme="dark"] .profile-field label {
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .auth-intro h2,
+:root[data-theme="dark"] .auth-navbar nav a:hover,
+:root[data-theme="dark"] .auth-intro-copy,
+:root[data-theme="dark"] .auth-feature p,
+:root[data-theme="dark"] .auth-subtitle,
+:root[data-theme="dark"] .auth-tabs button,
+:root[data-theme="dark"] .auth-quote span,
+:root[data-theme="dark"] .auth-brand small,
+:root[data-theme="dark"] .consult-heading > p,
+:root[data-theme="dark"] .consult-description,
+:root[data-theme="dark"] .consult-privacy,
+:root[data-theme="dark"] .selected-lawyer small,
+:root[data-theme="dark"] .selected-lawyer span,
+:root[data-theme="dark"] .no-selected-lawyer,
+:root[data-theme="dark"] .consult-step p,
+:root[data-theme="dark"] .consult-success > p,
+:root[data-theme="dark"] .legal-heading p,
+:root[data-theme="dark"] .panel-description,
+:root[data-theme="dark"] .guidance-panel ul,
+:root[data-theme="dark"] .privacy-note p,
+:root[data-theme="dark"] .query-results > p,
+:root[data-theme="dark"] .legal-disclaimer,
+:root[data-theme="dark"] .lawyers-hero > p,
+:root[data-theme="dark"] .lawyers-title-row p,
+:root[data-theme="dark"] .lawyer-detail,
+:root[data-theme="dark"] .sample-label,
+:root[data-theme="dark"] .lawyer-description,
+:root[data-theme="dark"] .lawyer-fee .fee-caption,
+:root[data-theme="dark"] .lawyer-modal > p,
+:root[data-theme="dark"] .modal-close,
+:root[data-theme="dark"] .profile-nav-links a,
+:root[data-theme="dark"] .profile-heading p,
+:root[data-theme="dark"] .profile-card-heading p,
+:root[data-theme="dark"] .profile-note,
+:root[data-theme="dark"] .profile-footer,
+:root[data-theme="dark"] .auth-disclaimer,
+:root[data-theme="dark"] .auth-or,
+:root[data-theme="dark"] .dashboard-brand-copy small,
+:root[data-theme="dark"] .profile-footer {
+  color: var(--text-secondary);
+}
+
+:root[data-theme="dark"] .consult-nav nav a,
+:root[data-theme="dark"] .legal-nav nav a,
+:root[data-theme="dark"] .lawyers-nav nav a,
+:root[data-theme="dark"] .lawyer-count,
+:root[data-theme="dark"] .lawyer-specialty,
+:root[data-theme="dark"] .lawyer-detail > span:first-child,
+:root[data-theme="dark"] .lawyer-fee,
+:root[data-theme="dark"] .lawyer-fee strong,
+:root[data-theme="dark"] .profile-nav-links a:hover {
+  color: var(--accent-color);
+}
+
+:root[data-theme="dark"] .auth-tabs,
+:root[data-theme="dark"] .auth-card,
+:root[data-theme="dark"] .auth-tabs button,
+:root[data-theme="dark"] .consult-form-panel,
+:root[data-theme="dark"] .consult-info,
+:root[data-theme="dark"] .consult-success,
+:root[data-theme="dark"] .query-panel,
+:root[data-theme="dark"] .guidance-panel,
+:root[data-theme="dark"] .query-results,
+:root[data-theme="dark"] .profile-card,
+:root[data-theme="dark"] .profile-card-heading,
+:root[data-theme="dark"] .lawyer-filters,
+:root[data-theme="dark"] .lawyer-card,
+:root[data-theme="dark"] .lawyer-modal,
+:root[data-theme="dark"] .no-lawyers {
+  border-color: var(--border-color);
+}
+
+:root[data-theme="dark"] .auth-quote,
+:root[data-theme="dark"] .auth-switch,
+:root[data-theme="dark"] .selected-lawyer,
+:root[data-theme="dark"] .no-selected-lawyer,
+:root[data-theme="dark"] .privacy-note,
+:root[data-theme="dark"] .lawyer-fee,
+:root[data-theme="dark"] .modal-fee,
+:root[data-theme="dark"] .consult-success .success-actions a,
+:root[data-theme="dark"] .profile-message {
+  background: var(--soft-bg);
+  border-color: var(--border-color);
+}
+
+:root[data-theme="dark"] .auth-quote,
+:root[data-theme="dark"] .auth-switch,
+:root[data-theme="dark"] .profile-message,
+:root[data-theme="dark"] .modal-fee {
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .role-card:hover,
+:root[data-theme="dark"] .role-card.active,
+:root[data-theme="dark"] .lawyer-fee,
+:root[data-theme="dark"] .modal-fee {
+  background: var(--soft-bg);
+}
+
+:root[data-theme="dark"] .auth-input input,
+:root[data-theme="dark"] .consult-form-panel input,
+:root[data-theme="dark"] .consult-form-panel select,
+:root[data-theme="dark"] .consult-form-panel textarea,
+:root[data-theme="dark"] .query-panel textarea,
+:root[data-theme="dark"] .query-panel select,
+:root[data-theme="dark"] .profile-field input,
+:root[data-theme="dark"] .profile-field select,
+:root[data-theme="dark"] .lawyer-search input,
+:root[data-theme="dark"] .lawyer-filters select {
+  background: var(--input-bg);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .password-field,
+:root[data-theme="dark"] .auth-input input,
+:root[data-theme="dark"] .consult-form-panel input,
+:root[data-theme="dark"] .consult-form-panel select,
+:root[data-theme="dark"] .consult-form-panel textarea,
+:root[data-theme="dark"] .query-panel textarea,
+:root[data-theme="dark"] .query-panel select,
+:root[data-theme="dark"] .profile-field input,
+:root[data-theme="dark"] .profile-field select,
+:root[data-theme="dark"] .lawyer-filters select {
+  border-color: var(--border-color);
+}
+
+:root[data-theme="dark"] .profile-button,
+:root[data-theme="dark"] .clear-filters,
+:root[data-theme="dark"] .edit-question,
+:root[data-theme="dark"] .success-actions a,
+:root[data-theme="dark"] .success-actions button {
+  background: var(--card-bg);
+  color: var(--accent-color);
+  border-color: var(--border-color);
+}
+
+:root[data-theme="dark"] .profile-cancel {
+  background: var(--card-bg);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+:root[data-theme="dark"] .lawyers-hero {
+  background: linear-gradient(120deg, #17243a, var(--page-bg));
+}
+
+:root[data-theme="dark"] .consult-footer,
+:root[data-theme="dark"] .lawyers-footer {
+  background: var(--footer-bg);
+  color: var(--footer-text);
+}
+
+:root[data-theme="dark"] .lawyers-footer small,
+:root[data-theme="dark"] .consult-footer p {
+  color: var(--text-secondary);
+}
+
+:root[data-theme="dark"] .dashboard-topbar,
+:root[data-theme="dark"] .profile-dropdown,
+:root[data-theme="dark"] .notification-dropdown,
+:root[data-theme="dark"] .stat-card,
+:root[data-theme="dark"] .service-card,
+:root[data-theme="dark"] .recent-queries,
+:root[data-theme="dark"] .profile-dropdown > a,
+:root[data-theme="dark"] .profile-dropdown > button {
+  background: var(--card-bg);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .dashboard-error {
+  background: #40262d;
+  color: #ffb4ad;
+}
+
+:root[data-theme="dark"] .dashboard-without-sidebar {
+  background: var(--page-bg);
+}
+
+:root[data-theme="dark"] .dashboard-without-sidebar .topbar-logout {
+  background: var(--card-bg);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .query-status {
+  background: #253852;
+  color: var(--accent-color);
+}
+
+:root[data-theme="dark"] .legal-banner {
+  background: linear-gradient(105deg, #253852, #1a2b42 56%, #253852);
+}
+
+:root[data-theme="dark"] .legal-banner-content p,
+:root[data-theme="dark"] .banner-eyebrow {
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .profile-dropdown > a:hover,
+:root[data-theme="dark"] .profile-dropdown > button:hover,
+:root[data-theme="dark"] .clear-filters:hover {
+  background: var(--soft-bg);
+}
+
+:root[data-theme="dark"] .demo-warning,
+:root[data-theme="dark"] .consult-disclaimer {
+  background: #3b3323;
+  color: #f1d99d;
+}
+
+:root[data-theme="dark"] .ai-guidance-answer {
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .ai-guidance-answer h2,
+:root[data-theme="dark"] .ai-guidance-answer h3 {
+  color: var(--accent-color);
+}
+
+:root[data-theme="dark"] .theme-toggle-floating {
+  background: var(--card-bg);
+  color: var(--text-primary);
+}

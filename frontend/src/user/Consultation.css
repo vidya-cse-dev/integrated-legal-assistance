@@ -1,0 +1,410 @@
+
+.consultation-page {
+  min-height: 100vh;
+  background: #f5f8fd;
+  color: #172c4c;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.consult-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 8%;
+  background: #fff;
+  border-bottom: 1px solid #e7ecf3;
+}
+
+.consult-brand {
+  color: #173b70;
+  font-size: 22px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.consult-nav nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 25px;
+}
+
+.consult-nav nav a {
+  color: #637189;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.consult-nav nav a:hover {
+  color: #315f9c;
+}
+
+.consult-main {
+  max-width: 1120px;
+  margin: auto;
+  padding: 50px 24px 65px;
+}
+
+.consult-heading {
+  margin-bottom: 35px;
+  text-align: center;
+}
+
+.consult-eyebrow {
+  color: #416db2;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+}
+
+.consult-heading h1 {
+  margin: 14px 0;
+  color: #172c4c;
+  font-size: clamp(30px, 4vw, 42px);
+}
+
+.consult-heading > p,
+.consult-description {
+  color: #718096;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.consult-error {
+  margin: 0 0 16px;
+  color: #b42332;
+  font-weight: 600;
+}
+
+.consult-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(240px, 0.85fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.consult-form-panel,
+.consult-info,
+.consult-success {
+  padding: 30px;
+  border: 1px solid #e4eaf2;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 28px #17345d08;
+}
+
+.consult-form-panel h2 {
+  margin: 0 0 9px;
+  font-size: 22px;
+}
+
+.consult-description {
+  margin-bottom: 22px;
+}
+
+.selected-lawyer {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 25px;
+  padding: 15px;
+  border: 1px solid #dce7f7;
+  border-radius: 10px;
+  background: #f4f8fe;
+}
+
+.selected-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: #dce8fb;
+  color: #285894;
+  font-weight: 800;
+}
+
+.selected-lawyer > div:nth-child(2) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.selected-lawyer small {
+  color: #6e7e96;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.selected-lawyer strong {
+  color: #233b5d;
+  font-size: 13px;
+}
+
+.selected-lawyer span {
+  color: #697990;
+  font-size: 11px;
+}
+
+.selected-lawyer > a,
+.no-selected-lawyer a {
+  color: #315f9c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.no-selected-lawyer {
+  margin-bottom: 22px;
+  padding: 14px;
+  border-radius: 8px;
+  background: #f1f5fc;
+  color: #5f6e85;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.consult-form-panel form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.consult-form-panel label {
+  margin-top: 8px;
+  color: #30435f;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.consult-form-panel input,
+.consult-form-panel select,
+.consult-form-panel textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid #dce4ef;
+  border-radius: 8px;
+  outline: none;
+  background: #fff;
+  color: #243751;
+  font: inherit;
+  font-size: 13px;
+}
+
+.consult-form-panel input:focus,
+.consult-form-panel select:focus,
+.consult-form-panel textarea:focus {
+  border-color: #416db2;
+  box-shadow: 0 0 0 3px #416db21a;
+}
+
+.consult-form-panel textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.consult-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.consult-form-row > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.consult-submit {
+  margin-top: 12px;
+  padding: 15px;
+  border: none;
+  border-radius: 8px;
+  background: #234f8c;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.consult-submit:hover {
+  background: #173b70;
+}
+
+.consult-privacy {
+  color: #7b879a;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.consult-info-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  background: #eaf1fd;
+  color: #285894;
+  font-size: 29px;
+}
+
+.consult-info h3 {
+  margin: 20px 0 25px;
+  font-size: 18px;
+}
+
+.consult-step {
+  display: flex;
+  gap: 12px;
+  margin: 22px 0;
+}
+
+.consult-step > span {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #eaf1fd;
+  color: #315f9c;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.consult-step strong {
+  color: #30435f;
+  font-size: 13px;
+}
+
+.consult-step p {
+  margin: 6px 0 0;
+  color: #758096;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.consult-disclaimer {
+  margin-top: 28px;
+  padding: 16px;
+  border-left: 3px solid #d5a347;
+  border-radius: 5px;
+  background: #fff8e9;
+  color: #70551e;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.consult-disclaimer p {
+  margin-bottom: 0;
+}
+
+.consult-success {
+  max-width: 650px;
+  margin: 0 auto;
+  padding: 40px;
+  text-align: center;
+}
+
+.success-icon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  background: #e5f6ed;
+  color: #23845d;
+  font-size: 30px;
+}
+
+.consult-success h2 {
+  color: #203653;
+  font-size: 24px;
+}
+
+.consult-success > p {
+  color: #697990;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.success-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.success-actions a,
+.success-actions button {
+  padding: 12px 15px;
+  border: 1px solid #315f9c;
+  border-radius: 7px;
+  background: #fff;
+  color: #315f9c;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.success-actions button {
+  background: #234f8c;
+  color: #fff;
+}
+
+.consult-footer {
+  padding: 30px 7%;
+  background: #142b4c;
+  color: #dce5f3;
+  text-align: center;
+}
+
+.consult-footer strong {
+  font-size: 19px;
+}
+
+.consult-footer p {
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+@media (max-width: 750px) {
+  .consult-nav {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .consult-nav nav {
+    gap: 15px;
+  }
+
+  .consult-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .consult-main {
+    padding: 35px 16px;
+  }
+
+  .consult-form-panel,
+  .consult-info {
+    padding: 22px;
+  }
+}
+
+@media (max-width: 480px) {
+  .consult-form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .selected-lawyer {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}

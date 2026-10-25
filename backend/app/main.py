@@ -27,6 +27,11 @@ from app.models.court_case import CourtCase
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
+from app.user.auth_routes import router as user_auth_router
+from app.user.routes import router as user_router
+from app.user.legal_query_routes import router as legal_query_router
+from app.user.legalchat_route import router as legalchat_router
+from app.user.consultation_routes import router as consultation_router
 app = FastAPI(
     title="Integrated Legal Assistance API",
     description="Shared backend for User, Lawyer, Court, and Admin modules",
@@ -63,6 +68,11 @@ app.include_router(operations_router)
 app.include_router(admin_document_router)
 app.include_router(helpdesk_router)
 app.include_router(document_router)
+app.include_router(user_router)
+app.include_router(user_auth_router)
+app.include_router(legal_query_router)
+app.include_router(legalchat_router)
+app.include_router(consultation_router)
 
 @app.get("/")
 def root():

@@ -66,9 +66,18 @@ Apply the migration only if that query returns no rows. The migration is not run
 by the application or tests and does not modify existing rows. Existing
 requests remain valid with a null designation.
 
+Public-user authentication, legal-query history, lawyer directory records, and
+consultation requests use the additive
+`database/migrations/004_user_features.sql` migration. Back up the database and
+confirm that none of its target tables already exist before applying it. The
+six seeded lawyer records are demo profiles matching the frontend sample
+directory; replace them with verified lawyer records before using the directory
+in production.
+
 Set `AUTH_TOKEN_SECRET` in the backend environment to a cryptographically
-random value of at least 32 bytes. Create the first administrator from the
-backend directory with `APP_ENV=development` and a development database:
+random value of at least 32 bytes. This secret signs both staff and public-user
+tokens. Create the first administrator from the backend directory with
+`APP_ENV=development` and a development database:
 
 ```powershell
 python -m app.scripts.create_admin

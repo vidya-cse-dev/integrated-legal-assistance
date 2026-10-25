@@ -1,0 +1,288 @@
+
+.legal-chat-widget {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 9999;
+  font-family: inherit;
+}
+
+.legal-chat-toggle {
+  width: 60px;
+  height: 60px;
+  border: none;
+  border-radius: 50%;
+  background: #2455c5;
+  color: #fff;
+  font-size: 28px;
+  cursor: pointer;
+  box-shadow: 0 6px 22px rgba(20, 45, 90, 0.28);
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.legal-chat-toggle:hover {
+  background: #173e9c;
+  transform: scale(1.08);
+}
+
+.legal-chat-panel {
+  width: 350px;
+  height: 440px;
+  max-height: calc(100vh - 120px);
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  background: var(--card-bg);
+  color: var(--text-primary);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+  animation: chatAppear 0.25s ease;
+}
+
+.legal-chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 17px;
+  background: #2455c5;
+  color: #fff;
+}
+
+.legal-chat-header h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.legal-chat-header span {
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.chat-close {
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: 27px;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.chat-close:hover {
+  transform: scale(1.12);
+}
+
+.legal-chat-messages {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  padding: 16px;
+  scroll-behavior: smooth;
+}
+
+.chat-message {
+  max-width: 85%;
+  padding: 11px 13px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.chat-message.assistant {
+  align-self: flex-start;
+  background: var(--page-bg);
+  color: var(--text-primary);
+  border-bottom-left-radius: 4px;
+}
+
+.chat-message.user {
+  align-self: flex-end;
+  background: #2455c5;
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+/* Animated three-dot thinking indicator */
+.chat-loading {
+  min-width: 48px;
+  padding: 10px 14px;
+}
+
+.thinking-dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 20px;
+}
+
+.thinking-dots span {
+  font-size: 24px;
+  font-weight: bold;
+  line-height: 1;
+  animation: thinkingBounce 1.2s infinite ease-in-out;
+}
+
+.thinking-dots span:nth-child(1) {
+  animation-delay: 0s;
+}
+
+.thinking-dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.thinking-dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes thinkingBounce {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+
+  30% {
+    opacity: 1;
+    transform: translateY(-5px);
+  }
+}
+
+.legal-chat-form {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+.legal-chat-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  outline: none;
+  background: var(--section-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+}
+
+.legal-chat-form input:focus {
+  border-color: var(--accent-color);
+}
+
+.legal-chat-form input:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.legal-chat-form button {
+  width: 42px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 10px;
+  background: #2455c5;
+  color: #fff;
+  cursor: pointer;
+  font-size: 17px;
+  transition: background 0.2s ease, opacity 0.2s ease;
+}
+
+.legal-chat-form button:hover:not(:disabled) {
+  background: #173e9c;
+}
+
+.legal-chat-form button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.legal-chat-disclaimer {
+  margin: 0;
+  padding: 0 12px 10px;
+  color: var(--text-secondary);
+  font-size: 10px;
+  text-align: center;
+  line-height: 1.4;
+}
+
+@keyframes chatAppear {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 480px) {
+  .legal-chat-widget {
+    right: 14px;
+    bottom: 14px;
+  }
+
+  .legal-chat-panel {
+    width: min(350px, calc(100vw - 28px));
+    height: min(440px, calc(100dvh - 110px));
+    max-height: calc(100vh - 110px);
+  }
+
+  .legal-chat-toggle {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thinking-dots span,
+  .legal-chat-panel {
+    animation: none;
+  }
+
+  .legal-chat-messages {
+    scroll-behavior: auto;
+  }
+
+  .legal-chat-toggle,
+  .chat-close {
+    transition: none;
+  }
+}
+.chat-message.assistant h2,
+.chat-message.assistant h3 {
+  margin: 8px 0;
+  font-size: 15px;
+}
+
+.chat-message.assistant p {
+  margin: 6px 0 12px;
+}
+
+.chat-message.assistant ul,
+.chat-message.assistant ol {
+  padding-left: 20px;
+  margin: 8px 0 12px;
+}
+
+.chat-message.assistant li {
+  margin-bottom: 6px;
+}
+
+.chat-message.assistant > :first-child {
+  margin-top: 0;
+}
+
+.chat-message.assistant > :last-child {
+  margin-bottom: 0;
+}

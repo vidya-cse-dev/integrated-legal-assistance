@@ -1,0 +1,36 @@
+{
+  "dataset": "C:\\Projects\\integrated-legal-assistance\\datasets\\court\\cleaned\\justice_2018_training_candidate.csv",
+  "target": "duration_days",
+  "target_unit": "days",
+  "sample_size": 50000,
+  "train_size": 40000,
+  "test_size": 10000,
+  "random_state": 42,
+  "features": [
+    "state_code",
+    "type_name",
+    "purpose_name",
+    "female_defendant",
+    "female_petitioner"
+  ],
+  "zero_day_percentage": 27.81,
+  "random_forest": {
+    "MAE_days": 61.799,
+    "RMSE_days": 105.171,
+    "R2": 0.3698
+  },
+  "median_baseline": {
+    "MAE_days": 76.34,
+    "RMSE_days": 147.878,
+    "R2": -0.2459
+  },
+  "better_than_baseline_by_mae": true,
+  "limitations": [
+    "Preliminary experiment using a random sample.",
+    "Dataset contains a high proportion of zero-day durations.",
+    "Records describe historical case outcomes, not case snapshots over time.",
+    "This model does not estimate remaining duration for active cases.",
+    "Random train-test splitting does not establish future-year generalization.",
+    "Evaluate data quality and temporal performance before production use."
+  ]
+}

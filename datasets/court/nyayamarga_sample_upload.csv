@@ -1,0 +1,6 @@
+case_number,title,case_type,court_name,filing_date,status,decision_date,next_hearing_date,description
+DEMO-2026-001,Sample Property Matter,Civil,Bengaluru Civil Court,2026-01-10,pending,,2026-11-15,Synthetic demonstration record; not a real case
+DEMO-2026-002,Sample Contract Matter,Civil,Bengaluru Civil Court,2026-02-15,disposed,2026-06-20,,Synthetic demonstration record; not a real case
+DEMO-2026-003,Sample Filing Review,Criminal,Bengaluru Civil Court,2026-03-08,pending,,,Synthetic demonstration record; not a real case
+DEMO-2026-004,Sample Appeal Matter,Appeal,Bengaluru Civil Court,2026-04-12,disposed,2026-09-01,,Synthetic demonstration record; not a real case
+DEMO-2026-005,Sample Hearing Matter,Civil,Bengaluru Civil Court,2026-10-05,pending,,2026-11-30,Synthetic demonstration record; not a real case

@@ -1,0 +1,17 @@
+{
+  "dataset": "C:\\Projects\\integrated-legal-assistance\\datasets\\court\\cleaned\\justice_2018_training_candidate.csv",
+  "scope": "Cases filed in 2018; recorded decisions may occur in later years. Decision dates may be missing.",
+  "records_loaded": 4688073,
+  "valid_filing_dates": 4688073,
+  "missing_filing_dates": 0,
+  "valid_decision_dates": 4688073,
+  "missing_decision_dates": 0,
+  "months_analyzed": 63,
+  "total_filings_by_filing_date": 4688073,
+  "total_decisions_by_decision_date": 4688073,
+  "peak_filing_month": "2018-07",
+  "peak_filing_count": 481522,
+  "peak_decision_month": "2018-12",
+  "peak_decision_count": 483263,
+  "interpretation_warning": "These are counts by filing and decision date, not a complete measure of monthly pending cases. This dataset contains 2018 filing cohorts and may not represent all court activity."
+}

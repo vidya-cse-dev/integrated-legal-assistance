@@ -1,0 +1,8 @@
+ddl_case_id,year,state_code,dist_code,court_no,cino,judge_position,female_defendant,female_petitioner,female_adv_def,female_adv_pet,type_name,purpose_name,disp_name,disp_name_description,date_of_filing,date_of_decision,duration_days,duration_months,future_decision_review,long_duration_review
+09-04-15-252800001382018,2018,9,4,15,RJJM020016922018,chief metropolitan magistrate,1 female,-9998 unclear,-9999,-9999,1810,,26,disposed-otherwise,2018-01-11,2108-01-08,32868,1079.85,True,True
+09-20-15-252800004552018,2018,9,20,15,RJKT020028212018,additional chief judicial magistrate,0 male,-9998 unclear,-9999,-9999,1810,,26,disposed-otherwise,2018-02-06,2108-02-05,32870,1079.92,True,True
+12-06-06-224400000042018,2018,12,6,6,JKPL080000422018,chief judicial magistrate,0 male,1 female,-9999,0,533,8109.0,4,acquitted,2018-11-30,2109-12-21,33258,1092.67,True,True
+13-27-03-202021056702018,2018,13,27,3,UPVR040161662018,chief judicial magistrate,0 male,-9998 unclear,-9999,0,1896,,25,disposed,2018-06-15,2108-06-23,32880,1080.25,True,True
+13-66-03-205800007022018,2018,13,66,3,UPJS040060422018,chief judicial magistrate,0 male,-9998 unclear,-9999,-9999,156,450.0,21,decided,2018-03-30,2601-03-30,212936,6995.84,True,True
+26-11-02-204400080692017,2018,26,11,2,DLSE020178822017,chief metropolitan magistrate,0 male,-9998 unclear,-9999,-9999,7153,5271.0,5,allowed,2018-07-09,2101-08-21,30358,997.39,True,True
+29-06-15-202100003042018,2018,29,6,15,TSME0A0001872018,civil judge junior division,1 female,0 male,-9999,-9999,977,4252.0,4,acquitted,2018-04-12,2201-06-22,66910,2198.28,True,True

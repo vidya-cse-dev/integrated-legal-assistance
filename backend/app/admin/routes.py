@@ -5,7 +5,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
+from app.core.security import Principal, require_admin
+from app.models.auth_user import AuthUser
 from app.models.court_access_request import CourtAccessRequest
+from app.services.audit import record_audit
 from app.schemas.court_access import (
     CourtAccessRequestResponse,
     CourtAccessRequestReview,
@@ -21,6 +24,7 @@ router = APIRouter(prefix="/admin", tags=["Admin"])
 def list_access_requests(
     status_filter: str | None = None,
     db: Session = Depends(get_db),
+    _admin: Principal = Depends(require_admin),
 ):
     query = db.query(CourtAccessRequest)
 
@@ -32,7 +36,22 @@ def list_access_requests(
             )
         query = query.filter(CourtAccessRequest.status == status_filter)
 
-    return query.order_by(CourtAccessRequest.created_at.desc()).all()
+    requests = query.order_by(CourtAccessRequest.created_at.desc()).all()
+    request_ids = [item.id for item in requests]
+    linked_request_ids = set()
+    if request_ids:
+        linked_request_ids = {
+            request_id
+            for (request_id,) in db.query(AuthUser.access_request_id)
+            .filter(AuthUser.access_request_id.in_(request_ids))
+            .all()
+        }
+    return [
+        CourtAccessRequestResponse.model_validate(item).model_copy(
+            update={"has_account": item.id in linked_request_ids}
+        )
+        for item in requests
+    ]
 
 
 @router.patch(
@@ -43,8 +62,14 @@ def review_access_request(
     request_id: int,
     review: CourtAccessRequestReview,
     db: Session = Depends(get_db),
+    _admin: Principal = Depends(require_admin),
 ):
-    access_request = db.get(CourtAccessRequest, request_id)
+    access_request = (
+        db.query(CourtAccessRequest)
+        .filter(CourtAccessRequest.id == request_id)
+        .with_for_update()
+        .first()
+    )
 
     if access_request is None:
         raise HTTPException(
@@ -62,8 +87,15 @@ def review_access_request(
     access_request.review_notes = review.review_notes
     access_request.reviewed_at = datetime.now(timezone.utc)
 
+    record_audit(
+        db,
+        actor_id=_admin.user.id,
+        action=f"court_registration_{review.status}",
+        record_type="court_access_request",
+        record_id=access_request.id,
+        details={"status": review.status},
+    )
     db.commit()
     db.refresh(access_request)
 
     return access_request
-

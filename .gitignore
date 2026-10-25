@@ -31,6 +31,8 @@ Thumbs.db
 *.db
 datasets/private/
 datasets/raw_sensitive/
+private_storage/
+uploads/datasets/
 
 # Logs
 *.log
@@ -43,3 +45,7 @@ database/certs/
 datasets/court/cleaned/justice_2018_duration_clean.csv
 datasets/court/cleaned/justice_2018_training_candidate.csv
 datasets/court/justice_data.zip
+# Local database backups
+backups/
+*.sql
+!database/migrations/*.sql

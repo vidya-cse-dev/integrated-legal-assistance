@@ -14,6 +14,7 @@ class CourtAccessRequest(Base):
 
     court_name: Mapped[str] = mapped_column(String(200), nullable=False)
     court_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    designation: Mapped[str | None] = mapped_column(String(150), nullable=True)
     email: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     contact_person: Mapped[str] = mapped_column(String(150), nullable=False)
 

@@ -9,6 +9,7 @@ import LegalChat from './user/LegalChat.jsx'
 import Auth from './user/Auth.jsx'
 import './App.css'
 import Dashboard from './user/Dashboard.jsx'
+import './theme.css'
 
 
 function App() {
@@ -26,32 +27,43 @@ useEffect(() => {
 const toggleTheme = () => {
   setTheme((current) => (current === 'light' ? 'dark' : 'light'))
 }
+
+const renderThemedPage = (page) => (
+  <>
+    <div className="page-transition">{page}</div>
+    <button
+      type="button"
+      className="theme-toggle theme-toggle-floating"
+      onClick={toggleTheme}
+      aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+      title={theme === 'light' ? 'Dark mode' : 'Light mode'}
+    >
+      {theme === 'light' ? '🌙' : '☀️'}
+    </button>
+  </>
+)
   
 if (path === '/legal-query.html') {
-  return <div className="page-transition"><LegalQuery /></div>
+  return renderThemedPage(<LegalQuery />)
 }
 
 if (path === '/lawyers.html') {
-  return <div className="page-transition"><Lawyers /></div>
+  return renderThemedPage(<Lawyers />)
 }
 
 if (path === '/consultation.html') {
-  return <div className="page-transition"><Consultation /></div>
+  return renderThemedPage(<Consultation />)
 }
 
 if (path === '/auth.html') {
-  return <div className="page-transition"><Auth /></div>
+  return renderThemedPage(<Auth />)
 }
 
 if (path === '/profile.html') {
-  return <div className="page-transition"><Profile /></div>
+  return renderThemedPage(<Profile />)
 }
 if (path === '/dashboard.html') {
-  return (
-    <div className="page-transition">
-      <Dashboard />
-    </div>
-  )
+  return renderThemedPage(<Dashboard />)
 }
 
 

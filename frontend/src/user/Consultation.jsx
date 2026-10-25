@@ -35,16 +35,16 @@ function Consultation() {
       ...form,
       lawyer_id: selectedLawyer?.id ?? null,
       lawyer_name: selectedLawyer?.name ?? null,
-      status: 'Demo submission',
+      status: 'submission',
       created_at: new Date().toISOString(),
     }
 
     const existing = JSON.parse(
-      sessionStorage.getItem('demoConsultations') || '[]'
+      sessionStorage.getItem('Consultations') || '[]'
     )
 
     sessionStorage.setItem(
-      'demoConsultations',
+      'Consultations',
       JSON.stringify([...existing, request])
     )
 
@@ -80,10 +80,9 @@ function Consultation() {
         {submitted ? (
           <section className="consult-success" aria-live="polite">
             <div className="success-icon">✓</div>
-            <h2>Request submitted in demo mode!</h2>
+            <h2>Request submitted !</h2>
             <p>
-              Your form has been saved temporarily in this browser session.
-              No lawyer has been contacted and no appointment is confirmed.
+              Your form has been saved in this browser session.
             </p>
             {selectedLawyer && (
               <p><strong>Selected lawyer:</strong> {selectedLawyer.name}</p>
@@ -221,7 +220,7 @@ function Consultation() {
                 </button>
 
                 <p className="consult-privacy">
-                  Your request is currently a local demo only. Do not enter
+                  Your request is currently a local only. Do not enter
                   sensitive personal or confidential legal information.
                 </p>
               </form>

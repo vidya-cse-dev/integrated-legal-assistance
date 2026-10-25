@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import { requireAuth, getAccessToken, logout } from "./authUtils";
 import "./Dashboard.css";
-import LegalChat from "./LegalChat";
 
 const API = "http://127.0.0.1:8001";
 
@@ -161,6 +160,7 @@ function StatCard({ icon, color, number, title, subtitle }) {
 export default function Dashboard() {
   const [user, setUser] = useState(null);
   const [queries, setQueries] = useState([]);
+  const [consultationCount, setConsultationCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [profileOpen, setProfileOpen] = useState(false);
@@ -176,25 +176,36 @@ export default function Dashboard() {
 
         setUser(currentUser);
 
-        const response = await fetch(`${API}/api/v1/legal-queries/my`, {
-          headers: {
-            Authorization: `Bearer ${getAccessToken()}`,
-          },
-        });
+        const headers = {
+          Authorization: `Bearer ${getAccessToken()}`,
+        };
 
-        if (response.status === 401) {
+        const [queryResponse, consultationResponse] = await Promise.all([
+          fetch(`${API}/api/v1/legal-queries/my`, { headers }),
+          fetch(`${API}/api/v1/consultations/my`, { headers }),
+        ]);
+
+        if (queryResponse.status === 401 || consultationResponse.status === 401) {
           logout();
           return;
         }
 
-        if (!response.ok) {
+        if (!queryResponse.ok) {
           throw new Error("Unable to load your legal queries.");
         }
 
-        const data = await response.json();
+        if (!consultationResponse.ok) {
+          throw new Error("Unable to load your consultation count.");
+        }
+
+        const queryData = await queryResponse.json();
+        const consultationData = await consultationResponse.json();
 
         if (active) {
-          setQueries(Array.isArray(data) ? data : data.queries ?? []);
+          setQueries(
+            Array.isArray(queryData) ? queryData : queryData.queries ?? []
+          );
+          setConsultationCount(Number(consultationData.count) || 0);
         }
       } catch (err) {
         if (active) {
@@ -216,25 +227,33 @@ export default function Dashboard() {
     try {
       setError("");
 
-      const response = await fetch(`${API}/api/v1/legal-queries/my`, {
-        headers: {
-          Authorization: `Bearer ${getAccessToken()}`,
-        },
-      });
+      const headers = {
+        Authorization: `Bearer ${getAccessToken()}`,
+      };
 
-      if (response.status === 401) {
+      const [queryResponse, consultationResponse] = await Promise.all([
+        fetch(`${API}/api/v1/legal-queries/my`, { headers }),
+        fetch(`${API}/api/v1/consultations/my`, { headers }),
+      ]);
+
+      if (queryResponse.status === 401 || consultationResponse.status === 401) {
         logout();
         return;
       }
 
-      if (!response.ok) {
-        throw new Error("Unable to refresh your queries.");
+      if (!queryResponse.ok || !consultationResponse.ok) {
+        throw new Error("Unable to refresh dashboard data.");
       }
 
-      const data = await response.json();
-      setQueries(Array.isArray(data) ? data : data.queries ?? []);
+      const queryData = await queryResponse.json();
+      const consultationData = await consultationResponse.json();
+
+      setQueries(
+        Array.isArray(queryData) ? queryData : queryData.queries ?? []
+      );
+      setConsultationCount(Number(consultationData.count) || 0);
     } catch (err) {
-      setError(err.message || "Unable to refresh queries.");
+      setError(err.message || "Unable to refresh dashboard data.");
     }
   }
 
@@ -376,7 +395,7 @@ export default function Dashboard() {
           <StatCard
             icon="calendar"
             color="green"
-            number="—"
+            number={loading ? "…" : consultationCount}
             title="Consultations"
             subtitle="Upcoming & past"
           />
@@ -398,8 +417,8 @@ export default function Dashboard() {
 
         <section className="services-section">
           <div className="section-heading-row">
-  <h2>Our Services</h2>
-</div>
+            <h2>Our Services</h2>
+          </div>
 
           <div className="service-grid">
             {services.map((service) => (
@@ -421,23 +440,20 @@ export default function Dashboard() {
         </section>
 
         <section className="legal-banner legal-banner-centered">
-  <div className="legal-banner-content">
-    <span className="banner-eyebrow">KNOW YOUR RIGHTS</span>
-
-    <h2>
-      Legal Guidance Made <span>Simple</span>
-    </h2>
-
-    <p>
-      Access reliable legal information, find trusted lawyers and get
-      professional guidance — all in one place.
-    </p>
-
-    <a href="/legal-query.html" className="banner-button">
-      Explore Services <Icon name="arrow" size={18} />
-    </a>
-  </div>
-</section>
+          <div className="legal-banner-content">
+            <span className="banner-eyebrow">KNOW YOUR RIGHTS</span>
+            <h2>
+              Legal Guidance Made <span>Simple</span>
+            </h2>
+            <p>
+              Access reliable legal information, find trusted lawyers and get
+              professional guidance — all in one place.
+            </p>
+            <a href="/legal-query.html" className="banner-button">
+              Explore Services <Icon name="arrow" size={18} />
+            </a>
+          </div>
+        </section>
 
         <section className="recent-queries">
           <div className="section-heading-row">
@@ -483,7 +499,6 @@ export default function Dashboard() {
           </span>
         </footer>
       </main>
-      <LegalChat/>
     </div>
   );
 }

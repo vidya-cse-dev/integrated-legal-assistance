@@ -1,5 +1,5 @@
 
-:root {
+.user-dashboard {
   --sidebar: #102B50;
   --sidebar-active: #064BC4;
   --page-bg: #F1F6FD;
@@ -11,6 +11,15 @@
   --green: #07964B;
   --orange: #F05A13;
   --purple: #6035F5;
+}
+
+:root[data-theme="dark"] .user-dashboard {
+  --page-bg: #101827;
+  --surface: #141f32;
+  --heading: #f1f5ff;
+  --blue: #93b4ff;
+  --muted: #c0cce0;
+  --border: #35445d;
 }
 
 .user-dashboard,

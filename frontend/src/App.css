@@ -123,6 +123,14 @@
   transform: rotate(12deg) scale(1.08);
 }
 
+.theme-toggle-floating {
+  position: fixed;
+  z-index: 10000;
+  left: 24px;
+  bottom: 24px;
+  box-shadow: 0 6px 22px rgba(20, 45, 90, 0.2);
+}
+
 /* HERO */
 
 .hero {
@@ -880,4 +888,3 @@ footer small {
     transition-duration: 0.01ms !important;
   }
 }
-

@@ -45,8 +45,9 @@ function LegalChat() {
         {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json',
-          },
+  'Content-Type': 'application/json',
+  'Authorization': `Bearer ${sessionStorage.getItem('access_token')}`,
+},
           body: JSON.stringify({ question }),
         }
       )

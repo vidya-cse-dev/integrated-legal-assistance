@@ -14,6 +14,10 @@
   --text-secondary: #526581;
   --border-color: #dce5f1;
   --accent-color: #2455c5;
+  --input-bg: #ffffff;
+  --soft-bg: #f0f5fc;
+  --footer-bg: #10264b;
+  --footer-text: #dce7f8;
 
   color: var(--text-primary);
   background: var(--page-bg);
@@ -29,6 +33,10 @@
   --text-secondary: #c0cce0;
   --border-color: #35445d;
   --accent-color: #93b4ff;
+  --input-bg: #101827;
+  --soft-bg: #202d43;
+  --footer-bg: #0b1320;
+  --footer-text: #c0cce0;
 
   color-scheme: dark;
 }

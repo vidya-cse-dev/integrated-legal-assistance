@@ -5,7 +5,7 @@ import jwt
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
@@ -56,11 +56,16 @@ def create_consultation(
         raise HTTPException(status_code=401, detail="User not found or inactive.")
 
     if data.lawyer_id is not None:
+        lawyer_columns = {
+            column["name"]
+            for column in inspect(db.get_bind()).get_columns("lawyers")
+        }
+        active_filter = " AND is_active = 1" if "is_active" in lawyer_columns else ""
         lawyer = db.execute(
-            text("""
-                SELECT id FROM lawyers
-                WHERE id = :lawyer_id AND is_active = 1
-            """),
+            text(
+                "SELECT id FROM lawyers WHERE id = :lawyer_id"
+                + active_filter
+            ),
             {"lawyer_id": data.lawyer_id},
         ).first()
 

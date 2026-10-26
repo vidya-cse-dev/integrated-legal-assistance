@@ -1,8 +1,20 @@
-
 import { useState } from 'react'
 import './Consultation.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
+const LEGAL_CATEGORIES = [
+  'General',
+  'Family Law',
+  'Property Law',
+  'Consumer Rights',
+  'Cyber Law',
+  'Employment Law',
+  'Criminal Law',
+]
+
+function initialCategory(specialization) {
+  return LEGAL_CATEGORIES.includes(specialization) ? specialization : 'General'
+}
 
 function Consultation() {
   const [selectedLawyer] = useState(() => {
@@ -17,14 +29,15 @@ function Consultation() {
     name: '',
     email: '',
     phone: '',
-    category: 'General',
+    subject: 'Legal consultation',
+    category: initialCategory(selectedLawyer?.specialization),
     date: '',
     details: '',
   })
-
   const [submitted, setSubmitted] = useState(false)
-  const [submitError, setSubmitError] = useState('')
-  const [savedToAccount, setSavedToAccount] = useState(false)
+  const [submissionError, setSubmissionError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [submittedToBackend, setSubmittedToBackend] = useState(false)
   const today = new Date().toLocaleDateString('en-CA')
 
   function handleChange(event) {
@@ -34,7 +47,13 @@ function Consultation() {
 
   async function handleSubmit(event) {
     event.preventDefault()
-    setSubmitError('')
+    setSubmissionError('')
+
+    const token = sessionStorage.getItem('access_token')
+    if (selectedLawyer?.source === 'recommendation' && !token) {
+      setSubmissionError('Please sign in before requesting a consultation.')
+      return
+    }
 
     const request = {
       ...form,
@@ -44,8 +63,8 @@ function Consultation() {
       created_at: new Date().toISOString(),
     }
 
-    const token = sessionStorage.getItem('access_token')
     if (token) {
+      setSubmitting(true)
       try {
         const response = await fetch(`${API_BASE}/api/v1/consultations`, {
           method: 'POST',
@@ -55,37 +74,60 @@ function Consultation() {
           },
           body: JSON.stringify({
             lawyer_id: request.lawyer_id,
-            subject: form.category,
-            description: form.details,
-            contact_name: form.name,
-            contact_email: form.email,
-            contact_phone: form.phone,
+            subject: `${form.category}: ${form.subject.trim()}`.slice(0, 200),
+            description: form.details.trim(),
+            contact_name: form.name.trim(),
+            contact_email: form.email.trim(),
+            contact_phone: form.phone.trim(),
             requested_date: new Date(`${form.date}T12:00:00`).toISOString(),
           }),
         })
         const result = await response.json()
         if (!response.ok) {
-          throw new Error(result.detail || 'Unable to submit consultation request.')
+          throw new Error(
+            result.detail || 'Unable to submit consultation request.'
+          )
         }
-        setSavedToAccount(true)
+        setSubmittedToBackend(true)
       } catch (error) {
-        setSubmitError(
+        setSubmissionError(
           error.message || 'Could not connect to the backend. Please try again.'
         )
         return
+      } finally {
+        setSubmitting(false)
       }
+    } else {
+      setSubmittedToBackend(false)
     }
 
-    const existing = JSON.parse(
-      sessionStorage.getItem('Consultations') || '[]'
-    )
-
+    let existing
+    try {
+      existing = JSON.parse(sessionStorage.getItem('Consultations') || '[]')
+      if (!Array.isArray(existing)) existing = []
+    } catch {
+      existing = []
+    }
     sessionStorage.setItem(
       'Consultations',
       JSON.stringify([...existing, request])
     )
-
     setSubmitted(true)
+  }
+
+  function resetForm() {
+    setForm({
+      name: '',
+      email: '',
+      phone: '',
+      subject: 'Legal consultation',
+      category: initialCategory(selectedLawyer?.specialization),
+      date: '',
+      details: '',
+    })
+    setSubmissionError('')
+    setSubmittedToBackend(false)
+    setSubmitted(false)
   }
 
   return (
@@ -94,14 +136,14 @@ function Consultation() {
         <a className="consult-brand" href="/">NyayaMarga</a>
         <nav>
           <a
-  href={
-    sessionStorage.getItem("access_token")
-      ? "/dashboard.html"
-      : "/"
-  }
->
-  Home
-</a>
+            href={
+              sessionStorage.getItem('access_token')
+                ? '/dashboard.html'
+                : '/'
+            }
+          >
+            Home
+          </a>
           <a href="/legal-query.html">Legal Assistance</a>
           <a href="/lawyers.html">Find a Lawyer</a>
         </nav>
@@ -117,9 +159,9 @@ function Consultation() {
         {submitted ? (
           <section className="consult-success" aria-live="polite">
             <div className="success-icon">✓</div>
-            <h2>Request submitted !</h2>
+            <h2>Request submitted!</h2>
             <p>
-              {savedToAccount
+              {submittedToBackend
                 ? 'Your consultation request has been saved to your account.'
                 : 'Your form has been saved in this browser session.'}
             </p>
@@ -128,19 +170,7 @@ function Consultation() {
             )}
             <div className="success-actions">
               <a href="/lawyers.html">Back to Lawyers</a>
-              <button onClick={() => {
-                setForm({
-                  name: '',
-                  email: '',
-                  phone: '',
-                  category: 'General',
-                  date: '',
-                  details: '',
-                })
-                setSavedToAccount(false)
-                setSubmitError('')
-                setSubmitted(false)
-              }}>
+              <button type="button" onClick={resetForm}>
                 Submit another request
               </button>
             </div>
@@ -156,13 +186,18 @@ function Consultation() {
               {selectedLawyer ? (
                 <div className="selected-lawyer">
                   <div className="selected-avatar">
-                    {selectedLawyer.initials}
+                    {selectedLawyer.initials ||
+                      selectedLawyer.name
+                        .split(/\s+/)
+                        .map((part) => part[0])
+                        .join('')
+                        .slice(0, 2)}
                   </div>
                   <div>
                     <small>CONSULTING WITH</small>
                     <strong>{selectedLawyer.name}</strong>
                     <span>{selectedLawyer.specialization}</span>
-                    <span>{selectedLawyer.location}</span>
+                    <span>{selectedLawyer.city || selectedLawyer.location}</span>
                   </div>
                   <a href="/lawyers.html">Change</a>
                 </div>
@@ -174,7 +209,12 @@ function Consultation() {
               )}
 
               <form onSubmit={handleSubmit}>
-                {submitError && <p className="consult-error" role="alert">{submitError}</p>}
+                {submissionError && (
+                  <p className="consult-error" role="alert">
+                    {submissionError}
+                  </p>
+                )}
+
                 <label htmlFor="consult-name">Full name *</label>
                 <input
                   id="consult-name"
@@ -217,6 +257,16 @@ function Consultation() {
                   </div>
                 </div>
 
+                <label htmlFor="consult-subject">Request subject *</label>
+                <input
+                  id="consult-subject"
+                  name="subject"
+                  value={form.subject}
+                  onChange={handleChange}
+                  maxLength={200}
+                  required
+                />
+
                 <label htmlFor="consult-category">Legal category *</label>
                 <select
                   id="consult-category"
@@ -225,13 +275,9 @@ function Consultation() {
                   onChange={handleChange}
                   required
                 >
-                  <option>General</option>
-                  <option>Family Law</option>
-                  <option>Property Law</option>
-                  <option>Consumer Rights</option>
-                  <option>Cyber Law</option>
-                  <option>Employment Law</option>
-                  <option>Criminal Law</option>
+                  {LEGAL_CATEGORIES.map((category) => (
+                    <option key={category}>{category}</option>
+                  ))}
                 </select>
 
                 <label htmlFor="consult-date">Preferred consultation date *</label>
@@ -245,7 +291,9 @@ function Consultation() {
                   required
                 />
 
-                <label htmlFor="consult-details">Briefly describe your legal concern *</label>
+                <label htmlFor="consult-details">
+                  Briefly describe your legal concern *
+                </label>
                 <textarea
                   id="consult-details"
                   name="details"
@@ -257,13 +305,20 @@ function Consultation() {
                   required
                 />
 
-                <button className="consult-submit" type="submit">
-                  Submit Consultation Request →
+                <button
+                  className="consult-submit"
+                  type="submit"
+                  disabled={submitting}
+                >
+                  {submitting
+                    ? 'Submitting...'
+                    : 'Submit Consultation Request →'}
                 </button>
 
                 <p className="consult-privacy">
-                  Your request is currently a local only. Do not enter
-                  sensitive personal or confidential legal information.
+                  {selectedLawyer?.source === 'recommendation'
+                    ? 'Your authenticated account will be associated with this request. Avoid sharing sensitive personal or confidential legal information.'
+                    : 'Authenticated requests are saved to your account; signed-out prototype requests are saved only in this browser session.'}
                 </p>
               </form>
             </section>
@@ -282,7 +337,10 @@ function Consultation() {
                 <span>2</span>
                 <div>
                   <strong>Review the request</strong>
-                  <p>In the integrated application, the request will be routed to the selected lawyer.</p>
+                  <p>
+                    In the integrated application, the request will be routed
+                    to the selected lawyer.
+                  </p>
                 </div>
               </div>
               <div className="consult-step">
@@ -299,7 +357,10 @@ function Consultation() {
 
       <footer className="consult-footer">
         <strong>NyayaMarga</strong>
-        <p>General legal information is not a substitute for advice from a qualified lawyer.</p>
+        <p>
+          General legal information is not a substitute for advice from a
+          qualified lawyer.
+        </p>
       </footer>
     </div>
   )

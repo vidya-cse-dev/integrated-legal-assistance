@@ -1,0 +1,142 @@
+
+/* Main Dashboard */
+.lawyer-dashboard {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 30px;
+  font-family: Arial, sans-serif;
+  color: #2c3e50;
+  box-sizing: border-box;
+}
+
+/* Dashboard Header */
+.lawyer-header {
+  text-align: center;
+  margin-bottom: 35px;
+}
+
+.lawyer-header h1 {
+  font-size: 32px;
+  margin-bottom: 10px;
+  color: #2c3e50;
+}
+
+.lawyer-header p {
+  font-size: 16px;
+  color: #666;
+}
+
+/* Dashboard Cards */
+.lawyer-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 25px;
+}
+
+/* Individual Card */
+.lawyer-card {
+  background-color: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 25px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lawyer-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+}
+
+.lawyer-card h2 {
+  margin-top: 0;
+  margin-bottom: 12px;
+  font-size: 22px;
+}
+
+.lawyer-card p {
+  color: #666;
+  line-height: 1.6;
+  min-height: 48px;
+}
+
+/* Regular Dashboard Buttons */
+.lawyer-card button {
+  background-color: #2c3e50;
+  color: #ffffff;
+  border: none;
+  padding: 11px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 15px;
+  transition: background-color 0.2s ease;
+}
+
+.lawyer-card button:hover {
+  background-color: #1a252f;
+}
+
+/* Long AI Case Analysis Button */
+.ai-analysis-button-container {
+  width: 100%;
+  margin-top: 25px;
+  box-sizing: border-box;
+}
+
+.ai-analysis-button {
+  display: block;
+  width: 100%;
+  padding: 18px 24px;
+  font-size: 18px;
+  font-weight: 600;
+  border: none;
+  border-radius: 10px;
+  background-color: #2c3e50;
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  box-sizing: border-box;
+}
+
+.ai-analysis-button:hover {
+  background-color: #1a252f;
+}
+
+/* Back Button */
+.lawyer-dashboard > button {
+  background-color: #2c3e50;
+  color: #ffffff;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-bottom: 20px;
+}
+
+.lawyer-dashboard > button:hover {
+  background-color: #1a252f;
+}
+
+/* Responsive Layout */
+@media (max-width: 768px) {
+  .lawyer-dashboard {
+    padding: 20px;
+  }
+
+  .lawyer-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .lawyer-header h1 {
+    font-size: 26px;
+  }
+
+  .lawyer-card {
+    padding: 20px;
+  }
+
+  .ai-analysis-button {
+    font-size: 16px;
+    padding: 16px;
+  }
+}

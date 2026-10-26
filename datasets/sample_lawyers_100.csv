@@ -1,0 +1,101 @@
+lawyer_id,lawyer_name,specialization,city,experience_years,languages,consultation_fee_inr,availability,is_sample_data
+L001,Ananya Rao,Criminal Law,Bengaluru,2,"Kannada, English, Hindi",500,Available,True
+L002,Kiran Kumar,Family Law,Mysuru,9,"Kannada, English",750,Available,True
+L003,Pooja Joshi,Property Law,Hubballi,16,"Kannada, English, Hindi",1000,Available,True
+L004,Siddharth Kulkarni,Cyber Law,Mangaluru,4,"Kannada, English, Tulu",1250,Accepting Requests,True
+L005,Deepa Iyer,Consumer Law,Belagavi,11,"Kannada, English, Marathi",1500,Accepting Requests,True
+L006,Vikram Naidu,Civil Law,Kalaburagi,18,"Kannada, English, Urdu",1750,Accepting Requests,True
+L007,Nisha Das,Employment Law,Davanagere,6,"Kannada, English",2000,Limited Slots,True
+L008,Harish Nair,Corporate Law,Shivamogga,13,"Kannada, English",2250,Limited Slots,True
+L009,Swathi Patil,Immigration Law,Tumakuru,20,"Kannada, English",500,Limited Slots,True
+L010,Arjun Shetty,Constitutional Law,Ballari,8,"Kannada, English, Telugu",750,Available,True
+L011,Aditya Gowda,Family Law,Bengaluru,15,"Kannada, English, Hindi",1000,Available,True
+L012,Ishita Bhat,Property Law,Mysuru,3,"Kannada, English",1250,Available,True
+L013,Naveen Verma,Cyber Law,Hubballi,10,"Kannada, English, Hindi",1500,Accepting Requests,True
+L014,Priya Rao,Consumer Law,Mangaluru,17,"Kannada, English, Tulu",1750,Accepting Requests,True
+L015,Rohan Reddy,Civil Law,Belagavi,5,"Kannada, English, Marathi",2000,Accepting Requests,True
+L016,Divya Desai,Employment Law,Kalaburagi,12,"Kannada, English, Urdu",2250,Limited Slots,True
+L017,Akash Hegde,Corporate Law,Davanagere,19,"Kannada, English",500,Limited Slots,True
+L018,Ananya Menon,Immigration Law,Shivamogga,7,"Kannada, English",750,Limited Slots,True
+L019,Kiran Pillai,Constitutional Law,Tumakuru,14,"Kannada, English",1000,Available,True
+L020,Pooja Mishra,Criminal Law,Ballari,2,"Kannada, English, Telugu",1250,Available,True
+L021,Lakshmi Nair,Property Law,Bengaluru,9,"Kannada, English, Hindi",1500,Available,True
+L022,Abhishek Joshi,Cyber Law,Mysuru,16,"Kannada, English",1750,Accepting Requests,True
+L023,Meera Kulkarni,Consumer Law,Hubballi,4,"Kannada, English, Hindi",2000,Accepting Requests,True
+L024,Sanjay Iyer,Civil Law,Mangaluru,11,"Kannada, English, Tulu",2250,Accepting Requests,True
+L025,Neha Naidu,Employment Law,Belagavi,18,"Kannada, English, Marathi",500,Limited Slots,True
+L026,Pranav Das,Corporate Law,Kalaburagi,6,"Kannada, English, Urdu",750,Limited Slots,True
+L027,Sneha Sharma,Immigration Law,Davanagere,13,"Kannada, English",1000,Limited Slots,True
+L028,Aditya Reddy,Constitutional Law,Shivamogga,20,"Kannada, English",1250,Available,True
+L029,Ishita Shetty,Criminal Law,Tumakuru,8,"Kannada, English",1500,Available,True
+L030,Naveen Gowda,Family Law,Ballari,15,"Kannada, English, Telugu",1750,Available,True
+L031,Arjun Bhat,Cyber Law,Bengaluru,3,"Kannada, English, Hindi",2000,Accepting Requests,True
+L032,Kavya Verma,Consumer Law,Mysuru,10,"Kannada, English",2250,Accepting Requests,True
+L033,Manoj Rao,Civil Law,Hubballi,17,"Kannada, English, Hindi",500,Accepting Requests,True
+L034,Shreya Kumar,Employment Law,Mangaluru,5,"Kannada, English, Tulu",750,Limited Slots,True
+L035,Rahul Joshi,Corporate Law,Belagavi,12,"Kannada, English, Marathi",1000,Limited Slots,True
+L036,Aditi Hegde,Immigration Law,Kalaburagi,19,"Kannada, English, Urdu",1250,Limited Slots,True
+L037,Varun Menon,Constitutional Law,Davanagere,7,"Kannada, English",1500,Available,True
+L038,Lakshmi Pillai,Criminal Law,Shivamogga,14,"Kannada, English",1750,Available,True
+L039,Abhishek Mishra,Family Law,Tumakuru,2,"Kannada, English",2000,Available,True
+L040,Meera Nair,Property Law,Ballari,9,"Kannada, English, Telugu",2250,Accepting Requests,True
+L041,Pooja Patil,Consumer Law,Bengaluru,16,"Kannada, English, Hindi",500,Accepting Requests,True
+L042,Siddharth Shetty,Civil Law,Mysuru,4,"Kannada, English",750,Accepting Requests,True
+L043,Deepa Iyer,Employment Law,Hubballi,11,"Kannada, English, Hindi",1000,Limited Slots,True
+L044,Vikram Naidu,Corporate Law,Mangaluru,18,"Kannada, English, Tulu",1250,Limited Slots,True
+L045,Nisha Das,Immigration Law,Belagavi,6,"Kannada, English, Marathi",1500,Limited Slots,True
+L046,Harish Sharma,Constitutional Law,Kalaburagi,13,"Kannada, English, Urdu",1750,Available,True
+L047,Swathi Reddy,Criminal Law,Davanagere,20,"Kannada, English",2000,Available,True
+L048,Arjun Desai,Family Law,Shivamogga,8,"Kannada, English",2250,Available,True
+L049,Kavya Hegde,Property Law,Tumakuru,15,"Kannada, English",500,Accepting Requests,True
+L050,Manoj Bhat,Cyber Law,Ballari,3,"Kannada, English, Telugu",750,Accepting Requests,True
+L051,Naveen Verma,Civil Law,Bengaluru,10,"Kannada, English, Hindi",1000,Accepting Requests,True
+L052,Priya Rao,Employment Law,Mysuru,17,"Kannada, English",1250,Limited Slots,True
+L053,Rohan Kumar,Corporate Law,Hubballi,5,"Kannada, English, Hindi",1500,Limited Slots,True
+L054,Divya Joshi,Immigration Law,Mangaluru,12,"Kannada, English, Tulu",1750,Limited Slots,True
+L055,Akash Kulkarni,Constitutional Law,Belagavi,19,"Kannada, English, Marathi",2000,Available,True
+L056,Ananya Iyer,Criminal Law,Kalaburagi,7,"Kannada, English, Urdu",2250,Available,True
+L057,Kiran Pillai,Family Law,Davanagere,14,"Kannada, English",500,Available,True
+L058,Pooja Mishra,Property Law,Shivamogga,2,"Kannada, English",750,Accepting Requests,True
+L059,Siddharth Nair,Cyber Law,Tumakuru,9,"Kannada, English",1000,Accepting Requests,True
+L060,Deepa Patil,Consumer Law,Ballari,16,"Kannada, English, Telugu",1250,Accepting Requests,True
+L061,Meera Shetty,Employment Law,Bengaluru,4,"Kannada, English, Hindi",1500,Limited Slots,True
+L062,Sanjay Gowda,Corporate Law,Mysuru,11,"Kannada, English",1750,Limited Slots,True
+L063,Neha Bhat,Immigration Law,Hubballi,18,"Kannada, English, Hindi",2000,Limited Slots,True
+L064,Pranav Das,Constitutional Law,Mangaluru,6,"Kannada, English, Tulu",2250,Available,True
+L065,Sneha Sharma,Criminal Law,Belagavi,13,"Kannada, English, Marathi",500,Available,True
+L066,Aditya Reddy,Family Law,Kalaburagi,20,"Kannada, English, Urdu",750,Available,True
+L067,Ishita Desai,Property Law,Davanagere,8,"Kannada, English",1000,Accepting Requests,True
+L068,Naveen Hegde,Cyber Law,Shivamogga,15,"Kannada, English",1250,Accepting Requests,True
+L069,Priya Menon,Consumer Law,Tumakuru,3,"Kannada, English",1500,Accepting Requests,True
+L070,Rohan Pillai,Civil Law,Ballari,10,"Kannada, English, Telugu",1750,Limited Slots,True
+L071,Manoj Rao,Corporate Law,Bengaluru,17,"Kannada, English, Hindi",2000,Limited Slots,True
+L072,Shreya Kumar,Immigration Law,Mysuru,5,"Kannada, English",2250,Limited Slots,True
+L073,Rahul Joshi,Constitutional Law,Hubballi,12,"Kannada, English, Hindi",500,Available,True
+L074,Aditi Kulkarni,Criminal Law,Mangaluru,19,"Kannada, English, Tulu",750,Available,True
+L075,Varun Iyer,Family Law,Belagavi,7,"Kannada, English, Marathi",1000,Available,True
+L076,Lakshmi Naidu,Property Law,Kalaburagi,14,"Kannada, English, Urdu",1250,Accepting Requests,True
+L077,Abhishek Das,Cyber Law,Davanagere,2,"Kannada, English",1500,Accepting Requests,True
+L078,Meera Nair,Consumer Law,Shivamogga,9,"Kannada, English",1750,Accepting Requests,True
+L079,Sanjay Patil,Civil Law,Tumakuru,16,"Kannada, English",2000,Limited Slots,True
+L080,Neha Shetty,Employment Law,Ballari,4,"Kannada, English, Telugu",2250,Limited Slots,True
+L081,Deepa Gowda,Immigration Law,Bengaluru,11,"Kannada, English, Hindi",500,Limited Slots,True
+L082,Vikram Bhat,Constitutional Law,Mysuru,18,"Kannada, English",750,Available,True
+L083,Nisha Verma,Criminal Law,Hubballi,6,"Kannada, English, Hindi",1000,Available,True
+L084,Harish Rao,Family Law,Mangaluru,13,"Kannada, English, Tulu",1250,Available,True
+L085,Swathi Reddy,Property Law,Belagavi,20,"Kannada, English, Marathi",1500,Accepting Requests,True
+L086,Arjun Desai,Cyber Law,Kalaburagi,8,"Kannada, English, Urdu",1750,Accepting Requests,True
+L087,Kavya Hegde,Consumer Law,Davanagere,15,"Kannada, English",2000,Accepting Requests,True
+L088,Manoj Menon,Civil Law,Shivamogga,3,"Kannada, English",2250,Limited Slots,True
+L089,Shreya Pillai,Employment Law,Tumakuru,10,"Kannada, English",500,Limited Slots,True
+L090,Rahul Mishra,Corporate Law,Ballari,17,"Kannada, English, Telugu",750,Limited Slots,True
+L091,Rohan Nair,Constitutional Law,Bengaluru,5,"Kannada, English, Hindi",1000,Available,True
+L092,Divya Joshi,Criminal Law,Mysuru,12,"Kannada, English",1250,Available,True
+L093,Akash Kulkarni,Family Law,Hubballi,19,"Kannada, English, Hindi",1500,Available,True
+L094,Ananya Iyer,Property Law,Mangaluru,7,"Kannada, English, Tulu",1750,Accepting Requests,True
+L095,Kiran Naidu,Cyber Law,Belagavi,14,"Kannada, English, Marathi",2000,Accepting Requests,True
+L096,Pooja Das,Consumer Law,Kalaburagi,2,"Kannada, English, Urdu",2250,Accepting Requests,True
+L097,Siddharth Sharma,Civil Law,Davanagere,9,"Kannada, English",500,Limited Slots,True
+L098,Deepa Reddy,Employment Law,Shivamogga,16,"Kannada, English",750,Limited Slots,True
+L099,Vikram Shetty,Corporate Law,Tumakuru,4,"Kannada, English",1000,Limited Slots,True
+L100,Nisha Gowda,Immigration Law,Ballari,11,"Kannada, English, Telugu",1250,Available,True

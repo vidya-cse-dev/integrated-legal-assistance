@@ -2,6 +2,20 @@
 import { useState } from 'react'
 import './Consultation.css'
 
+const LEGAL_CATEGORIES = [
+  'General',
+  'Family Law',
+  'Property Law',
+  'Consumer Rights',
+  'Cyber Law',
+  'Employment Law',
+  'Criminal Law',
+]
+
+function initialCategory(specialization) {
+  return LEGAL_CATEGORIES.includes(specialization) ? specialization : 'General'
+}
+
 function Consultation() {
   const [selectedLawyer] = useState(() => {
     try {
@@ -12,15 +26,16 @@ function Consultation() {
   })
 
   const [form, setForm] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    category: 'General',
+    subject: 'Legal consultation',
+    category: initialCategory(selectedLawyer?.specialization),
     date: '',
     details: '',
   })
 
   const [submitted, setSubmitted] = useState(false)
+  const [submissionError, setSubmissionError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [submittedToBackend, setSubmittedToBackend] = useState(false)
   const today = new Date().toLocaleDateString('en-CA')
 
   function handleChange(event) {
@@ -28,8 +43,9 @@ function Consultation() {
     setForm((previous) => ({ ...previous, [name]: value }))
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+    setSubmissionError('')
 
     const request = {
       ...form,
@@ -39,15 +55,57 @@ function Consultation() {
       created_at: new Date().toISOString(),
     }
 
-    const existing = JSON.parse(
-      sessionStorage.getItem('Consultations') || '[]'
-    )
+    if (selectedLawyer?.source === 'recommendation') {
+      const token = sessionStorage.getItem('access_token')
+      if (!token) {
+        setSubmissionError('Please sign in before requesting a consultation.')
+        return
+      }
 
-    sessionStorage.setItem(
-      'Consultations',
-      JSON.stringify([...existing, request])
-    )
+      setSubmitting(true)
+      try {
+        const response = await fetch(
+          'http://127.0.0.1:8001/api/v1/consultations',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              lawyer_id: Number(selectedLawyer.id),
+              subject: `${form.category}: ${form.subject.trim()}`.slice(0, 200),
+              description: form.details.trim(),
+              requested_date: `${form.date}T00:00:00`,
+            }),
+          }
+        )
+        const data = await response.json()
+        if (!response.ok) {
+          throw new Error(data.detail || 'Unable to submit the consultation request.')
+        }
+        setSubmittedToBackend(true)
+        setSubmitted(true)
+      } catch (error) {
+        setSubmissionError(
+          error.message || 'Could not connect to the consultation service.'
+        )
+      } finally {
+        setSubmitting(false)
+      }
+      return
+    }
 
+    let existing
+    try {
+      existing = JSON.parse(sessionStorage.getItem('Consultations') || '[]')
+      if (!Array.isArray(existing)) existing = []
+    } catch {
+      existing = []
+    }
+    sessionStorage.setItem('Consultations', JSON.stringify([...existing, request]))
+
+    setSubmittedToBackend(false)
     setSubmitted(true)
   }
 
@@ -82,7 +140,9 @@ function Consultation() {
             <div className="success-icon">✓</div>
             <h2>Request submitted !</h2>
             <p>
-              Your form has been saved in this browser session.
+              {submittedToBackend
+                ? 'Your consultation request was submitted successfully and is pending review.'
+                : 'Your form has been saved in this browser session.'}
             </p>
             {selectedLawyer && (
               <p><strong>Selected lawyer:</strong> {selectedLawyer.name}</p>
@@ -91,13 +151,12 @@ function Consultation() {
               <a href="/lawyers.html">Back to Lawyers</a>
               <button onClick={() => {
                 setForm({
-                  name: '',
-                  email: '',
-                  phone: '',
-                  category: 'General',
+                  subject: 'Legal consultation',
+                  category: initialCategory(selectedLawyer?.specialization),
                   date: '',
                   details: '',
                 })
+                setSubmissionError('')
                 setSubmitted(false)
               }}>
                 Submit another request
@@ -115,13 +174,18 @@ function Consultation() {
               {selectedLawyer ? (
                 <div className="selected-lawyer">
                   <div className="selected-avatar">
-                    {selectedLawyer.initials}
+                    {selectedLawyer.initials ||
+                      selectedLawyer.name
+                        .split(/\s+/)
+                        .map((part) => part[0])
+                        .join('')
+                        .slice(0, 2)}
                   </div>
                   <div>
                     <small>CONSULTING WITH</small>
                     <strong>{selectedLawyer.name}</strong>
                     <span>{selectedLawyer.specialization}</span>
-                    <span>{selectedLawyer.location}</span>
+                    <span>{selectedLawyer.city || selectedLawyer.location}</span>
                   </div>
                   <a href="/lawyers.html">Change</a>
                 </div>
@@ -133,47 +197,15 @@ function Consultation() {
               )}
 
               <form onSubmit={handleSubmit}>
-                <label htmlFor="consult-name">Full name *</label>
+                <label htmlFor="consult-subject">Request subject *</label>
                 <input
-                  id="consult-name"
-                  name="name"
-                  value={form.name}
+                  id="consult-subject"
+                  name="subject"
+                  value={form.subject}
                   onChange={handleChange}
-                  placeholder="Enter your full name"
-                  autoComplete="name"
+                  maxLength={200}
                   required
                 />
-
-                <div className="consult-form-row">
-                  <div>
-                    <label htmlFor="consult-email">Email address *</label>
-                    <input
-                      id="consult-email"
-                      type="email"
-                      name="email"
-                      value={form.email}
-                      onChange={handleChange}
-                      placeholder="you@example.com"
-                      autoComplete="email"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="consult-phone">Phone number *</label>
-                    <input
-                      id="consult-phone"
-                      type="tel"
-                      name="phone"
-                      value={form.phone}
-                      onChange={handleChange}
-                      placeholder="Enter phone number"
-                      autoComplete="tel"
-                      pattern="[0-9+() -]{7,20}"
-                      title="Enter a valid phone number"
-                      required
-                    />
-                  </div>
-                </div>
 
                 <label htmlFor="consult-category">Legal category *</label>
                 <select
@@ -215,13 +247,22 @@ function Consultation() {
                   required
                 />
 
-                <button className="consult-submit" type="submit">
-                  Submit Consultation Request →
+                {submissionError && <p role="alert">{submissionError}</p>}
+
+                <button
+                  className="consult-submit"
+                  type="submit"
+                  disabled={submitting}
+                >
+                  {submitting
+                    ? 'Submitting...'
+                    : 'Submit Consultation Request →'}
                 </button>
 
                 <p className="consult-privacy">
-                  Your request is currently a local only. Do not enter
-                  sensitive personal or confidential legal information.
+                  {selectedLawyer?.source === 'recommendation'
+                    ? 'Your authenticated account will be associated with this request. Avoid sharing sensitive personal or confidential legal information.'
+                    : 'This prototype request is saved only in this browser session. Do not enter sensitive personal or confidential legal information.'}
                 </p>
               </form>
             </section>

@@ -7,8 +7,10 @@ from app.admin.analytics import router as analytics_router
 from app.court.routes import router as court_router
 from app.user.routes import router as user_router
 from app.user.legal_query_routes import router as legal_query_router
+from app.user.legal_query_classification_routes import router as legal_query_classification_router
 from app.user.legalchat_route import router as legalchat_router
 from app.user.consultation_routes import router as consultation_router
+from app.user.lawyer_recommendation_routes import router as lawyer_recommendation_router
 app = FastAPI(
     title="Integrated Legal Assistance API",
     description="Shared backend for User, Lawyer, Court, and Admin modules",
@@ -34,8 +36,10 @@ app.include_router(analytics_router)
 app.include_router(user_router)
 app.include_router(auth_router)
 app.include_router(legal_query_router)
+app.include_router(legal_query_classification_router)
 app.include_router(legalchat_router)
 app.include_router(consultation_router)
+app.include_router(lawyer_recommendation_router)
 
 
 @app.get("/")

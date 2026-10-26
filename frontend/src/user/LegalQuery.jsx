@@ -1,5 +1,13 @@
 import ReactMarkdown from 'react-markdown'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import {
+  categoryAfterPrediction,
+  classifyLegalQuestion,
+} from './legalQueryClassification.js'
+import {
+  chooseRecommendedLawyer,
+  fetchLawyerRecommendations,
+} from './lawyerRecommendations.js'
 import './LegalQuery.css'
 
 function LegalQuery() {
@@ -8,10 +16,83 @@ function LegalQuery() {
   )
   const [category, setCategory] = useState('General')
     const [language, setLanguage] = useState('')
-  const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false);
-const [result, setResult] = useState("");
-const [error, setError] = useState("");
+  const [result, setResult] = useState("");
+  const [error, setError] = useState("");
+  const [classification, setClassification] = useState(null)
+  const [classificationError, setClassificationError] = useState('')
+  const [classificationLoading, setClassificationLoading] = useState(false)
+  const [recommendations, setRecommendations] = useState([])
+  const [recommendationCategory, setRecommendationCategory] = useState('')
+  const [recommendationsLoading, setRecommendationsLoading] = useState(false)
+  const [recommendationsError, setRecommendationsError] = useState('')
+  const manualCategory = useRef(false)
+  const selectedCategory = useRef(category)
+  const [classifiedQuestion, setClassifiedQuestion] = useState('')
+  const classificationTimer = useRef(null)
+  const classificationRequest = useRef(null)
+  const recommendationsRequest = useRef(null)
+
+  useEffect(() => {
+    return () => recommendationsRequest.current?.abort()
+  }, [])
+
+  useEffect(() => {
+    const normalizedQuestion = question.trim()
+    if (!normalizedQuestion) {
+      return undefined
+    }
+
+    let cancelled = false
+    const controller = new AbortController()
+    classificationTimer.current = window.setTimeout(async () => {
+      classificationTimer.current = null
+      setClassificationLoading(true)
+      setClassificationError('')
+      try {
+        const promise = classifyLegalQuestion(normalizedQuestion, {
+          signal: controller.signal,
+        })
+        classificationRequest.current = {
+          question: normalizedQuestion,
+          promise,
+        }
+        const prediction = await promise
+        if (cancelled) return
+        setClassification(prediction)
+        setClassifiedQuestion(normalizedQuestion)
+        selectedCategory.current = categoryAfterPrediction(
+          selectedCategory.current,
+          prediction,
+          manualCategory.current
+        )
+        setCategory(selectedCategory.current)
+      } catch (classificationFailure) {
+        if (cancelled || controller.signal.aborted) return
+        setClassification(null)
+        setClassificationError(
+          classificationFailure.message || 'Unable to classify this question.'
+        )
+      } finally {
+        if (classificationRequest.current?.question === normalizedQuestion) {
+          classificationRequest.current = null
+        }
+        if (!cancelled) setClassificationLoading(false)
+      }
+    }, 650)
+
+    return () => {
+      cancelled = true
+      if (classificationTimer.current !== null) {
+        window.clearTimeout(classificationTimer.current)
+        classificationTimer.current = null
+      }
+      if (classificationRequest.current?.question === normalizedQuestion) {
+        classificationRequest.current = null
+      }
+      controller.abort()
+    }
+  }, [question])
 
  async function handleSubmit(event) {
   event.preventDefault();
@@ -24,8 +105,45 @@ const [error, setError] = useState("");
   setLoading(true);
   setError("");
   setResult("");
+  recommendationsRequest.current?.abort()
+  recommendationsRequest.current = null
+  setRecommendations([])
+  setRecommendationCategory('')
+  setRecommendationsError('')
+  setRecommendationsLoading(false)
 
   try {
+    const normalizedQuestion = question.trim()
+    let finalCategory = selectedCategory.current
+    if (classifiedQuestion.current !== normalizedQuestion) {
+      try {
+        if (classificationTimer.current !== null) {
+          window.clearTimeout(classificationTimer.current)
+          classificationTimer.current = null
+        }
+        const pending = classificationRequest.current
+        const prediction = await (
+          pending?.question === normalizedQuestion
+            ? pending.promise
+            : classifyLegalQuestion(normalizedQuestion)
+        )
+        setClassification(prediction)
+        setClassifiedQuestion(normalizedQuestion)
+        finalCategory = categoryAfterPrediction(
+          selectedCategory.current,
+          prediction,
+          manualCategory.current
+        )
+        selectedCategory.current = finalCategory
+        setCategory(finalCategory)
+      } catch (classificationFailure) {
+        setClassification(null)
+        setClassificationError(
+          classificationFailure.message || 'Unable to classify this question.'
+        )
+      }
+    }
+
     const response = await fetch(
   "http://127.0.0.1:8001/api/v1/legal-chat",
   {
@@ -37,7 +155,7 @@ const [error, setError] = useState("");
     body: JSON.stringify({
       question: question.trim(),
       language,
-      category,
+      category: finalCategory,
     }),
   }
 );
@@ -51,6 +169,30 @@ const [error, setError] = useState("");
     }
 
     setResult(data.answer || "No response received from the AI.");
+    setRecommendationCategory(finalCategory)
+    setRecommendationsLoading(true)
+    const recommendationController = new AbortController()
+    recommendationsRequest.current = recommendationController
+    fetchLawyerRecommendations(finalCategory, {
+      signal: recommendationController.signal,
+    })
+      .then((recommendationData) => {
+        if (recommendationController.signal.aborted) return
+        setRecommendations(recommendationData.lawyers)
+      })
+      .catch((recommendationFailure) => {
+        if (recommendationController.signal.aborted) return
+        setRecommendationsError(
+          recommendationFailure.message ||
+            'Unable to load lawyer recommendations.'
+        )
+      })
+      .finally(() => {
+        if (recommendationsRequest.current === recommendationController) {
+          recommendationsRequest.current = null
+          setRecommendationsLoading(false)
+        }
+      })
   } catch (err) {
     setError(
       err.message ||
@@ -101,6 +243,7 @@ const [error, setError] = useState("");
   id="legal-language"
   value={language}
   onChange={(event) => setLanguage(event.target.value)}
+  disabled={loading}
   required
 >
   <option value="">-- Choose a language --</option>
@@ -121,20 +264,32 @@ const [error, setError] = useState("");
               <textarea
                 id="legal-question"
                 value={question}
+                disabled={loading}
                 onChange={(event) => {
                   setQuestion(event.target.value)
-                  setSubmitted(false)
+                  setClassification(null)
+                  setClassificationError('')
+                  setClassificationLoading(false)
+                  manualCategory.current = false
+                  selectedCategory.current = 'General'
+                  setCategory('General')
+                  setClassifiedQuestion('')
                 }}
                 placeholder="Example: What steps can a tenant take if a rental deposit is not returned?"
                 rows="6"
                 required
               />
 
-              <label htmlFor="legal-category">Legal category (optional)</label>
+              <label htmlFor="legal-category">Legal category</label>
               <select
                 id="legal-category"
                 value={category}
-                onChange={(event) => setCategory(event.target.value)}
+                disabled={loading}
+                onChange={(event) => {
+                  manualCategory.current = true
+                  selectedCategory.current = event.target.value
+                  setCategory(selectedCategory.current)
+                }}
               >
                 <option>General</option>
                 <option>Family Law</option>
@@ -144,8 +299,23 @@ const [error, setError] = useState("");
                 <option>Cyber Law</option>
                 <option>Criminal Law</option>
               </select>
+              <p className="category-prediction" aria-live="polite">
+                {classificationLoading && 'Classifying your question...'}
+                {classification && classifiedQuestion === question.trim() && (
+                  <>
+                    AI-predicted legal category: <strong>{classification.predicted_category}</strong>
+                    {' '}({Math.round(classification.confidence * 100)}% model probability)
+                    {classification.is_uncertain && ' — prediction is uncertain; please review it.'}
+                  </>
+                )}
+                {classificationError && (
+                  <span role="status">
+                    {classificationError} You can still choose a category manually.
+                  </span>
+                )}
+              </p>
 
-              <button className="submit-question" type="submit">
+              <button className="submit-question" type="submit" disabled={loading}>
                 Explore Legal Information →
               </button>
             </form>
@@ -182,6 +352,58 @@ const [error, setError] = useState("");
         <div className="ai-guidance-answer">
            <ReactMarkdown>{result}</ReactMarkdown>
         </div>
+        <section className="recommended-lawyers" aria-live="polite">
+          <h2>Recommended Lawyers for Your Legal Issue</h2>
+          <p>
+            Recommendations for <strong>{recommendationCategory}</strong>,
+            ranked by verification, availability, and experience.
+          </p>
+          {recommendationsLoading && (
+            <p role="status">Loading recommended lawyers...</p>
+          )}
+          {recommendationsError && (
+            <p role="status">
+              Recommendations could not be loaded. Your legal guidance is still
+              available. {recommendationsError}
+            </p>
+          )}
+          {!recommendationsLoading && !recommendationsError &&
+            recommendations.length === 0 && (
+              <p>
+                No matching lawyers are currently listed for this category.
+              </p>
+            )}
+          {recommendations.length > 0 && (
+            <div className="recommended-lawyer-list">
+              {recommendations.map((lawyer) => (
+                <article className="recommended-lawyer-card" key={lawyer.id}>
+                  <h3>{lawyer.name}</h3>
+                  <p><strong>Specialization:</strong> {lawyer.specialization}</p>
+                  {lawyer.experience !== null &&
+                    lawyer.experience !== undefined && (
+                      <p><strong>Experience:</strong> {lawyer.experience} years</p>
+                    )}
+                  {lawyer.city && <p><strong>City:</strong> {lawyer.city}</p>}
+                  <p>
+                    <strong>Verification:</strong>{' '}
+                    {lawyer.is_verified ? 'Verified' : 'Not verified'}
+                  </p>
+                  <p>
+                    <strong>Availability:</strong>{' '}
+                    {lawyer.is_available ? 'Available' : 'Currently unavailable'}
+                  </p>
+                  <button
+                    type="button"
+                    className="submit-question"
+                    onClick={() => chooseRecommendedLawyer(lawyer)}
+                  >
+                    Request Consultation
+                  </button>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
         <a href="/lawyers.html">Find a Lawyer →</a>
       </>
     )}

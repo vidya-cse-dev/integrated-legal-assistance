@@ -111,6 +111,13 @@
   font-weight: 700;
 }
 
+.category-prediction {
+  margin: 0;
+  color: #53637a;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
 .query-panel textarea,
 .query-panel select {
   width: 100%;
@@ -301,4 +308,36 @@
 
 .ai-guidance-answer > :last-child {
   margin-bottom: 0;
+}
+
+.recommended-lawyers {
+  margin: 28px 0;
+}
+
+.recommended-lawyer-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.recommended-lawyer-card {
+  padding: 18px;
+  border: 1px solid #e4eaf2;
+  border-radius: 10px;
+  background: #fbfcfe;
+}
+
+.recommended-lawyer-card h3 {
+  margin-top: 0;
+  color: #173b70;
+}
+
+.recommended-lawyer-card p {
+  margin: 8px 0;
+  font-size: 14px;
+}
+
+.recommended-lawyer-card .submit-question {
+  width: 100%;
 }

@@ -32,6 +32,16 @@ from app.models.admin_services import (
 )
 from app.models.auth_user import AuthUser, StaffInvite
 from app.models.dataset_upload import DatasetUpload
+from app.models.legal_workflow import (
+    Appointment,
+    AvailabilitySlot,
+    ConsultationMessage,
+    ConsultationRequest,
+    LawyerProfile,
+    LegalQuery,
+    UserNotification,
+    UserProfile,
+)
 from app.models.court_case import CourtCase
 
 from app.user.auth_routes import router as user_auth_router
@@ -39,7 +49,10 @@ from app.user.routes import router as user_router
 from app.user.legal_query_routes import router as legal_query_router
 from app.user.legal_query_classification_routes import router as legal_query_classification_router
 from app.user.legalchat_route import router as legalchat_router
-from app.user.consultation_routes import router as consultation_router
+from app.user.legal_workflow_routes import (
+    admin_router as lawyer_verification_router,
+    router as consultation_router,
+)
 
 # Lawyer Layer
 from app.lawyer.routes import router as lawyer_router
@@ -101,6 +114,7 @@ app.include_router(legal_query_router)
 app.include_router(legal_query_classification_router)
 app.include_router(legalchat_router)
 app.include_router(consultation_router)
+app.include_router(lawyer_verification_router)
 app.include_router(lawyer_recommendation_router)
 
 # Lawyer Layer

@@ -42,10 +42,10 @@ export async function fetchLawyerRecommendations(category, { signal } = {}) {
   return data
 }
 
-export function chooseRecommendedLawyer(lawyer) {
+export function chooseRecommendedLawyer(lawyer, legalQueryId = null) {
   sessionStorage.setItem(
     'selectedLawyer',
-    JSON.stringify({ ...lawyer, source: 'recommendation' })
+    JSON.stringify({ ...lawyer, legalQueryId, source: 'recommendation' })
   )
   window.location.href = '/consultation.html'
 }

@@ -42,17 +42,23 @@ integrated-legal-assistance/
 
 Initial shared folders created. Frontend, backend, and database implementation will be added after the team agrees on the shared conventions.
 
-## Administrator authentication setup
+## Database setup and migrations
 
-The authentication, helpdesk, document and audit schemas are additive. Back up
-the database, then apply `database/migrations/001_admin_auth.sql` followed by
-`database/migrations/002_helpdesk_documents_audit.sql` once using the
-database's normal deployment process. Do not run either script against tables
-that already exist without first checking the schema.
+For a new local database, create `legal_assistance_dev` in MySQL Workbench, then
+inspect `information_schema.tables` and apply the migrations below one at a
+time. Back up any non-empty database first. Do not execute the fresh-install
+base migration `000` if either `court_access_requests` or `court_cases` already
+exists; stop and reconcile the actual schema rather than trying to continue
+through partial migrations.
 
-Court staff registration also uses the additive
-`database/migrations/003_court_staff_designation.sql` migration. Before applying
-it, inspect `information_schema.columns`:
+1. `database/migrations/000_court_core.sql` creates the missing base
+  `court_access_requests` and `court_cases` tables.
+2. `database/migrations/001_admin_auth.sql` creates shared staff accounts and
+  invites; it depends on `court_access_requests`.
+3. `database/migrations/002_helpdesk_documents_audit.sql` creates helpdesk,
+  document, and audit tables; it depends on `auth_users` and `court_cases`.
+4. `database/migrations/003_court_staff_designation.sql` adds `designation`.
+  Before applying it, inspect `information_schema.columns`:
 
 ```sql
 SELECT column_name
@@ -62,17 +68,23 @@ WHERE table_schema = DATABASE()
   AND column_name = 'designation';
 ```
 
-Apply the migration only if that query returns no rows. The migration is not run
-by the application or tests and does not modify existing rows. Existing
-requests remain valid with a null designation.
+  Apply migration 003 only if this query returns no rows. Existing requests
+  remain valid with a null designation.
 
-Public-user authentication, legal-query history, lawyer directory records, and
-consultation requests use the additive
-`database/migrations/004_user_features.sql` migration. Back up the database and
-confirm that none of its target tables already exist before applying it. The
-six seeded lawyer records are demo profiles matching the frontend sample
-directory; replace them with verified lawyer records before using the directory
-in production.
+5. `database/migrations/004_user_features.sql` creates the legacy User module
+  tables that migration 005 reads for public-account and query migration. Its
+  six seeded lawyer rows are demo data and are not promoted to active profiles.
+6. `database/migrations/005_shared_legal_workflow.sql` creates the shared
+  AuthUser-backed User/Lawyer workflow and copies eligible legacy public
+  accounts and queries. It intentionally leaves legacy consultation requests
+  untouched because they lack reliable lawyer-account identities.
+7. `database/migrations/006_auth_google_subject.sql` adds the nullable
+  `google_subject` column expected by the current `AuthUser` ORM model. Check
+  `information_schema.columns` first and apply only if the column is absent.
+
+Migrations are manual; the application and tests do not run them. Do not rerun
+an already-applied migration. Check each target table and conditional column
+before proceeding, and stop if the live schema differs from these assumptions.
 
 Set `AUTH_TOKEN_SECRET` in the backend environment to a cryptographically
 random value of at least 32 bytes. This secret signs both staff and public-user
@@ -126,10 +138,9 @@ Set-Location C:\Projects\integrated-legal-assistance\frontend
 npm run dev
 ```
 
-Email-and-password login does not require Google OAuth. Existing
-`google_subject` columns and any `google_login_nonces` table are left untouched;
-the current inspected development database has no `google_login_nonces` table,
-and the password login flow does not query it.
+Email-and-password login does not require Google OAuth. Migration 006 only adds
+the nullable `google_subject` field used by the shared account model; the
+password login flow does not query a `google_login_nonces` table.
 
 ### Court dataset analytics
 
@@ -244,32 +255,50 @@ probabilities and flags low values or close class scores for review.
 The current review flag is raised below a 0.40 top-class probability or a
 0.08 margin between the two top categories; users can still change the category.
 
-### Lawyer recommendations and consultations
+### Shared User/Lawyer accounts and legal workflow
 
-After a successful legal-chat answer, the user layer requests matching records
-from the authenticated `GET /api/v1/lawyers/recommendations?category=Property%20Law`
-endpoint. It reads public profile fields from the existing `lawyers` table and
-does not recommend the fictional profiles in the static lawyer-discovery demo.
-Specializations are matched case-insensitively after trimming, using the
-category aliases declared in
-`backend/app/user/lawyer_recommendation_routes.py`. Active non-demo records are
-used when those columns exist. Matches are ranked by verification and
-availability when the schema provides those fields, then experience, name, and
-ID; the response is capped at 10. The project does not currently collect a
-city preference, so city is displayed when present but is not used to rank.
+The User and Lawyer modules use the existing `auth_users` account and signed
+token system. Public profiles are stored separately in `user_profiles` and
+`lawyer_profiles`; the old `users`, `lawyers`, `legal_queries`, and
+`consultation_requests` tables created by migration 004 are retained as legacy
+source data and are no longer the active API identity store.
 
-An empty result contains an empty `lawyers` array and a clear message. Each
-result provides `id`, `name`, `specialization`, `experience`, `city`,
-`is_verified`, and `is_available`; status values are `null` when the existing
-database schema does not record them, and the UI reports those statuses as not
-listed. The endpoint does not expose contact details. Selecting **Request
-Consultation** passes the database lawyer ID to the existing
-`/api/v1/consultations` submission flow; only submitting that form creates a
-row in `consultation_requests`. The backend validates the lawyer ID and
-derives the requesting user from the authenticated token. The recommendation
-route supports the lawyer columns in the existing user migration and the
-alternate profile-column names used by the configured database; no schema
-migration is introduced.
+Back up the database and inspect the migration history before applying
+`database/migrations/005_shared_legal_workflow.sql`. It is additive and creates
+profile, query, request, availability, appointment, message, and notification
+tables. It also migrates public accounts and queries by email. Legacy
+consultation requests remain in `consultation_requests`: migration 004 did not
+record a lawyer account identity, so those requests cannot be safely assigned
+to a new `lawyer_profiles` row automatically. Conflicting public-account emails
+are also left untouched for explicit reconciliation. The migration is not run
+automatically. Confirm that the new target tables do not already exist before
+applying it; never rerun it as a repair script.
+
+Lawyers configure future slot start/end times and mode from the Lawyer
+Dashboard. Submitted times must include an offset and are stored as UTC. Users
+can book only configured, unbooked slots for an approved consultation request.
+Appointments remain `pending_confirmation` until the lawyer confirms, rejects,
+or proposes another configured slot. Request and appointment statuses are
+separate. Private consultation messages require an approved request and are
+restricted to its two participants. Notifications are stored for their
+recipient in `user_notifications`.
+
+Relevant API routes include `POST /api/v1/legal-queries`,
+`POST /api/v1/legal-chat`, `GET /api/v1/legal-queries/my`,
+`GET /api/v1/lawyers/recommendations`, `POST /api/v1/consultations`,
+`GET /api/v1/consultations/my`, `GET /api/v1/lawyer/requests`,
+`PATCH /api/v1/lawyer/requests/{id}/decision`,
+`POST/GET /api/v1/lawyer/availability`, `GET /api/v1/lawyers/{id}/availability`,
+`POST /api/v1/appointments`, and role-scoped appointment/chat routes under
+`/api/v1/lawyer`, `/api/v1/appointments`, and `/api/v1/consultations`.
+
+Lawyer recommendations use active linked profiles matched by specialization;
+city, preferred language, configured availability, and experience refine the
+ordering when recorded. No demo profile is inserted into the active directory.
+The local Ollama service is optional: when it is unavailable, the query remains
+saved and the API returns a clearly labeled general-information baseline in
+English, Hindi, or Kannada without generating legal citations. This baseline
+does not replace advice from a qualified lawyer.
 
 Run backend tests from `backend` with `python -m unittest discover -s tests`,
 and frontend tests from `frontend` with `npm test`. Frontend lint/build checks

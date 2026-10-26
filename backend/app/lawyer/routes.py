@@ -4,7 +4,6 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from app.lawyer.services.case_analysis import analyse_case
 
 
 router = APIRouter(
@@ -28,6 +27,8 @@ def analyse_case_endpoint(request: CaseAnalysisRequest):
     """Generate a preliminary AI-assisted legal case analysis."""
 
     try:
+        from app.lawyer.services.case_analysis import analyse_case
+
         result = analyse_case(request.case_details)
         return result
 

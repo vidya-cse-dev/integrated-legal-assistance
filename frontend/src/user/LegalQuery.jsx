@@ -18,6 +18,8 @@ function LegalQuery() {
     const [language, setLanguage] = useState('')
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState("");
+  const [queryId, setQueryId] = useState(null);
+  const [analysisStatus, setAnalysisStatus] = useState("");
   const [error, setError] = useState("");
   const [classification, setClassification] = useState(null)
   const [classificationError, setClassificationError] = useState('')
@@ -115,7 +117,7 @@ function LegalQuery() {
   try {
     const normalizedQuestion = question.trim()
     let finalCategory = selectedCategory.current
-    if (classifiedQuestion.current !== normalizedQuestion) {
+    if (classifiedQuestion !== normalizedQuestion) {
       try {
         if (classificationTimer.current !== null) {
           window.clearTimeout(classificationTimer.current)
@@ -169,6 +171,9 @@ function LegalQuery() {
     }
 
     setResult(data.answer || "No response received from the AI.");
+    setQueryId(data.query_id ?? null);
+    setAnalysisStatus(data.analysis_status || "answered");
+    sessionStorage.setItem('legalQuestion', normalizedQuestion);
     setRecommendationCategory(finalCategory)
     setRecommendationsLoading(true)
     const recommendationController = new AbortController()
@@ -356,8 +361,14 @@ function LegalQuery() {
           <h2>Recommended Lawyers for Your Legal Issue</h2>
           <p>
             Recommendations for <strong>{recommendationCategory}</strong>,
-            ranked by verification, availability, and experience.
+            matched by specialization and ranked using available location,
+            language, configured availability, and experience data.
           </p>
+          {analysisStatus === 'baseline' && (
+            <p role="status">
+              This is general next-step information because automated legal analysis is unavailable.
+            </p>
+          )}
           {recommendationsLoading && (
             <p role="status">Loading recommended lawyers...</p>
           )}
@@ -403,7 +414,7 @@ function LegalQuery() {
                   <button
                     type="button"
                     className="submit-question"
-                    onClick={() => chooseRecommendedLawyer(lawyer)}
+                    onClick={() => chooseRecommendedLawyer(lawyer, queryId)}
                   >
                     Request Consultation
                   </button>

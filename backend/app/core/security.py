@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pwdlib import PasswordHash
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
@@ -54,16 +55,24 @@ def hash_password(password: str) -> str:
 def verify_password(password: str, stored_hash: str) -> bool:
     try:
         algorithm, iterations, encoded_salt, encoded_digest = stored_hash.split("$")
-        if algorithm != "pbkdf2_sha256":
+    except (ValueError, TypeError):
+        algorithm = ""
+
+    if algorithm == "pbkdf2_sha256":
+        try:
+            expected = base64.urlsafe_b64decode(encoded_digest.encode("ascii"))
+            actual = hashlib.pbkdf2_hmac(
+                "sha256",
+                password.encode("utf-8"),
+                base64.urlsafe_b64decode(encoded_salt.encode("ascii")),
+                int(iterations),
+            )
+            return hmac.compare_digest(actual, expected)
+        except (ValueError, TypeError):
             return False
-        expected = base64.urlsafe_b64decode(encoded_digest.encode("ascii"))
-        actual = hashlib.pbkdf2_hmac(
-            "sha256",
-            password.encode("utf-8"),
-            base64.urlsafe_b64decode(encoded_salt.encode("ascii")),
-            int(iterations),
-        )
-        return hmac.compare_digest(actual, expected)
+
+    try:
+        return PasswordHash.recommended().verify(password, stored_hash)
     except (ValueError, TypeError):
         return False
 
@@ -165,5 +174,27 @@ def require_approved_staff(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Approved court staff access required.",
+        )
+    return principal
+
+
+def require_public_user(
+    principal: Principal = Depends(get_current_principal),
+) -> Principal:
+    if principal.user.role != "public_user":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Public user access required.",
+        )
+    return principal
+
+
+def require_lawyer(
+    principal: Principal = Depends(get_current_principal),
+) -> Principal:
+    if principal.user.role != "lawyer":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Lawyer access required.",
         )
     return principal

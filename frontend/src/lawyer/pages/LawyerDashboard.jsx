@@ -1,14 +1,30 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import CaseRequests from './CaseRequests'
 import MyCases from './MyCases'
 import Consultations from './Consultations'
 import LawyerProfile from './LawyerProfile'
 import AICaseAnalysis from './AICaseAnalysis'
+import { logout, requireAuth } from '../../user/authUtils'
 import '../LawyerDashboard.css'
 
 function LawyerDashboard() {
+  const { t } = useTranslation()
   const [activePage, setActivePage] = useState('dashboard')
+  const [authorized, setAuthorized] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    requireAuth(['lawyer']).then((user) => {
+      if (active && user) setAuthorized(true)
+    })
+    return () => { active = false }
+  }, [])
+
+  if (!authorized) {
+    return <main className="lawyer-dashboard"><p role="status">Checking account…</p></main>
+  }
 
   const pages = {
     requests: <CaseRequests />,
@@ -22,7 +38,7 @@ function LawyerDashboard() {
     return (
       <div className="lawyer-dashboard">
         <button onClick={() => setActivePage('dashboard')}>
-          ← Back to Dashboard
+          ← {t('legalWorkflow.backDashboard')}
         </button>
 
         {pages[activePage]}
@@ -33,40 +49,41 @@ function LawyerDashboard() {
   return (
     <div className="lawyer-dashboard">
       <header className="lawyer-header">
-        <h1>Lawyer Dashboard</h1>
-        <p>Welcome to the Integrated Legal Assistance Platform.</p>
+        <h1>{t('legalWorkflow.dashboardTitle')}</h1>
+        <p>{t('legalWorkflow.dashboardWelcome')}</p>
+        <button type="button" onClick={logout}>{t('legalWorkflow.signOut')}</button>
       </header>
 
       <div className="lawyer-cards">
         <div className="lawyer-card">
-          <h2>Case Requests</h2>
-          <p>View and respond to incoming case requests.</p>
+          <h2>{t('legalWorkflow.requestTitle')}</h2>
+          <p>{t('legalWorkflow.assignedRequests')}</p>
           <button onClick={() => setActivePage('requests')}>
-            View Requests
+            {t('legalWorkflow.viewRequests')}
           </button>
         </div>
 
         <div className="lawyer-card">
-          <h2>My Cases</h2>
-          <p>Manage your ongoing and pending cases.</p>
+          <h2>{t('legalWorkflow.cases')}</h2>
+          <p>{t('legalWorkflow.casesDescription')}</p>
           <button onClick={() => setActivePage('cases')}>
-            View Cases
+            {t('legalWorkflow.viewCases')}
           </button>
         </div>
 
         <div className="lawyer-card">
-          <h2>Consultations</h2>
-          <p>Manage your client consultations.</p>
+          <h2>{t('legalWorkflow.appointmentRequests')}</h2>
+          <p>{t('legalWorkflow.consultationsDescription')}</p>
           <button onClick={() => setActivePage('consultations')}>
-            View Consultations
+            {t('legalWorkflow.viewConsultations')}
           </button>
         </div>
 
         <div className="lawyer-card">
-          <h2>My Profile</h2>
-          <p>View and manage your professional profile.</p>
+          <h2>{t('legalWorkflow.profile')}</h2>
+          <p>{t('legalWorkflow.profileDescription')}</p>
           <button onClick={() => setActivePage('profile')}>
-            View Profile
+            {t('legalWorkflow.viewProfileAction')}
           </button>
         </div>
       </div>
@@ -76,7 +93,7 @@ function LawyerDashboard() {
           className="ai-analysis-button"
           onClick={() => setActivePage('aiAnalysis')}
         >
-          ✨ Open AI Case Analysis
+          ✨ {t('legalWorkflow.aiCaseAnalysis')}
         </button>
       </div>
     </div>

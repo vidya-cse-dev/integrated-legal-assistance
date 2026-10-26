@@ -20,7 +20,7 @@ DB_SSL_REQUIRED = os.getenv("DB_SSL_REQUIRED", "false").lower() == "true"
 
 CA_CERT = PROJECT_ROOT / "database" / "certs" / "ca.pem"
 
-if not all([DB_HOST, DB_NAME, DB_USER, DB_PASSWORD]):
+if not all([DB_HOST, DB_NAME, DB_USER]) or DB_PASSWORD is None:
     raise RuntimeError("Database settings are missing from the root .env file.")
 
 DATABASE_URL = URL.create(

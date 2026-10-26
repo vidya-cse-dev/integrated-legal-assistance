@@ -1,178 +1,102 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { getAccessToken, requireAuth } from '../../user/authUtils'
 
-const defaultProfile = {
-  name: '',
+const API = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
+const emptyProfile = {
+  full_name: '',
   specialization: '',
-  experience: '',
-  location: '',
+  experience_years: 0,
+  city: '',
   languages: '',
-  availability: 'Available',
+  consultation_fee: '',
+  biography: '',
+  is_verified: false,
 }
 
 function LawyerProfile() {
-  const [lawyer, setLawyer] = useState(() => {
-    try {
-      const savedProfile = localStorage.getItem('lawyerProfile')
-      return savedProfile
-        ? { ...defaultProfile, ...JSON.parse(savedProfile) }
-        : defaultProfile
-    } catch {
-      return defaultProfile
-    }
-  })
-
-  const [isEditing, setIsEditing] = useState(() => {
-    return localStorage.getItem('lawyerProfile') === null
-  })
-
+  const [lawyer, setLawyer] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    let active = true
+    requireAuth(['lawyer']).then(async (user) => {
+      if (!user || !active) return
+      try {
+        const response = await fetch(`${API}/api/v1/lawyer/profile`, {
+          headers: { Authorization: `Bearer ${getAccessToken()}` },
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error(data.detail || 'Unable to load profile.')
+        if (active) setLawyer({ ...emptyProfile, ...data })
+      } catch (loadError) {
+        if (active) setError(loadError.message)
+      } finally {
+        if (active) setLoading(false)
+      }
+    })
+    return () => { active = false }
+  }, [])
 
   function handleChange(event) {
     const { name, value } = event.target
-
-    setLawyer((previous) => ({
-      ...previous,
-      [name]: value,
-    }))
+    setLawyer((current) => ({ ...current, [name]: value }))
   }
 
-  function handleSave(event) {
+  async function handleSave(event) {
     event.preventDefault()
-
+    setSaving(true)
+    setError('')
+    setMessage('')
     try {
-      localStorage.setItem('lawyerProfile', JSON.stringify(lawyer))
-      setIsEditing(false)
-      setMessage('Profile saved successfully!')
-    } catch {
-      setMessage('Unable to save the profile. Please try again.')
+      const response = await fetch(`${API}/api/v1/lawyer/profile`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${getAccessToken()}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...lawyer,
+          experience_years: Number(lawyer.experience_years),
+          consultation_fee: lawyer.consultation_fee === ''
+            ? null
+            : Number(lawyer.consultation_fee),
+        }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.detail || 'Unable to update profile.')
+      setLawyer({ ...emptyProfile, ...data })
+      setMessage('Profile updated.')
+    } catch (saveError) {
+      setError(saveError.message)
+    } finally {
+      setSaving(false)
     }
   }
 
-  function handleEdit() {
-    setIsEditing(true)
-    setMessage('')
-  }
+  if (loading) return <p role="status">Loading lawyer profile…</p>
+  if (!lawyer) return <p role="alert">{error || 'Lawyer profile is unavailable.'}</p>
 
   return (
-    <div>
-      <h1>My Professional Profile</h1>
-      <p>Manage your professional information.</p>
-
+    <section className="lawyer-workflow-page">
+      <h1>Professional profile</h1>
+      <p>Recommendations use the profile information saved here.</p>
+      <p>Credential verification: {lawyer.is_verified ? 'Verified' : 'Not verified'}</p>
+      {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
-
-      {isEditing ? (
-        <form onSubmit={handleSave}>
-          <div>
-            <label htmlFor="name">Full Name</label>
-            <br />
-            <input
-              id="name"
-              name="name"
-              type="text"
-              value={lawyer.name}
-              onChange={handleChange}
-              required
-            />
-          </div>
-
-          <br />
-
-          <div>
-            <label htmlFor="specialization">Legal Specialization</label>
-            <br />
-            <input
-              id="specialization"
-              name="specialization"
-              type="text"
-              value={lawyer.specialization}
-              onChange={handleChange}
-              placeholder="e.g. Family Law"
-              required
-            />
-          </div>
-
-          <br />
-
-          <div>
-            <label htmlFor="experience">Years of Experience</label>
-            <br />
-            <input
-              id="experience"
-              name="experience"
-              type="number"
-              min="0"
-              value={lawyer.experience}
-              onChange={handleChange}
-              required
-            />
-          </div>
-
-          <br />
-
-          <div>
-            <label htmlFor="location">Location</label>
-            <br />
-            <input
-              id="location"
-              name="location"
-              type="text"
-              value={lawyer.location}
-              onChange={handleChange}
-              placeholder="e.g. Bengaluru"
-              required
-            />
-          </div>
-
-          <br />
-
-          <div>
-            <label htmlFor="languages">Languages Spoken</label>
-            <br />
-            <input
-              id="languages"
-              name="languages"
-              type="text"
-              value={lawyer.languages}
-              onChange={handleChange}
-              placeholder="e.g. English, Kannada"
-              required
-            />
-          </div>
-
-          <br />
-
-          <div>
-            <label htmlFor="availability">Availability</label>
-            <br />
-            <select
-              id="availability"
-              name="availability"
-              value={lawyer.availability}
-              onChange={handleChange}
-            >
-              <option value="Available">Available</option>
-              <option value="Busy">Busy</option>
-              <option value="Unavailable">Unavailable</option>
-            </select>
-          </div>
-
-          <br />
-
-          <button type="submit">Save Profile</button>
-        </form>
-      ) : (
-        <div>
-          <p><strong>Full Name:</strong> {lawyer.name}</p>
-          <p><strong>Specialization:</strong> {lawyer.specialization}</p>
-          <p><strong>Experience:</strong> {lawyer.experience} years</p>
-          <p><strong>Location:</strong> {lawyer.location}</p>
-          <p><strong>Languages:</strong> {lawyer.languages}</p>
-          <p><strong>Availability:</strong> {lawyer.availability}</p>
-
-          <button onClick={handleEdit}>Edit Profile</button>
-        </div>
-      )}
-    </div>
+      <form className="lawyer-availability-form" onSubmit={handleSave}>
+        <label>Full name<input name="full_name" value={lawyer.full_name} onChange={handleChange} required maxLength={150} /></label>
+        <label>Specialization<input name="specialization" value={lawyer.specialization} onChange={handleChange} required maxLength={100} /></label>
+        <label>Years of experience<input type="number" name="experience_years" min="0" max="80" value={lawyer.experience_years} onChange={handleChange} required /></label>
+        <label>City<input name="city" value={lawyer.city || ''} onChange={handleChange} maxLength={150} /></label>
+        <label>Languages<input name="languages" value={lawyer.languages || ''} onChange={handleChange} maxLength={255} /></label>
+        <label>Consultation fee<input type="number" name="consultation_fee" min="0" step="0.01" value={lawyer.consultation_fee ?? ''} onChange={handleChange} /></label>
+        <label>Profile description<textarea name="biography" value={lawyer.biography || ''} onChange={handleChange} maxLength={5000} rows={5} /></label>
+        <button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button>
+      </form>
+    </section>
   )
 }
 

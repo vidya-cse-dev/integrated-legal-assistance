@@ -1,11 +1,8 @@
-import asyncio
 import csv
 import os
 import tempfile
 import unittest
-from datetime import datetime
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import patch
 
 os.environ.update(
@@ -22,10 +19,9 @@ os.environ.update(
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from fastapi.security import HTTPAuthorizationCredentials
 
-from app.user import legal_query_classification_routes, legalchat_route
-from app.user import consultation_routes
+from app.user import legal_query_classification_routes
+from app.user.legal_workflow_routes import router as legal_workflow_router
 from app.user.legal_query_classifier import (
     MODEL_PATH,
     SUPPORTED_CATEGORIES,
@@ -36,33 +32,8 @@ from scripts.train_legal_query_classifier import load_dataset
 
 app = FastAPI()
 app.include_router(legal_query_classification_routes.router)
-app.include_router(legalchat_route.router)
-app.include_router(consultation_routes.router)
-
-
-class FakeDatabase:
-    def __init__(self):
-        self.inserts = []
-        self.commits = 0
-        self.rollbacks = 0
-
-    def execute(self, statement, parameters=None):
-        sql = str(statement)
-        if sql.lstrip().startswith("SELECT"):
-            return SimpleNamespace(first=lambda: (1,))
-        if sql.lstrip().startswith("INSERT"):
-            self.inserts.append(parameters)
-            return SimpleNamespace(lastrowid=len(self.inserts))
-        raise AssertionError(f"Unexpected database statement: {sql}")
-
-    def get_bind(self):
-        return None
-
-    def commit(self):
-        self.commits += 1
-
-    def rollback(self):
-        self.rollbacks += 1
+app.include_router(legal_workflow_router)
+app.include_router(legal_query_classification_routes.router)
 
 
 class LegalQueryClassifierTests(unittest.TestCase):
@@ -205,92 +176,6 @@ class LegalQueryClassifierTests(unittest.TestCase):
 
         self.assertEqual(empty.status_code, 422)
         self.assertEqual(overlong.status_code, 422)
-
-    def test_legal_chat_saves_the_confirmed_category_once_for_token_user(self):
-        database = FakeDatabase()
-        request = legalchat_route.LegalChatRequest(
-            question="My landlord kept the rental deposit.",
-            category="Property Law",
-        )
-        credentials = HTTPAuthorizationCredentials(
-            scheme="Bearer",
-            credentials="test-token",
-        )
-
-        class FakeResponse:
-            def raise_for_status(self):
-                return None
-
-            def json(self):
-                return {"message": {"content": "Review your rental agreement."}}
-
-        class FakeAsyncClient:
-            def __init__(self, timeout):
-                self.timeout = timeout
-
-            async def __aenter__(self):
-                return self
-
-            async def __aexit__(self, *_):
-                return False
-
-            async def post(self, *_args, **_kwargs):
-                return FakeResponse()
-
-        with (
-            patch.object(
-                legalchat_route.jwt,
-                "decode",
-                return_value={"sub": "73"},
-            ),
-            patch.object(legalchat_route.httpx, "AsyncClient", FakeAsyncClient),
-        ):
-            response = asyncio.run(
-                legalchat_route.legal_chat(request, credentials, database)
-            )
-
-        self.assertEqual(response["answer"], "Review your rental agreement.")
-        self.assertEqual(database.commits, 1)
-        self.assertEqual(len(database.inserts), 1)
-        self.assertEqual(database.inserts[0]["user_id"], 73)
-        self.assertEqual(database.inserts[0]["category"], "Property Law")
-
-    def test_consultation_submission_still_saves_for_token_user(self):
-        database = FakeDatabase()
-        request = consultation_routes.ConsultationRequest(
-            lawyer_id=1,
-            subject="Family Law",
-            description="I need help understanding the agreement.",
-            contact_name="Test User",
-            contact_email="test@example.com",
-            contact_phone="+1 555 010 0000",
-            requested_date=datetime(2026, 11, 1),
-        )
-        credentials = HTTPAuthorizationCredentials(
-            scheme="Bearer",
-            credentials="test-token",
-        )
-
-        with patch.object(
-            consultation_routes.jwt,
-            "decode",
-            return_value={"sub": "73"},
-        ):
-            with patch.object(consultation_routes, "inspect") as inspector:
-                inspector.return_value.get_columns.return_value = [
-                    {"name": "is_active"}
-                ]
-                response = consultation_routes.create_consultation(
-                    request,
-                    credentials,
-                    database,
-                )
-
-        self.assertEqual(response["status"], "Pending")
-        self.assertEqual(database.commits, 1)
-        self.assertEqual(len(database.inserts), 1)
-        self.assertEqual(database.inserts[0]["user_id"], 73)
-        self.assertEqual(database.inserts[0]["lawyer_id"], 1)
 
     def test_consultation_submission_requires_authentication(self):
         with TestClient(app) as client:

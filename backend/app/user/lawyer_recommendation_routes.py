@@ -1,10 +1,20 @@
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import bindparam, inspect, text
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.core.security import Principal, require_public_user
 from app.db.database import get_db
+from app.models.auth_user import AuthUser
+from app.models.legal_workflow import (
+    Appointment,
+    AvailabilitySlot,
+    LawyerProfile,
+    UserProfile,
+)
+from app.services.legal_workflow import slot_is_booked
 from app.user.legal_query_classifier import SUPPORTED_CATEGORIES
-from app.user.legal_query_routes import get_current_user_id
 
 router = APIRouter(prefix="/api/v1/lawyers", tags=["Lawyer Recommendations"])
 
@@ -33,7 +43,8 @@ MAX_RECOMMENDATIONS = 10
 @router.get("/recommendations")
 def get_lawyer_recommendations(
     category: str = Query(min_length=1, max_length=50),
-    _user_id: int = Depends(get_current_user_id),
+    city: str | None = Query(default=None, max_length=150),
+    principal: Principal = Depends(require_public_user),
     db: Session = Depends(get_db),
 ):
     normalized_category = category.strip().casefold()
@@ -44,79 +55,83 @@ def get_lawyer_recommendations(
             detail="Category must be one of the supported legal categories.",
         )
 
-    specializations = CATEGORY_SPECIALIZATIONS[canonical_category]
-    columns = {column["name"] for column in inspect(db.get_bind()).get_columns("lawyers")}
-    if {"full_name", "experience_years", "city", "specialization", "id"} <= columns:
-        name_column = "full_name"
-        experience_column = "experience_years"
-        city_column = "city"
-    elif {"name", "experience", "location", "specialization", "id"} <= columns:
-        name_column = "name"
-        experience_column = "experience"
-        city_column = "location"
-    else:
-        raise HTTPException(
-            status_code=503,
-            detail="The lawyer directory schema is unavailable or unsupported.",
+    specializations = tuple(
+        specialization.casefold()
+        for specialization in CATEGORY_SPECIALIZATIONS[canonical_category]
+    )
+    user_profile = db.get(UserProfile, principal.user.id)
+    preferred_city = (city or (user_profile.location if user_profile else None) or "").strip()
+    preferred_language = (
+        user_profile.preferred_language.casefold() if user_profile else ""
+    )
+    profiles = (
+        db.query(LawyerProfile)
+        .join(AuthUser, AuthUser.id == LawyerProfile.user_id)
+        .filter(
+            AuthUser.is_active.is_(True),
+            LawyerProfile.is_active.is_(True),
+            func.lower(func.trim(LawyerProfile.specialization)).in_(specializations),
+        )
+        .order_by(LawyerProfile.experience_years.desc(), LawyerProfile.full_name.asc())
+        .all()
+    )
+
+    lawyers = []
+    for profile in profiles:
+        slots = (
+            db.query(AvailabilitySlot)
+            .filter(
+                AvailabilitySlot.lawyer_id == profile.id,
+                AvailabilitySlot.is_active.is_(True),
+                AvailabilitySlot.starts_at > datetime.now(timezone.utc).replace(
+                    tzinfo=None
+                ),
+            )
+            .all()
+        )
+        available = any(not slot_is_booked(db, slot.id) for slot in slots)
+        lawyer_languages = [
+            language.strip().casefold()
+            for language in profile.languages.split(",")
+            if language.strip()
+        ]
+        lawyers.append(
+            {
+                "id": profile.id,
+                "name": profile.full_name,
+                "specialization": profile.specialization,
+                "experience": profile.experience_years,
+                "city": profile.city,
+                "languages": profile.languages,
+                "consultation_fee": profile.consultation_fee,
+                "biography": profile.biography,
+                "is_verified": profile.is_verified,
+                "is_available": available,
+                "match": {
+                    "specialization": True,
+                    "city": bool(
+                        preferred_city
+                        and profile.city
+                        and profile.city.casefold() == preferred_city.casefold()
+                    ),
+                    "language": bool(
+                        preferred_language
+                        and preferred_language in lawyer_languages
+                    ),
+                },
+            }
         )
 
-    verified_column = "is_verified" if "is_verified" in columns else None
-    available_column = "is_available" if "is_available" in columns else None
-    where_clauses = [
-        "LOWER(TRIM(COALESCE(specialization, ''))) IN :specializations"
-    ]
-    if "is_active" in columns:
-        where_clauses.append("is_active = 1")
-    if "is_demo" in columns:
-        where_clauses.append("is_demo = 0")
-
-    order_columns = [
-        f"{column} DESC"
-        for column in (verified_column, available_column)
-        if column is not None
-    ]
-    order_columns.extend((f"{experience_column} DESC", f"{name_column} ASC", "id ASC"))
-    statement = text(
-        f"""
-        SELECT id, {name_column} AS full_name, specialization,
-               {experience_column} AS experience_years,
-               {city_column} AS city,
-               {verified_column if verified_column else 'NULL'} AS is_verified,
-               {available_column if available_column else 'NULL'} AS is_available
-        FROM lawyers
-        WHERE {' AND '.join(where_clauses)}
-        ORDER BY {', '.join(order_columns)}
-        LIMIT :result_limit
-        """
-    ).bindparams(bindparam("specializations", expanding=True))
-    rows = db.execute(
-        statement,
-        {
-            "specializations": specializations,
-            "result_limit": MAX_RECOMMENDATIONS,
-        },
-    ).mappings().all()
-
-    lawyers = [
-        {
-            "id": row["id"],
-            "name": row["full_name"],
-            "specialization": row["specialization"],
-            "experience": row["experience_years"],
-            "city": row["city"],
-            "is_verified": (
-                bool(row["is_verified"])
-                if row["is_verified"] is not None
-                else None
-            ),
-            "is_available": (
-                bool(row["is_available"])
-                if row["is_available"] is not None
-                else None
-            ),
-        }
-        for row in rows
-    ]
+    lawyers.sort(
+        key=lambda profile: (
+            not profile["match"]["city"],
+            not profile["match"]["language"],
+            not profile["is_available"],
+            -profile["experience"],
+            profile["name"].casefold(),
+        )
+    )
+    lawyers = lawyers[:MAX_RECOMMENDATIONS]
 
     return {
         "category": canonical_category,
@@ -124,6 +139,7 @@ def get_lawyer_recommendations(
         "message": (
             None
             if lawyers
-            else f"No lawyers specializing in {canonical_category} are currently listed."
+            else f"No active lawyer profiles specializing in {canonical_category} are currently listed."
         ),
+        "criteria": ["specialization", "city", "preferred language", "configured availability"],
     }

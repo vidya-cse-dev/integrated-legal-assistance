@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { requireAuth, getAccessToken, logout } from "./authUtils";
+import RequestStatusList from "./RequestStatusList";
 import "./Dashboard.css";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
@@ -161,6 +162,7 @@ export default function Dashboard() {
   const [user, setUser] = useState(null);
   const [queries, setQueries] = useState([]);
   const [consultationCount, setConsultationCount] = useState(0);
+  const [consultationRequests, setConsultationRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [profileOpen, setProfileOpen] = useState(false);
@@ -205,7 +207,11 @@ export default function Dashboard() {
           setQueries(
             Array.isArray(queryData) ? queryData : queryData.queries ?? []
           );
-          setConsultationCount(Number(consultationData.count) || 0);
+          const requests = Array.isArray(consultationData.requests)
+            ? consultationData.requests
+            : [];
+          setConsultationRequests(requests);
+          setConsultationCount(Number(consultationData.count) || requests.length);
         }
       } catch (err) {
         if (active) {
@@ -251,7 +257,11 @@ export default function Dashboard() {
       setQueries(
         Array.isArray(queryData) ? queryData : queryData.queries ?? []
       );
-      setConsultationCount(Number(consultationData.count) || 0);
+      const requests = Array.isArray(consultationData.requests)
+        ? consultationData.requests
+        : [];
+      setConsultationRequests(requests);
+      setConsultationCount(Number(consultationData.count) || requests.length);
     } catch (err) {
       setError(err.message || "Unable to refresh dashboard data.");
     }
@@ -479,6 +489,7 @@ export default function Dashboard() {
                         query.description ||
                         "Legal query submitted"}
                     </p>
+                    {query.answer && <p className="query-answer">{query.answer}</p>}
                   </div>
                   <span className="query-status">
                     {query.status || "Submitted"}
@@ -487,6 +498,21 @@ export default function Dashboard() {
               ))}
             </div>
           )}
+        </section>
+
+        <section className="recent-queries">
+          <div className="section-heading-row">
+            <h2>My consultation requests</h2>
+            <button type="button" onClick={refreshQueries}>Refresh status</button>
+          </div>
+          <RequestStatusList
+            requests={consultationRequests}
+            onRefresh={(updated) => {
+              setConsultationRequests((current) =>
+                current.map((item) => item.id === updated.id ? updated : item)
+              );
+            }}
+          />
         </section>
 
         <footer className="dashboard-footer">

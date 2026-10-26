@@ -35,6 +35,11 @@ function Auth() {
   const [mode, setMode] = useState('login')
   const [role, setRole] = useState('public_user')
   const [name, setName] = useState('')
+  const [specialization, setSpecialization] = useState('')
+  const [experienceYears, setExperienceYears] = useState('')
+  const [city, setCity] = useState('')
+  const [languages, setLanguages] = useState('')
+  const [biography, setBiography] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -56,8 +61,13 @@ function Auth() {
     }
 
     // Only public users can register through public signup.
-    if (mode === 'signup' && role !== 'public_user') {
-      setError('Lawyer, Court and Admin accounts require an approved account.')
+    if (mode === 'signup' && !['public_user', 'lawyer'].includes(role)) {
+      setError('Court and Admin accounts require an approved account.')
+      return
+    }
+
+    if (mode === 'signup' && role === 'lawyer' && !specialization.trim()) {
+      setError('Enter your legal specialization.')
       return
     }
 
@@ -67,7 +77,9 @@ function Auth() {
       const endpoint =
         mode === 'login'
           ? '/api/v1/auth/login'
-          : '/api/v1/auth/register'
+          : role === 'lawyer'
+            ? '/api/v1/auth/register/lawyer'
+            : '/api/v1/auth/register'
 
       const payload =
         mode === 'login'
@@ -75,7 +87,16 @@ function Auth() {
           : {
               full_name: name.trim(),
               email: email.trim(),
-              password
+              password,
+              ...(role === 'lawyer'
+                ? {
+                    specialization: specialization.trim(),
+                    experience_years: Number(experienceYears),
+                    city: city.trim() || null,
+                    languages: languages.trim(),
+                    biography: biography.trim() || null,
+                  }
+                : {}),
             }
 
       const response = await fetch(`${API_BASE}${endpoint}`, {
@@ -92,9 +113,13 @@ function Auth() {
 
       if (mode === 'signup') {
         setMode('login')
-        setRole('public_user')
+        setRole(role)
         setPassword('')
-        setError('Account created. Please log in.')
+        setError(
+          role === 'lawyer'
+            ? 'Lawyer profile submitted. Log in to manage requests and availability.'
+            : 'Account created. Please log in.'
+        )
         return
       }
 
@@ -110,8 +135,9 @@ function Auth() {
       const dashboardRoutes = {
         public_user: '/dashboard.html',
         lawyer: '/lawyer-dashboard.html',
-        court: '/court-dashboard.html',
-        admin: '/admin-dashboard.html'
+        court: '/staff.html',
+        court_staff: '/staff.html',
+        admin: '/staff.html'
       }
 
       const dashboard = dashboardRoutes[verifiedRole]
@@ -120,8 +146,23 @@ function Auth() {
         throw new Error('Your account has an unsupported role.')
       }
 
-      sessionStorage.setItem('access_token', data.access_token)
-    window.location.assign(dashboard)
+      if (verifiedRole === 'admin') {
+        sessionStorage.setItem('adminToken', data.access_token)
+        sessionStorage.setItem('activeDashboard', 'admin')
+        sessionStorage.removeItem('courtToken')
+        sessionStorage.removeItem('access_token')
+      } else if (verifiedRole === 'court_staff' || verifiedRole === 'court') {
+        sessionStorage.setItem('courtToken', data.access_token)
+        sessionStorage.setItem('activeDashboard', 'court')
+        sessionStorage.removeItem('adminToken')
+        sessionStorage.removeItem('access_token')
+      } else {
+        sessionStorage.setItem('access_token', data.access_token)
+        sessionStorage.removeItem('adminToken')
+        sessionStorage.removeItem('courtToken')
+        sessionStorage.removeItem('activeDashboard')
+      }
+      window.location.assign(dashboard)
     } catch (err) {
       setError(err.message || 'Could not connect to the server.')
     } finally {
@@ -142,6 +183,7 @@ function Auth() {
 
         <nav>
           <a href="/">Home</a>
+          <a href="/staff.html">Staff portal</a>
         </nav>
       </header>
 
@@ -251,7 +293,7 @@ function Auth() {
                     setError('')
                   }}
                   aria-pressed={role === item.value}
-                  disabled={mode === 'signup' && item.value !== 'public_user'}
+                  disabled={mode === 'signup' && !['public_user', 'lawyer'].includes(item.value)}
                 >
                   <span className="role-icon">{item.icon}</span>
                   <strong>{item.title}</strong>
@@ -275,6 +317,58 @@ function Auth() {
                     required
                   />
                 </label>
+              )}
+
+              {mode === 'signup' && role === 'lawyer' && (
+                <>
+                  <label className="auth-input">
+                    <span>Legal specialization</span>
+                    <input
+                      value={specialization}
+                      onChange={(event) => setSpecialization(event.target.value)}
+                      placeholder="For example, Family Law"
+                      required
+                      maxLength={100}
+                    />
+                  </label>
+                  <label className="auth-input">
+                    <span>Years of experience</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="80"
+                      value={experienceYears}
+                      onChange={(event) => setExperienceYears(event.target.value)}
+                      required
+                    />
+                  </label>
+                  <label className="auth-input">
+                    <span>City</span>
+                    <input
+                      value={city}
+                      onChange={(event) => setCity(event.target.value)}
+                      maxLength={150}
+                    />
+                  </label>
+                  <label className="auth-input">
+                    <span>Languages</span>
+                    <input
+                      value={languages}
+                      onChange={(event) => setLanguages(event.target.value)}
+                      placeholder="Comma-separated language names"
+                      maxLength={255}
+                    />
+                  </label>
+                  <label className="auth-input">
+                    <span>Profile description</span>
+                    <textarea
+                      value={biography}
+                      onChange={(event) => setBiography(event.target.value)}
+                      rows={3}
+                      maxLength={5000}
+                    />
+                  </label>
+                </>
               )}
 
               <label className="auth-input">

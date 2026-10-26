@@ -6,13 +6,14 @@ import CourtDashboard from './court/pages/CourtDashboard'
 import AdminDashboard from './admin/AdminDashboard'
 import PreferenceControls from './components/PreferenceControls'
 import LegalQuery from './user/LegalQuery.jsx'
-import Lawyers from './user/Lawyers.jsx'
-import Consultation from './user/Consultation.jsx'
+import Lawyers from './user/LawyerDirectory.jsx'
+import Consultation from './user/RequestConsultation.jsx'
 import Profile from './user/Profile.jsx'
 import LegalChat from './user/LegalChat.jsx'
 import Auth from './user/Auth.jsx'
 import './App.css'
 import Dashboard from './user/Dashboard.jsx'
+import LawyerDashboard from './lawyer/pages/LawyerDashboard.jsx'
 import './theme.css'
 
 
@@ -120,6 +121,9 @@ if (path === '/profile.html') {
 }
 if (path === '/dashboard.html') {
   return renderThemedPage(<Dashboard />)
+}
+if (path === '/lawyer-dashboard.html') {
+  return renderThemedPage(<LawyerDashboard />)
 }
 
 

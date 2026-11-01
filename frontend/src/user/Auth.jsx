@@ -16,18 +16,6 @@ const roles = [
     title: 'Lawyer',
     icon: '⚖',
     description: 'Manage your profile, consultations and client requests.'
-  },
-  {
-    value: 'court',
-    title: 'Court',
-    icon: '🏛️',
-    description: 'Access court case records, hearing schedules and case analytics.'
-  },
-  {
-    value: 'admin',
-    title: 'Admin',
-    icon: '🛡',
-    description: 'Manage users, verify lawyers and oversee the platform.'
   }
 ]
 
@@ -56,8 +44,8 @@ function Auth() {
     }
 
     // Only public users can register through public signup.
-    if (mode === 'signup' && role !== 'public_user') {
-      setError('Lawyer, Court and Admin accounts require an approved account.')
+    if (mode === 'signup' && !['public_user', 'lawyer'].includes(role)) {
+      setError('Only Public User and Lawyer accounts can sign up here.')
       return
     }
 
@@ -75,7 +63,8 @@ function Auth() {
           : {
               full_name: name.trim(),
               email: email.trim(),
-              password
+              password,
+              role,
             }
 
       const response = await fetch(`${API_BASE}${endpoint}`, {
@@ -92,7 +81,6 @@ function Auth() {
 
       if (mode === 'signup') {
         setMode('login')
-        setRole('public_user')
         setPassword('')
         setError('Account created. Please log in.')
         return
@@ -110,8 +98,9 @@ function Auth() {
       const dashboardRoutes = {
         public_user: '/dashboard.html',
         lawyer: '/lawyer-dashboard.html',
-        court: '/court-dashboard.html',
-        admin: '/admin-dashboard.html'
+        court: '/staff.html',
+        court_staff: '/staff.html',
+        admin: '/staff.html'
       }
 
       const dashboard = dashboardRoutes[verifiedRole]
@@ -120,8 +109,18 @@ function Auth() {
         throw new Error('Your account has an unsupported role.')
       }
 
+      sessionStorage.removeItem('activeDashboard')
+      sessionStorage.removeItem('adminToken')
+      sessionStorage.removeItem('courtToken')
       sessionStorage.setItem('access_token', data.access_token)
-    window.location.assign(dashboard)
+      if (verifiedRole === 'admin') {
+        sessionStorage.setItem('adminToken', data.access_token)
+        sessionStorage.setItem('activeDashboard', 'admin')
+      } else if (verifiedRole === 'court' || verifiedRole === 'court_staff') {
+        sessionStorage.setItem('courtToken', data.access_token)
+        sessionStorage.setItem('activeDashboard', 'court')
+      }
+      window.location.assign(dashboard)
     } catch (err) {
       setError(err.message || 'Could not connect to the server.')
     } finally {
@@ -142,6 +141,7 @@ function Auth() {
 
         <nav>
           <a href="/">Home</a>
+          <a href="/staff.html">Staff Portal</a>
         </nav>
       </header>
 
@@ -204,31 +204,6 @@ function Auth() {
         </section>
 
         <section className="auth-card" id="auth-form">
-          <div className="auth-tabs">
-            <button
-              className={mode === 'login' ? 'selected' : ''}
-              onClick={() => {
-                setMode('login')
-                setError('')
-              }}
-              type="button"
-            >
-              Login
-            </button>
-
-            <button
-              className={mode === 'signup' ? 'selected' : ''}
-              onClick={() => {
-                setMode('signup')
-                setRole('public_user')
-                setError('')
-              }}
-              type="button"
-            >
-              Sign Up
-            </button>
-          </div>
-
           <div className="auth-form-content">
             <h2>
               {mode === 'login' ? 'Login to ' : 'Create your '}
@@ -251,7 +226,7 @@ function Auth() {
                     setError('')
                   }}
                   aria-pressed={role === item.value}
-                  disabled={mode === 'signup' && item.value !== 'public_user'}
+                  disabled={mode === 'signup' && !['public_user', 'lawyer'].includes(item.value)}
                 >
                   <span className="role-icon">{item.icon}</span>
                   <strong>{item.title}</strong>
@@ -353,7 +328,6 @@ function Auth() {
                 type="button"
                 onClick={() => {
                   setMode(mode === 'login' ? 'signup' : 'login')
-                  setRole('public_user')
                   setError('')
                 }}
               >

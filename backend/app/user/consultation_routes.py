@@ -9,7 +9,11 @@ from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
-from app.user.auth_routes import get_jwt_secret, JWT_ALGORITHM
+from app.user.auth_routes import (
+    JWT_ALGORITHM,
+    get_jwt_secret,
+    is_active_public_user,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["Consultations"])
 bearer_scheme = HTTPBearer()
@@ -44,15 +48,7 @@ def create_consultation(
             detail="Invalid or expired token.",
         )
 
-    user = db.execute(
-        text("""
-            SELECT id FROM users
-            WHERE id = :user_id AND is_active = 1
-        """),
-        {"user_id": user_id},
-    ).first()
-
-    if not user:
+    if not is_active_public_user(db, user_id):
         raise HTTPException(status_code=401, detail="User not found or inactive.")
 
     if data.lawyer_id is not None:
@@ -130,15 +126,7 @@ def get_my_consultation_count(
             detail="Invalid or expired token.",
         )
 
-    user = db.execute(
-        text("""
-            SELECT id FROM users
-            WHERE id = :user_id AND is_active = 1
-        """),
-        {"user_id": user_id},
-    ).first()
-
-    if not user:
+    if not is_active_public_user(db, user_id):
         raise HTTPException(
             status_code=401,
             detail="User not found or inactive.",

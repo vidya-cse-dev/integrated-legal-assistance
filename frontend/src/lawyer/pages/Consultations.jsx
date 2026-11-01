@@ -37,59 +37,59 @@ function Consultations() {
   }
 
   return (
-    <div>
-      <h1>My Consultations</h1>
-      <p>View and manage your client consultations.</p>
-      <p><strong>Note:</strong> These are sample consultations for demonstration.</p>
+    <div className="lawyer-requests-page">
+      <header className="lawyer-requests-header">
+        <h1>My Consultations</h1>
+        <p>View and manage your client consultations.</p>
+        <p className="lawyer-requests-note"><strong>Note:</strong> These are sample consultations for demonstration.</p>
+      </header>
 
-      {consultations.map((consultation) => (
-        <div
-          key={consultation.id}
-          style={{
-            border: '1px solid #ddd',
-            borderRadius: '8px',
-            padding: '16px',
-            marginBottom: '16px',
-          }}
-        >
-          <h3>{consultation.clientName}</h3>
-
-          <p><strong>Consultation ID:</strong> {consultation.id}</p>
-          <p><strong>Date:</strong> {consultation.date}</p>
-          <p><strong>Time:</strong> {consultation.time}</p>
-          <p><strong>Type:</strong> {consultation.type}</p>
-          <p><strong>Status:</strong> {consultation.status}</p>
-
-          {consultation.status !== 'Cancelled' &&
-            consultation.status !== 'Completed' && (
+      <div className="lawyer-request-grid">
+        {consultations.map((consultation) => (
+          <article className="lawyer-card lawyer-request-card" key={consultation.id}>
+            <div className="lawyer-request-heading">
               <div>
+                <h2>{consultation.clientName}</h2>
+                <p className="lawyer-request-id">Consultation ID: {consultation.id}</p>
+              </div>
+              <span className={`lawyer-request-status status-${consultation.status.toLowerCase()}`}>
+                {consultation.status}
+              </span>
+            </div>
+
+            <dl className="lawyer-request-details">
+              <div><dt>Date</dt><dd>{consultation.date}</dd></div>
+              <div><dt>Time</dt><dd>{consultation.time}</dd></div>
+              <div><dt>Type</dt><dd>{consultation.type}</dd></div>
+            </dl>
+
+            {consultation.status !== 'Cancelled' && consultation.status !== 'Completed' && (
+              <div className="lawyer-request-actions">
                 {consultation.status === 'Pending' && (
                   <button
+                    className="lawyer-request-accept"
                     onClick={() => updateStatus(consultation.id, 'Scheduled')}
                   >
                     Confirm
                   </button>
                 )}
-
-                {' '}
-
                 <button
+                  className="lawyer-request-reject"
                   onClick={() => updateStatus(consultation.id, 'Cancelled')}
                 >
                   Cancel
                 </button>
-
-                {' '}
-
                 <button
+                  className="lawyer-request-reject"
                   onClick={() => updateStatus(consultation.id, 'Completed')}
                 >
                   Mark as Completed
                 </button>
               </div>
             )}
-        </div>
-      ))}
+          </article>
+        ))}
+      </div>
     </div>
   )
 }

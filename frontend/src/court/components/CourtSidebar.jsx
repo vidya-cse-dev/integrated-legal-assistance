@@ -1,16 +1,10 @@
 import { useTranslation } from 'react-i18next'
+import PlatformNavbar from '../../components/PlatformNavbar'
 
 export default function CourtSidebar({ activePage, onNavigate, onSignOut }) {
   const { t } = useTranslation()
   return (
-    <aside className="court-sidebar" aria-label={t('court.workspace')}>
-      <a className="court-sidebar-brand" href="#court-dashboard" onClick={event => {
-        event.preventDefault()
-        onNavigate('dashboard')
-      }}>
-        <span className="court-sidebar-mark">NM</span>
-        <span><strong>NyayaMarga</strong><small>{t('court.workspace')}</small></span>
-      </a>
+    <PlatformNavbar className="court-navbar">
       <nav className="court-sidebar-nav" aria-label={t('court.workspace')}>
         <button
           type="button"
@@ -35,6 +29,6 @@ export default function CourtSidebar({ activePage, onNavigate, onSignOut }) {
         <p>{t('court.secureAdministration')}</p>
         <button type="button" onClick={onSignOut}>{t('court.signOut')}</button>
       </div>
-    </aside>
+    </PlatformNavbar>
   )
 }

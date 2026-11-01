@@ -10,7 +10,12 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
-from app.user.auth_routes import bearer_scheme, get_jwt_secret, JWT_ALGORITHM
+from app.user.auth_routes import (
+    JWT_ALGORITHM,
+    bearer_scheme,
+    get_jwt_secret,
+    is_active_public_user,
+)
 
 router = APIRouter(
     prefix="/api/v1",
@@ -56,15 +61,7 @@ async def legal_chat(
         )
 
     # Confirm that the user exists and is active.
-    user = db.execute(
-        text("""
-            SELECT id FROM users
-            WHERE id = :user_id AND is_active = 1
-        """),
-        {"user_id": user_id},
-    ).first()
-
-    if not user:
+    if not is_active_public_user(db, user_id):
         raise HTTPException(
             status_code=401,
             detail="User not found or inactive.",

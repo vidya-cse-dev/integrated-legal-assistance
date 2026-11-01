@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import CourtDashboard from './court/pages/CourtDashboard'
 import AdminDashboard from './admin/AdminDashboard'
-import PreferenceControls from './components/PreferenceControls'
+import PlatformNavbar from './components/PlatformNavbar'
 import LegalQuery from './user/LegalQuery.jsx'
 import Lawyers from './user/Lawyers.jsx'
 import Consultation from './user/Consultation.jsx'
@@ -13,6 +13,7 @@ import LegalChat from './user/LegalChat.jsx'
 import Auth from './user/Auth.jsx'
 import './App.css'
 import Dashboard from './user/Dashboard.jsx'
+import LawyerDashboard from './lawyer/pages/LawyerDashboard.jsx'
 import './theme.css'
 
 
@@ -47,18 +48,20 @@ const toggleTheme = () => {
   setTheme((current) => (current === 'light' ? 'dark' : 'light'))
 }
 
-const renderThemedPage = (page) => (
+const renderThemedPage = (page, showFloatingTheme = true) => (
   <>
     <div className="page-transition">{page}</div>
-    <button
-      type="button"
-      className="theme-toggle theme-toggle-floating"
-      onClick={toggleTheme}
-      aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-      title={theme === 'light' ? 'Dark mode' : 'Light mode'}
-    >
-      {theme === 'light' ? '🌙' : '☀️'}
-    </button>
+    {showFloatingTheme && (
+      <button
+        type="button"
+        className="theme-toggle theme-toggle-floating"
+        onClick={toggleTheme}
+        aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+        title={theme === 'light' ? 'Dark mode' : 'Light mode'}
+      >
+        {theme === 'light' ? '🌙' : '☀️'}
+      </button>
+    )}
   </>
 )
 
@@ -66,7 +69,6 @@ if (path === '/staff.html') {
   if (staffView === 'court' || staffView === 'admin') {
     return (
       <>
-        <PreferenceControls />
         {staffView === 'court'
           ? <CourtDashboard onHome={() => setStaffView('welcome')} />
           : <AdminDashboard onHome={() => setStaffView('welcome')} />}
@@ -76,9 +78,8 @@ if (path === '/staff.html') {
 
   return (
     <>
-      <PreferenceControls />
       <main className="welcome-page">
-        <div className="welcome-brand"><span>NM</span><div><strong>NyayaMarga</strong><small>{t('welcome.brand')}</small></div></div>
+        <PlatformNavbar className="welcome-navbar" />
         <section className="welcome-card">
           <p className="welcome-eyebrow">{t('welcome.eyebrow')}</p>
           <h1>{t('welcome.title')}</h1>
@@ -119,7 +120,10 @@ if (path === '/profile.html') {
   return renderThemedPage(<Profile />)
 }
 if (path === '/dashboard.html') {
-  return renderThemedPage(<Dashboard />)
+  return renderThemedPage(<Dashboard />, false)
+}
+if (path === '/lawyer-dashboard.html') {
+  return renderThemedPage(<LawyerDashboard />, false)
 }
 
 

@@ -34,37 +34,44 @@ function MyCases() {
   }
 
   return (
-    <div>
-      <h1>My Cases</h1>
-      <p>View and manage your ongoing and pending cases.</p>
-      <p><strong>Note:</strong> These are sample cases for demonstration.</p>
+    <div className="lawyer-requests-page">
+      <header className="lawyer-requests-header">
+        <h1>My Cases</h1>
+        <p>View and manage your ongoing and pending cases.</p>
+        <p className="lawyer-requests-note"><strong>Note:</strong> These are sample cases for demonstration.</p>
+      </header>
 
-      {cases.map((caseItem) => (
-        <div
-          key={caseItem.id}
-          style={{
-            border: '1px solid #ddd',
-            borderRadius: '8px',
-            padding: '16px',
-            marginBottom: '16px',
-          }}
-        >
-          <h3>{caseItem.title}</h3>
+      <div className="lawyer-request-grid">
+        {cases.map((caseItem) => (
+          <article className="lawyer-card lawyer-request-card" key={caseItem.id}>
+            <div className="lawyer-request-heading">
+              <div>
+                <h2>{caseItem.title}</h2>
+                <p className="lawyer-request-id">Case ID: {caseItem.id}</p>
+              </div>
+              <span className={`lawyer-request-status status-${caseItem.status.toLowerCase()}`}>
+                {caseItem.status}
+              </span>
+            </div>
 
-          <p><strong>Case ID:</strong> {caseItem.id}</p>
-          <p><strong>Client:</strong> {caseItem.clientName}</p>
-          <p><strong>Status:</strong> {caseItem.status}</p>
-          <p><strong>Next hearing:</strong> {caseItem.nextHearing}</p>
+            <dl className="lawyer-request-details">
+              <div><dt>Client</dt><dd>{caseItem.clientName}</dd></div>
+              <div><dt>Next hearing</dt><dd>{caseItem.nextHearing}</dd></div>
+            </dl>
 
-          {caseItem.status !== 'Completed' && (
-            <button
-              onClick={() => updateStatus(caseItem.id, 'Completed')}
-            >
-              Mark as Completed
-            </button>
-          )}
-        </div>
-      ))}
+            {caseItem.status !== 'Completed' && (
+              <div className="lawyer-request-actions">
+                <button
+                  className="lawyer-request-accept"
+                  onClick={() => updateStatus(caseItem.id, 'Completed')}
+                >
+                  Mark as Completed
+                </button>
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
     </div>
   )
 }

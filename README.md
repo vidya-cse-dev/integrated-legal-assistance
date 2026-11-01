@@ -74,6 +74,12 @@ six seeded lawyer records are demo profiles matching the frontend sample
 directory; replace them with verified lawyer records before using the directory
 in production.
 
+Profile information is persisted on the authenticated account with the additive
+`database/migrations/005_profile_storage.sql` migration. Back up the database
+and inspect `information_schema.columns` for the target columns on both
+`auth_users` and `users` before applying it once. The migration is not run by
+the application or tests.
+
 Set `AUTH_TOKEN_SECRET` in the backend environment to a cryptographically
 random value of at least 32 bytes. This secret signs both staff and public-user
 tokens. Create the first administrator from the backend directory with

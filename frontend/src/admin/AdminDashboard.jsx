@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiErrorMessage, readApiResponse } from '../apiErrors'
+import PlatformNavbar from '../components/PlatformNavbar'
 import './AdminDashboard.css'
 
 const API = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
@@ -893,38 +894,36 @@ export default function AdminDashboard({ onHome }) {
 
   if (!token) {
     return (
-      <main className="admin-page">
-        <section className="admin-workspace admin-login">
-          <span className="admin-eyebrow">{t('admin.secureAccess')}</span>
-          <h1>{t('admin.signIn')}</h1>
-          <p>{t('admin.loginDescription')}</p>
-          <form onSubmit={signIn} className="admin-login-form">
-            <label htmlFor="admin-email">{t('court.email')}</label>
-            <input id="admin-email" type="email" autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} required />
-            <label htmlFor="admin-password">{t('court.password')}</label>
-            <input id="admin-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required />
-            <button type="button" className="secondary-button" aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>
-              {showPassword ? t('court.hidePassword') : t('court.showPassword')}
-            </button>
-            <button className="primary-button" type="submit" disabled={authBusy}>
-              {authBusy ? t('court.signingIn') : t('court.login')}
-            </button>
-          </form>
-          {message && <div className="admin-message" role="alert">{message}</div>}
-          {onHome && <button className="secondary-button" type="button" onClick={onHome}>{t('admin.backToWelcome')}</button>}
-        </section>
-      </main>
+      <div className="admin-shell">
+        <PlatformNavbar className="admin-navbar" />
+        <main className="admin-page">
+          <section className="admin-workspace admin-login">
+            <span className="admin-eyebrow">{t('admin.secureAccess')}</span>
+            <h1>{t('admin.signIn')}</h1>
+            <p>{t('admin.loginDescription')}</p>
+            <form onSubmit={signIn} className="admin-login-form">
+              <label htmlFor="admin-email">{t('court.email')}</label>
+              <input id="admin-email" type="email" autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} required />
+              <label htmlFor="admin-password">{t('court.password')}</label>
+              <input id="admin-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required />
+              <button type="button" className="secondary-button" aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>
+                {showPassword ? t('court.hidePassword') : t('court.showPassword')}
+              </button>
+              <button className="primary-button" type="submit" disabled={authBusy}>
+                {authBusy ? t('court.signingIn') : t('court.login')}
+              </button>
+            </form>
+            {message && <div className="admin-message" role="alert">{message}</div>}
+            {onHome && <button className="secondary-button" type="button" onClick={onHome}>{t('admin.backToWelcome')}</button>}
+          </section>
+        </main>
+      </div>
     )
   }
 
   return (
-    <main className="admin-page">
-      <header className="admin-header">
-        <div>
-          <span className="admin-eyebrow">{t('admin.administration')}</span>
-          <h1>{t('admin.title')}</h1>
-          <p>{t('admin.manageDescription')}</p>
-        </div>
+    <div className="admin-shell">
+      <PlatformNavbar className="admin-navbar">
         <div className="notification-wrap">
           <button className="secondary-button" onClick={signOut}>{t('admin.signOut')}</button>
           <button
@@ -949,7 +948,16 @@ export default function AdminDashboard({ onHome }) {
             </div>
           )}
         </div>
-      </header>
+      </PlatformNavbar>
+
+      <main className="admin-page">
+        <header className="admin-header">
+          <div>
+            <span className="admin-eyebrow">{t('admin.administration')}</span>
+            <h1>{t('admin.title')}</h1>
+            <p>{t('admin.manageDescription')}</p>
+          </div>
+        </header>
 
       <section className="admin-stats">
         <article className="stat-card"><span className="stat-label">{t('admin.uploadedDatasets')}</span><strong>{data.overview?.datasets.total ?? 0}</strong><small>{data.overview?.datasets.pending ?? 0} {t('admin.awaitingApproval')}</small></article>
@@ -983,6 +991,7 @@ export default function AdminDashboard({ onHome }) {
         {renderTab()}
       </section>
       <footer className="admin-footer">{t('admin.footer')}</footer>
-    </main>
+      </main>
+    </div>
   )
 }

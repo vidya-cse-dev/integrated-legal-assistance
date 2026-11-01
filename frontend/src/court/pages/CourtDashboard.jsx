@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiErrorMessage, readApiResponse } from '../../apiErrors'
+import PlatformNavbar from '../../components/PlatformNavbar'
 import '../CourtDashboard.css'
 import CourtStaffServices from '../components/CourtStaffServices'
 import CourtSidebar from '../components/CourtSidebar'
@@ -568,15 +569,15 @@ function CourtAnalytics({ onHome }) {
   }
 
   return (
-    <div className={token ? 'court-app-shell' : undefined}>
-      {token && (
+    <div className={token ? 'court-app-shell' : 'court-portal-shell'}>
+      {token ? (
         <CourtSidebar
           activePage="dashboard"
           onNavigate={setActivePage}
           onSignOut={handleSignOut}
         />
-      )}
-      <main className={token ? 'court-app-main' : undefined}>
+      ) : <PlatformNavbar className="court-navbar" />}
+      <main className={token ? 'court-app-main' : 'court-portal-main'}>
     <section className="court-section" id="court-analytics">
       <div className="court-section-heading">
         <div>

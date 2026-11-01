@@ -2,12 +2,12 @@
 .user-dashboard {
   --sidebar: #102B50;
   --sidebar-active: #064BC4;
-  --page-bg: #F1F6FD;
+  --page-bg: #EFF4FC;
   --surface: #FFFFFF;
-  --heading: #10264D;
-  --blue: #1457E8;
-  --muted: #536B94;
-  --border: #E4EBF5;
+  --heading: #172B4D;
+  --blue: #4565B5;
+  --muted: #64748B;
+  --border: #DCE7F8;
   --green: #07964B;
   --orange: #F05A13;
   --purple: #6035F5;
@@ -710,6 +710,17 @@
   .service-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .dashboard-without-sidebar .service-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 900px;
+  }
+
+  .dashboard-without-sidebar .service-card:last-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc(50% - 8px);
+  }
 }
 
 @media (max-width: 760px) {
@@ -747,6 +758,15 @@
   .service-grid {
     grid-template-columns: 1fr;
     gap: 13px;
+  }
+
+  .dashboard-without-sidebar .service-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-without-sidebar .service-card:last-child {
+    grid-column: auto;
+    width: auto;
   }
 
   .stat-card {
@@ -858,6 +878,12 @@
   box-sizing: border-box;
   margin: 0 auto;
   padding: 28px;
+}
+
+.dashboard-without-sidebar .service-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 1250px;
+  margin-inline: auto;
 }
 
 .dashboard-without-sidebar .topbar-logout {

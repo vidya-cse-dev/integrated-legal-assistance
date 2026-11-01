@@ -1,18 +1,26 @@
 html[data-theme="light"] {
   color-scheme: light;
-  --page-background: #f4f7fc;
+  --page-background: #EFF4FC;
   --surface: #fff;
   --surface-raised: #fff;
-  --surface-muted: #f7f9fd;
-  --surface-hover: #edf2f8;
-  --border: #e1e7f0;
-  --text: #18243b;
-  --text-muted: #68758a;
-  --heading: #172b4d;
+  --surface-muted: #F7F9FD;
+  --surface-hover: #E8EFFB;
+  --border: #DCE7F8;
+  --text: #172B4D;
+  --text-muted: #64748B;
+  --heading: #172B4D;
+  --primary-blue: #4565B5;
   --input-background: #fff;
-  --chart-grid: #e8edf3;
-  --chart-text: #53647a;
-  --shadow: 0 8px 24px rgba(28, 48, 83, 0.06);
+  --chart-grid: #DCE7F8;
+  --chart-text: #64748B;
+  --shadow: 0 8px 24px rgba(23, 43, 77, 0.06);
+  --court-navy: #172B4D;
+  --court-navy-light: #4565B5;
+  --court-gold: #4565B5;
+  --court-background: #EFF4FC;
+  --court-text: #172B4D;
+  --court-muted: #64748B;
+  --court-border: #DCE7F8;
 }
 
 html[data-theme="dark"] {
@@ -26,6 +34,7 @@ html[data-theme="dark"] {
   --text: #e5edf6;
   --text-muted: #b0bfd0;
   --heading: #f3f7fc;
+  --primary-blue: #93b4ff;
   --input-background: #121c29;
   --chart-grid: #3a4b60;
   --chart-text: #c5d2e1;
@@ -592,4 +601,865 @@ html[data-theme="dark"] .dataset-status-badge {
 :root[data-theme="dark"] .theme-toggle-floating {
   background: var(--card-bg);
   color: var(--text-primary);
+}
+
+.platform-navbar {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  min-height: 76px;
+  padding: 10px clamp(18px, 3.2vw, 48px);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--heading);
+  box-shadow: 0 2px 12px rgba(23, 43, 77, 0.035);
+}
+
+.platform-navbar-brand {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--primary-blue);
+  text-decoration: none;
+}
+
+.platform-navbar-mark {
+  display: grid;
+  flex: 0 0 36px;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+}
+
+.platform-navbar-mark svg {
+  display: block;
+  width: 36px;
+  height: 36px;
+}
+
+.platform-navbar-brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.platform-navbar-brand-copy strong {
+  color: var(--heading);
+  font-size: 25px;
+  font-weight: 750;
+  line-height: 1.15;
+}
+
+.platform-navbar-brand-copy small {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.platform-navbar-actions {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 0;
+}
+
+.platform-navbar-actions > .preference-controls {
+  position: static;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.platform-navbar-actions .preference-controls .theme-toggle {
+  min-height: 38px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--text);
+}
+
+.platform-navbar-actions .preference-controls .theme-toggle > span:last-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+  border: 0;
+}
+
+.platform-navbar-actions .preference-controls select {
+  min-height: 38px;
+  border-color: var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.platform-navbar-actions .topbar-actions,
+.platform-navbar-actions .notification-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dashboard-without-sidebar {
+  background: var(--page-background);
+  color: var(--text);
+  font-family: inherit;
+}
+
+.dashboard-without-sidebar .platform-navbar {
+  min-height: 76px;
+  padding: 10px clamp(18px, 3.2vw, 48px);
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.dashboard-without-sidebar .dashboard-body {
+  width: min(1500px, 100%);
+  padding: 30px clamp(18px, 3.2vw, 48px) 20px;
+}
+
+.dashboard-without-sidebar .stat-card,
+.dashboard-without-sidebar .service-card,
+.dashboard-without-sidebar .recent-queries {
+  border-color: var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.dashboard-without-sidebar .stat-icon.green,
+.dashboard-without-sidebar .stat-icon.orange,
+.dashboard-without-sidebar .stat-icon.purple,
+.dashboard-without-sidebar .service-icon.green,
+.dashboard-without-sidebar .service-icon.orange,
+.dashboard-without-sidebar .service-icon.purple {
+  background: var(--surface-hover);
+  color: var(--primary-blue);
+}
+
+.admin-shell,
+.lawyer-app,
+.court-app-shell,
+.court-portal-shell {
+  min-height: 100vh;
+  background: var(--page-background);
+  color: var(--text);
+}
+
+.admin-shell .admin-page {
+  width: min(1240px, calc(100% - 48px)) !important;
+  max-width: 1240px !important;
+  margin: 30px auto !important;
+  padding: 0 0 32px !important;
+  color: var(--text);
+}
+
+.admin-header {
+  display: block;
+  margin: 0 0 24px;
+  padding: 8px 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.admin-header > div:first-child {
+  max-width: 760px;
+}
+
+.admin-header h1,
+.lawyer-header h1 {
+  color: var(--heading);
+  font-size: 30px;
+  letter-spacing: 0;
+}
+
+.admin-header p,
+.admin-page p,
+.lawyer-header p,
+.lawyer-card p {
+  color: var(--text-muted);
+}
+
+.admin-page .stat-card,
+.admin-workspace,
+.admin-login,
+.lawyer-card {
+  border-color: var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.admin-page .approval-card,
+.admin-page .overview-summary-grid article,
+.admin-page .activity-list li,
+.admin-page .admin-settings,
+.admin-page .dataset-preview-panel {
+  border-color: var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.admin-page .ticket-history {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.admin-page .notification-menu {
+  border-color: var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.admin-page .notification-item {
+  border-color: var(--border);
+  border-radius: 9px;
+  background: var(--surface-muted);
+}
+
+.admin-page .approval-icon,
+.admin-page .stat-icon,
+.admin-page .approval-icon.staff-icon {
+  border-color: var(--border);
+  background: var(--surface-hover);
+  color: var(--primary-blue);
+}
+
+.admin-page .approval-title h3,
+.admin-page .approval-meta strong,
+.admin-page .overview-summary-grid strong,
+.admin-page .ticket-history h4,
+.admin-page .notification-item strong {
+  color: var(--heading);
+}
+
+.admin-page .approval-title p,
+.admin-page .approval-meta,
+.admin-page .activity-list span,
+.admin-page .activity-list small,
+.admin-page .overview-summary-grid span,
+.admin-page .notification-item span {
+  color: var(--text-muted);
+}
+
+.admin-page .notification-item small,
+.admin-page .approval-icon {
+  color: var(--primary-blue);
+}
+
+.admin-page .stat-card > strong,
+.admin-workspace h2,
+.admin-workspace h3,
+.admin-page h1,
+.admin-page h2,
+.admin-page h3,
+.lawyer-dashboard h1,
+.lawyer-dashboard h2 {
+  color: var(--heading);
+}
+
+.admin-page .stat-highlight {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.admin-page .primary-button,
+.lawyer-card button,
+.lawyer-dashboard > button,
+.ai-analysis-button,
+.court-analytics-button,
+.welcome-primary {
+  border-color: var(--primary-blue);
+  border-radius: 9px;
+  background: var(--primary-blue);
+  color: #fff;
+}
+
+.admin-page .primary-button:hover,
+.lawyer-card button:hover,
+.lawyer-dashboard > button:hover,
+.ai-analysis-button:hover,
+.court-analytics-button:hover,
+.welcome-primary:hover {
+  border-color: #365493;
+  background: #365493;
+  color: #fff;
+}
+
+.admin-page .secondary-button,
+.notification-button {
+  border-color: var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--primary-blue);
+}
+
+.admin-tabs {
+  border-color: var(--border);
+  background: var(--surface-muted);
+}
+
+.admin-tabs button.active,
+.admin-tabs button[aria-current="page"] {
+  border-color: var(--primary-blue);
+  background: var(--primary-blue);
+  color: #fff;
+}
+
+.lawyer-app {
+  width: 100%;
+}
+
+.lawyer-dashboard {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 34px clamp(18px, 3.2vw, 48px);
+  color: var(--text);
+  font-family: inherit;
+}
+
+.lawyer-header {
+  margin: 0 0 28px;
+  text-align: left;
+}
+
+.lawyer-header h1 {
+  margin: 0 0 8px;
+}
+
+.lawyer-header p {
+  margin: 0;
+}
+
+.lawyer-card {
+  padding: 24px;
+}
+
+.lawyer-card h2 {
+  font-size: 19px;
+}
+
+.lawyer-navbar-home {
+  min-height: 38px;
+  padding: 8px 11px;
+  border: 1px solid var(--primary-blue);
+  border-radius: 9px;
+  background: var(--primary-blue);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lawyer-requests-page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.lawyer-requests-header h1 {
+  margin: 0 0 8px;
+  color: var(--heading);
+  font-size: 30px;
+}
+
+.lawyer-requests-header > p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.lawyer-requests-header .lawyer-requests-note {
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.lawyer-request-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.lawyer-request-card {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  min-width: 0;
+  min-height: 230px;
+  padding: 22px;
+}
+
+.lawyer-request-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lawyer-request-heading h2 {
+  margin: 0 0 5px;
+  color: var(--heading);
+  font-size: 18px;
+}
+
+.lawyer-request-id {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.lawyer-request-status {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.lawyer-request-status.status-accepted {
+  border-color: #b6e2c9;
+  background: #e9f7ef;
+  color: #276747;
+}
+
+.lawyer-request-status.status-rejected {
+  border-color: #f0c5c8;
+  background: #fff0f0;
+  color: #963d3d;
+}
+
+.lawyer-request-status.status-scheduled,
+.lawyer-request-status.status-ongoing {
+  border-color: #c8d8fb;
+  background: #edf3ff;
+  color: #365493;
+}
+
+.lawyer-request-status.status-completed {
+  border-color: #b6e2c9;
+  background: #e9f7ef;
+  color: #276747;
+}
+
+.lawyer-request-status.status-cancelled {
+  border-color: #f0c5c8;
+  background: #fff0f0;
+  color: #963d3d;
+}
+
+.lawyer-request-details {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.lawyer-request-details > div {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.lawyer-request-details dt {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.lawyer-request-details dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.lawyer-request-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-self: end;
+  padding-top: 4px;
+}
+
+.lawyer-request-actions button {
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lawyer-request-actions .lawyer-request-accept {
+  border: 1px solid var(--primary-blue);
+  background: var(--primary-blue);
+  color: #fff;
+}
+
+.lawyer-request-actions .lawyer-request-reject {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.court-app-shell,
+.court-portal-shell {
+  display: block;
+}
+
+.platform-navbar.court-sidebar,
+.platform-navbar.court-navbar {
+  position: relative;
+  top: auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: 76px;
+  height: auto;
+  padding: 10px clamp(18px, 3.2vw, 48px);
+  border-right: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.platform-navbar.court-navbar .court-sidebar-nav {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  order: 0;
+  gap: 6px;
+  margin: 0 10px 0 0;
+}
+
+.platform-navbar.court-navbar .court-sidebar-nav button {
+  min-height: 40px;
+  border-radius: 9px;
+  color: var(--text-muted);
+}
+
+.platform-navbar.court-navbar .court-sidebar-nav button:hover,
+.platform-navbar.court-navbar .court-sidebar-nav button.active {
+  background: var(--surface-hover);
+  color: var(--primary-blue);
+}
+
+.platform-navbar.court-navbar .court-sidebar-nav button.active {
+  box-shadow: inset 0 -2px var(--primary-blue);
+}
+
+.platform-navbar.court-navbar .court-sidebar-footer {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  order: 2;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.platform-navbar.court-navbar .court-sidebar-footer p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.platform-navbar.court-navbar .court-sidebar-footer button {
+  min-height: 38px;
+  border-color: var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--primary-blue);
+}
+
+.platform-navbar.court-navbar .preference-controls {
+  order: 1;
+}
+
+.dashboard-without-sidebar h1,
+.dashboard-without-sidebar h2,
+.dashboard-without-sidebar h3,
+.admin-page h1,
+.admin-page h2,
+.admin-page h3,
+.lawyer-dashboard h1,
+.lawyer-dashboard h2,
+.lawyer-dashboard h3,
+.court-dashboard h1,
+.court-dashboard h2,
+.court-dashboard h3,
+.court-dashboard h4 {
+  font-family: inherit;
+  letter-spacing: 0;
+}
+
+.court-app-main,
+.court-portal-main {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 auto !important;
+  padding: 30px clamp(18px, 3.2vw, 48px) !important;
+  color: var(--text);
+}
+
+.court-dashboard {
+  --court-navy: #172B4D;
+  --court-navy-light: #4565B5;
+  --court-gold: #4565B5;
+  --court-background: #EFF4FC;
+  --court-text: #172B4D;
+  --court-muted: #64748B;
+  --court-border: #DCE7F8;
+  background: var(--page-background);
+  color: var(--text);
+  font-family: inherit;
+}
+
+.court-notice,
+.court-service-card,
+.court-case-card,
+.court-case-detail-panel,
+.court-staff-services,
+.dataset-analytics-card,
+.dataset-information-card,
+.dataset-selection-panel,
+.dataset-filters,
+.dataset-court-summary {
+  border-color: var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.court-section-heading h2,
+.court-section-heading h3,
+.court-notice h3,
+.dataset-analytics-page h1,
+.dataset-analytics-page h2,
+.dataset-analytics-page h3 {
+  color: var(--heading);
+}
+
+.court-app-main h1,
+.court-app-main h2,
+.court-app-main h3,
+.court-app-main h4,
+.court-portal-main h1,
+.court-portal-main h2,
+.court-portal-main h3,
+.court-portal-main h4 {
+  font-family: inherit;
+  letter-spacing: 0;
+}
+
+.court-app-main .court-notice > div,
+.court-app-main .court-notice p,
+.court-app-main .court-notice h3,
+.court-app-main .court-daily-list,
+.court-app-main .court-daily-list > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.court-app-main .court-notice p,
+.court-app-main .court-notice h3 {
+  overflow-wrap: anywhere;
+}
+
+.court-section-heading > p,
+.court-dashboard p,
+.court-dashboard label,
+.dataset-analytics-page p {
+  color: var(--text-muted);
+}
+
+.court-analytics-button {
+  border-color: var(--primary-blue);
+  background: var(--primary-blue);
+  color: #fff;
+}
+
+.court-analytics-button:hover {
+  border-color: #365493;
+  background: #365493;
+}
+
+.welcome-navbar {
+  margin: -32px 0 20px;
+}
+
+@media (max-width: 900px) {
+  .admin-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lawyer-cards {
+    gap: 16px;
+  }
+
+  .lawyer-request-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .platform-navbar {
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    min-height: 72px;
+    padding: 10px 16px;
+  }
+
+  .platform-navbar-brand-copy strong {
+    font-size: 19px;
+  }
+
+  .platform-navbar-brand-copy small {
+    font-size: 11px;
+  }
+
+  .platform-navbar-actions {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .platform-navbar-actions > * {
+    max-width: 100%;
+  }
+
+  .platform-navbar-actions > .preference-controls {
+    flex-wrap: wrap;
+  }
+
+  .platform-navbar-actions .topbar-actions {
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .platform-navbar-actions .topbar-icon,
+  .platform-navbar-actions .avatar-small,
+  .platform-navbar-actions .topbar-logout {
+    width: 38px;
+    height: 38px;
+  }
+
+  .admin-shell .admin-page {
+    width: calc(100% - 28px) !important;
+    margin: 20px auto !important;
+  }
+
+  .admin-stats {
+    gap: 12px;
+  }
+
+  .admin-page .stat-card {
+    min-height: 145px;
+    padding: 16px;
+  }
+
+  .admin-workspace {
+    padding: 18px;
+  }
+
+  .lawyer-dashboard {
+    padding: 24px 16px;
+  }
+
+  .lawyer-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .lawyer-request-card {
+    min-height: 0;
+    padding: 18px;
+  }
+
+  .lawyer-request-details > div {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .lawyer-card p {
+    min-height: auto;
+  }
+
+  .platform-navbar.court-navbar .court-sidebar-nav {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    order: 0;
+    margin: 0;
+  }
+
+  .platform-navbar.court-navbar .court-sidebar-footer {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-left: auto;
+  }
+
+  .platform-navbar.court-navbar .preference-controls {
+    order: 1;
+  }
+
+  .court-app-main,
+  .court-portal-main {
+    padding: 22px 14px !important;
+  }
+
+  .welcome-navbar {
+    margin: -24px -8px 20px;
+  }
+}
+
+@media (max-width: 420px) {
+  .platform-navbar-actions > .preference-controls {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .platform-navbar-actions .preference-controls .theme-toggle {
+    padding-right: 5px;
+    padding-left: 5px;
+  }
+
+  .admin-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .platform-navbar.court-navbar .court-sidebar-footer p {
+    display: none;
+  }
 }

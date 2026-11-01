@@ -34,43 +34,50 @@ function CaseRequests() {
   }
 
   return (
-    <div>
-      <h1>Case Requests</h1>
-      <p>Review incoming requests from clients.</p>
-      <p><strong>Note:</strong> These are sample requests for demonstration.</p>
+    <div className="lawyer-requests-page">
+      <header className="lawyer-requests-header">
+        <h1>Case Requests</h1>
+        <p>Review incoming requests from clients.</p>
+        <p className="lawyer-requests-note"><strong>Note:</strong> These are sample requests for demonstration.</p>
+      </header>
 
-      {requests.map((request) => (
-        <div
-          key={request.id}
-          style={{
-            border: '1px solid #ddd',
-            borderRadius: '8px',
-            padding: '16px',
-            marginBottom: '16px',
-          }}
-        >
-          <h3>{request.clientName}</h3>
-
-          <p><strong>Request ID:</strong> {request.id}</p>
-          <p><strong>Case type:</strong> {request.caseType}</p>
-          <p><strong>Description:</strong> {request.description}</p>
-          <p><strong>Status:</strong> {request.status}</p>
-
-          {request.status === 'Pending' && (
-            <div>
-              <button onClick={() => updateStatus(request.id, 'Accepted')}>
-                Accept
-              </button>
-
-              {' '}
-
-              <button onClick={() => updateStatus(request.id, 'Rejected')}>
-                Reject
-              </button>
+      <div className="lawyer-request-grid">
+        {requests.map((request) => (
+          <article className="lawyer-card lawyer-request-card" key={request.id}>
+            <div className="lawyer-request-heading">
+              <div>
+                <h2>{request.clientName}</h2>
+                <p className="lawyer-request-id">Request ID: {request.id}</p>
+              </div>
+              <span className={`lawyer-request-status status-${request.status.toLowerCase()}`}>
+                {request.status}
+              </span>
             </div>
-          )}
-        </div>
-      ))}
+
+            <dl className="lawyer-request-details">
+              <div>
+                <dt>Case type</dt>
+                <dd>{request.caseType}</dd>
+              </div>
+              <div>
+                <dt>Description</dt>
+                <dd>{request.description}</dd>
+              </div>
+            </dl>
+
+            {request.status === 'Pending' && (
+              <div className="lawyer-request-actions">
+                <button className="lawyer-request-accept" onClick={() => updateStatus(request.id, 'Accepted')}>
+                  Accept
+                </button>
+                <button className="lawyer-request-reject" onClick={() => updateStatus(request.id, 'Rejected')}>
+                  Reject
+                </button>
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
     </div>
   )
 }

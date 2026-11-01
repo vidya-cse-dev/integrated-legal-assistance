@@ -53,7 +53,7 @@ export default function CourtStaffServices({ token, cases, onDatasetUploaded }) 
     priority: 'Medium',
   })
   const [caseId, setCaseId] = useState('')
-  const [document, setDocument] = useState(null)
+  const [selectedDocument, setSelectedDocument] = useState(null)
   const [documentType, setDocumentType] = useState('court_order')
   const [documents, setDocuments] = useState([])
   const [datasetFile, setDatasetFile] = useState(null)
@@ -127,7 +127,7 @@ export default function CourtStaffServices({ token, cases, onDatasetUploaded }) 
   async function uploadDocument(event) {
     event.preventDefault()
     const formElement = event.currentTarget
-    if (!document || !selectedCaseId) {
+    if (!selectedDocument || !selectedCaseId) {
       setError(t('court.selectCaseAndPdf'))
       return
     }
@@ -136,7 +136,7 @@ export default function CourtStaffServices({ token, cases, onDatasetUploaded }) 
     setMessage('')
     try {
       const form = new FormData()
-      form.append('file', document)
+      form.append('file', selectedDocument)
       form.append('document_type', documentType)
       const response = await fetch(`${API}/court/cases/${selectedCaseId}/documents`, {
         method: 'POST',
@@ -146,7 +146,7 @@ export default function CourtStaffServices({ token, cases, onDatasetUploaded }) 
       const result = await response.json()
       if (!response.ok) throw new Error(result.detail || t('court.documentUploadFailed'))
       setMessage(t('court.documentUploaded', { filename: result.filename }))
-      setDocument(null)
+      setSelectedDocument(null)
       formElement.reset()
       setDocuments(await fetchDocuments(token, selectedCaseId, t))
     } catch (err) {
@@ -300,7 +300,7 @@ export default function CourtStaffServices({ token, cases, onDatasetUploaded }) 
               </select>
             </label>
             <label>{t('court.pdfFileLimit')}
-              <input type="file" accept=".pdf,application/pdf" onChange={event => setDocument(event.target.files?.[0] || null)} required />
+              <input type="file" accept=".pdf,application/pdf" onChange={event => setSelectedDocument(event.target.files?.[0] || null)} required />
             </label>
             <button className="court-analytics-button" disabled={saving || !cases.length}>{t('court.uploadDocument')}</button>
           </form>

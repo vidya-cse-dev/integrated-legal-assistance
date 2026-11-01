@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { requireAuth, getAccessToken, logout } from "./authUtils";
+import PlatformNavbar, { BrandMark } from "../components/PlatformNavbar";
 import "./Dashboard.css";
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
@@ -29,14 +30,6 @@ const services = [
     action: "Book a Consultation",
     href: "/consultation.html",
     color: "orange",
-  },
-  {
-    icon: "user",
-    title: "My Profile",
-    description: "Manage your profile, queries, consultations and more.",
-    action: "View Profile",
-    href: "/profile.html",
-    color: "purple",
   },
 ];
 
@@ -95,12 +88,6 @@ function Icon({ name, size = 24 }) {
         <path d="M10 21h4" />
       </>
     ),
-    settings: (
-      <>
-        <circle cx="12" cy="12" r="3" />
-        <path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.6a8 8 0 0 1-1.8 1l-.3 1.8h-3l-.3-1.8a8 8 0 0 1-1.8-1l-1.7.6-1.5-2.6 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.5-2.6 1.7.6a8 8 0 0 1 1.8-1l.3-1.8h3l.3 1.8a8 8 0 0 1 1.8 1l1.7-.6 1.5 2.6-1.4 1.1a7 7 0 0 1 0 2Z" />
-      </>
-    ),
     logout: (
       <>
         <path d="M10 17l5-5-5-5M15 12H3" />
@@ -115,31 +102,6 @@ function Icon({ name, size = 24 }) {
   };
 
   return <svg {...common}>{paths[name] || paths.scale}</svg>;
-}
-
-function BrandLogo({ size = 42 }) {
-  return (
-    <svg
-      viewBox="0 0 48 48"
-      width={size}
-      height={size}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M24 5V41" />
-      <path d="M10 12H38" />
-      <path d="M24 5L10 12M24 5L38 12" />
-      <path d="M10 12L3 27H17L10 12Z" />
-      <path d="M38 12L31 27H45L38 12Z" />
-      <path d="M3 27Q10 34 17 27" />
-      <path d="M31 27Q38 34 45 27" />
-      <path d="M16 41H32" />
-    </svg>
-  );
 }
 
 function StatCard({ icon, color, number, title, subtitle }) {
@@ -260,7 +222,7 @@ export default function Dashboard() {
   if (!user) {
     return (
       <div className="dashboard-loading">
-        <BrandLogo size={42} />
+        <BrandMark size={42} />
         <p>Loading your NyayaMarga dashboard...</p>
         {error && <p className="dashboard-error">{error}</p>}
       </div>
@@ -276,15 +238,7 @@ export default function Dashboard() {
 
   return (
     <div className="user-dashboard dashboard-without-sidebar">
-      <header className="dashboard-topbar">
-        <a className="mobile-brand" href="/" aria-label="NyayaMarga home">
-          <BrandLogo size={36} />
-          <span className="dashboard-brand-copy">
-            <strong>NyayaMarga</strong>
-            <small>Your Legal Companion</small>
-          </span>
-        </a>
-
+      <PlatformNavbar className="dashboard-topbar">
         <div className="topbar-actions">
           <div className="dashboard-action-wrapper">
             <button
@@ -348,10 +302,6 @@ export default function Dashboard() {
                   <Icon name="user" size={18} />
                   My Profile
                 </a>
-                <a href="/profile.html">
-                  <Icon name="settings" size={18} />
-                  Settings
-                </a>
                 <button onClick={logout}>
                   <Icon name="logout" size={18} />
                   Logout
@@ -369,7 +319,7 @@ export default function Dashboard() {
             <Icon name="logout" size={22} />
           </button>
         </div>
-      </header>
+      </PlatformNavbar>
 
       <main className="dashboard-body">
         <section className="dashboard-welcome">

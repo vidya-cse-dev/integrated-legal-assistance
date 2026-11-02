@@ -10,6 +10,8 @@ import {
 } from './lawyerRecommendations.js'
 import './LegalQuery.css'
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
+
 function LegalQuery() {
   const [question, setQuestion] = useState(
     () => sessionStorage.getItem('legalQuestion') || ''
@@ -145,7 +147,7 @@ function LegalQuery() {
     }
 
     const response = await fetch(
-  `${import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000"}/api/v1/legal-chat`,
+  `${API_BASE}/api/v1/legal-chat`,
   {
     method: "POST",
     headers: {
@@ -377,7 +379,20 @@ function LegalQuery() {
             <div className="recommended-lawyer-list">
               {recommendations.map((lawyer) => (
                 <article className="recommended-lawyer-card" key={lawyer.id}>
-                  <h3>{lawyer.name}</h3>
+                  <div className="recommended-lawyer-identity">
+                    {lawyer.photo_url ? (
+                      <img
+                        src={`${API_BASE}${lawyer.photo_url}`}
+                        alt={`${lawyer.name} profile`}
+                        onError={(event) => { event.currentTarget.hidden = true }}
+                      />
+                    ) : (
+                      <span aria-hidden="true">
+                        {lawyer.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()}
+                      </span>
+                    )}
+                    <h3>{lawyer.name}</h3>
+                  </div>
                   <p><strong>Specialization:</strong> {lawyer.specialization}</p>
                   {lawyer.experience !== null &&
                     lawyer.experience !== undefined && (

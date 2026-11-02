@@ -1,324 +1,259 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import './LawyerProfile.css'
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
-const MAX_PHOTO_SIZE = 5 * 1024 * 1024
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 
-const defaultProfile = {
+const emptyProfile = {
   name: '',
   specialization: '',
-  experience: '',
+  experience: 0,
   location: '',
   languages: '',
   availability: 'Available',
+  consultation_fee: '0.00',
+}
+
+async function readResponse(response) {
+  const body = await response.json().catch(() => null)
+  if (!response.ok) {
+    throw new Error(body?.detail || 'Unable to save your profile.')
+  }
+  return body
 }
 
 function LawyerProfile() {
-  const [cachedLawyer] = useState(() => {
-    try {
-      const savedProfile = localStorage.getItem('lawyerProfile')
-      return savedProfile
-        ? { ...defaultProfile, ...JSON.parse(savedProfile) }
-        : defaultProfile
-    } catch {
-      return defaultProfile
-    }
-  })
-
-  const [lawyer, setLawyer] = useState(cachedLawyer)
-  const [isEditing, setIsEditing] = useState(true)
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
+  const token = sessionStorage.getItem('access_token')
+  const [lawyer, setLawyer] = useState(emptyProfile)
   const [photoUrl, setPhotoUrl] = useState('')
   const [photoFile, setPhotoFile] = useState(null)
-  const [photoPreview, setPhotoPreview] = useState('')
+  const [previewUrl, setPreviewUrl] = useState('')
+  const previewUrlRef = useRef('')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    const token = sessionStorage.getItem('access_token')
-    if (!token) {
-      window.location.replace('/auth.html')
-      return undefined
-    }
-
     let active = true
-    fetch(`${API_BASE}/lawyer/profile`, {
+    fetch(`${API_BASE}/api/v1/lawyer/profile`, {
       headers: { Authorization: `Bearer ${token}` },
     })
-      .then(async response => {
-        const result = await response.json().catch(() => ({}))
-        if (!response.ok) {
-          throw new Error(result.detail || 'Unable to load your lawyer profile.')
-        }
-        return result
-      })
-      .then(result => {
+      .then(readResponse)
+      .then((profile) => {
         if (!active) return
-        setLawyer({ ...defaultProfile, ...result })
-        setPhotoUrl(result.photo_url ? new URL(result.photo_url, API_BASE).toString() : '')
-        if (result.id) setIsEditing(false)
+        setLawyer({
+          name: profile.name || '',
+          specialization: profile.specialization || '',
+          experience: profile.experience ?? 0,
+          location: profile.location || '',
+          languages: profile.languages || '',
+          availability: profile.availability || 'Available',
+          consultation_fee: String(profile.consultation_fee ?? 0),
+        })
+        setPhotoUrl(profile.photo_url || '')
       })
-      .catch(error => {
-        if (active) setMessage(error.message || 'Unable to load your lawyer profile.')
+      .catch((failure) => {
+        if (active) setError(failure.message)
       })
       .finally(() => {
         if (active) setLoading(false)
       })
-
-    return () => { active = false }
-  }, [])
-
-  useEffect(() => {
-    if (!photoFile) {
-      setPhotoPreview('')
-      return undefined
+    return () => {
+      active = false
     }
-    const previewUrl = URL.createObjectURL(photoFile)
-    setPhotoPreview(previewUrl)
-    return () => URL.revokeObjectURL(previewUrl)
-  }, [photoFile])
+  }, [token])
+
+  useEffect(() => () => {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+  }, [])
 
   function handleChange(event) {
     const { name, value } = event.target
-
-    setLawyer((previous) => ({
-      ...previous,
-      [name]: value,
-    }))
+    setLawyer((previous) => ({ ...previous, [name]: value }))
   }
 
   function handlePhotoChange(event) {
     const file = event.target.files?.[0] || null
-    if (!file) {
-      setPhotoFile(null)
-      return
-    }
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setMessage('Choose a JPG, PNG, or WebP image.')
-      event.target.value = ''
-      return
-    }
-    if (file.size > MAX_PHOTO_SIZE) {
-      setMessage('Profile photos must be 5 MB or smaller.')
-      event.target.value = ''
-      return
-    }
+    setError('')
     setMessage('')
+    if (file && file.size > 5 * 1024 * 1024) {
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+      previewUrlRef.current = ''
+      setPreviewUrl('')
+      setPhotoFile(null)
+      setError('Choose a photo that is 5 MB or smaller.')
+      event.target.value = ''
+      return
+    }
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+    previewUrlRef.current = file ? URL.createObjectURL(file) : ''
+    setPreviewUrl(previewUrlRef.current)
     setPhotoFile(file)
   }
 
   async function handleSave(event) {
     event.preventDefault()
-    const token = sessionStorage.getItem('access_token')
-    if (!token) {
-      window.location.replace('/auth.html')
-      return
-    }
-
     setSaving(true)
-    setMessage('Saving profile…')
+    setError('')
+    setMessage('')
     try {
-      const profileResponse = await fetch(`${API_BASE}/lawyer/profile`, {
+      await readResponse(await fetch(`${API_BASE}/api/v1/lawyer/profile`, {
         method: 'PUT',
         headers: {
-          'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
         },
-        body: JSON.stringify(lawyer),
-      })
-      const savedProfile = await profileResponse.json().catch(() => ({}))
-      if (!profileResponse.ok) {
-        throw new Error(savedProfile.detail || 'Unable to save your profile.')
-      }
-      setLawyer({ ...defaultProfile, ...savedProfile })
+        body: JSON.stringify({
+          ...lawyer,
+          experience: Number(lawyer.experience),
+          consultation_fee: Number(lawyer.consultation_fee),
+        }),
+      }))
 
       if (photoFile) {
         const formData = new FormData()
         formData.append('file', photoFile)
-        const photoResponse = await fetch(`${API_BASE}/lawyer/profile/photo`, {
-          method: 'POST',
+        const result = await readResponse(await fetch(`${API_BASE}/api/v1/lawyer/profile/photo`, {
+          method: 'PUT',
           headers: { Authorization: `Bearer ${token}` },
           body: formData,
-        })
-        const photoResult = await photoResponse.json().catch(() => ({}))
-        if (!photoResponse.ok) {
-          throw new Error(photoResult.detail || 'Unable to upload the profile photo.')
-        }
-        setPhotoUrl(new URL(photoResult.photo_url, API_BASE).toString())
+        }))
+        setPhotoUrl(result.photo_url)
         setPhotoFile(null)
-      } else if (savedProfile.photo_url) {
-        setPhotoUrl(new URL(savedProfile.photo_url, API_BASE).toString())
+        if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+        previewUrlRef.current = ''
+        setPreviewUrl('')
       }
-
-      localStorage.removeItem('lawyerProfile')
-      setIsEditing(false)
-      setMessage('Profile saved. It is now visible in lawyer search.')
-    } catch (error) {
-      setMessage(error.message || 'Unable to save the profile. Please try again.')
+      setMessage('Professional profile saved.')
+    } catch (failure) {
+      setError(failure.message)
     } finally {
       setSaving(false)
     }
   }
 
-  function handleEdit() {
-    setIsEditing(true)
+  async function removePhoto() {
+    setError('')
     setMessage('')
+    try {
+      await readResponse(await fetch(`${API_BASE}/api/v1/lawyer/profile/photo`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      }))
+      setPhotoUrl('')
+      setPhotoFile(null)
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+      previewUrlRef.current = ''
+      setPreviewUrl('')
+      setMessage('Profile photo removed.')
+    } catch (failure) {
+      setError(failure.message)
+    }
+  }
+
+  const displayedPhoto = previewUrl || (photoUrl ? `${API_BASE}${photoUrl}` : '')
+  const initials = lawyer.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase()
+
+  if (loading) {
+    return <p className="lawyer-profile-status" role="status">Loading professional profile...</p>
   }
 
   return (
-    <div>
-      <h1>My Professional Profile</h1>
-      <p>Manage your professional information.</p>
+    <section className="lawyer-profile">
+      <header className="lawyer-profile-heading">
+        <div>
+          <span className="lawyer-profile-eyebrow">PUBLIC DIRECTORY</span>
+          <h1>My Professional Profile</h1>
+          <p>Keep your directory details and portrait up to date.</p>
+        </div>
+      </header>
 
-      {message && <p role="status">{message}</p>}
-      {loading && <p role="status">Loading profile…</p>}
+      {message && <p className="lawyer-profile-message" role="status">{message}</p>}
+      {error && <p className="lawyer-profile-error" role="alert">{error}</p>}
 
-      {isEditing && !loading ? (
-        <form onSubmit={handleSave}>
-          <section className="lawyer-photo-editor" aria-label="Profile photo">
-            <div className="lawyer-profile-photo">
-              {photoPreview || photoUrl ? (
-                <img src={photoPreview || photoUrl} alt="Lawyer profile" />
-              ) : (
-                <span aria-hidden="true">{lawyer.name.trim().charAt(0).toUpperCase() || 'L'}</span>
-              )}
-            </div>
-            <div>
-              <label htmlFor="lawyer-photo">Profile photo</label>
+      <form className="lawyer-profile-form" onSubmit={handleSave}>
+        <section className="lawyer-photo-section" aria-labelledby="lawyer-photo-title">
+          <div className="lawyer-profile-photo">
+            {displayedPhoto
+              ? <img src={displayedPhoto} alt={`${lawyer.name || 'Lawyer'} profile`} />
+              : <span aria-hidden="true">{initials || 'LP'}</span>}
+          </div>
+          <div className="lawyer-photo-controls">
+            <h2 id="lawyer-photo-title">Profile photo</h2>
+            <p>JPEG, PNG, or WebP. Maximum file size 5 MB.</p>
+            <label className="lawyer-photo-upload">
+              Choose photo
               <input
-                id="lawyer-photo"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 onChange={handlePhotoChange}
               />
-              <small>JPG, PNG, or WebP. Maximum 5 MB.</small>
-            </div>
-          </section>
-          <div>
-            <label htmlFor="name">Full Name</label>
-            <br />
-            <input
-              id="name"
-              name="name"
-              type="text"
-              value={lawyer.name}
-              onChange={handleChange}
-              disabled={saving}
-              required
-            />
+            </label>
+            {(photoUrl || photoFile) && (
+              <button type="button" className="lawyer-photo-remove" onClick={removePhoto}>
+                Remove photo
+              </button>
+            )}
           </div>
+        </section>
 
-          <br />
-
-          <div>
-            <label htmlFor="specialization">Legal Specialization</label>
-            <br />
+        <div className="lawyer-profile-fields">
+          <label>
+            Full name
+            <input name="name" value={lawyer.name} onChange={handleChange} required minLength="2" maxLength="150" />
+          </label>
+          <label>
+            Legal specialization
+            <input name="specialization" value={lawyer.specialization} onChange={handleChange} required minLength="2" maxLength="100" />
+          </label>
+          <label>
+            Years of experience
+            <input name="experience" type="number" min="0" max="80" value={lawyer.experience} onChange={handleChange} required />
+          </label>
+          <label>
+            Consultation fee (₹)
             <input
-              id="specialization"
-              name="specialization"
-              type="text"
-              value={lawyer.specialization}
-              onChange={handleChange}
-              placeholder="e.g. Family Law"
-              disabled={saving}
-              required
-            />
-          </div>
-
-          <br />
-
-          <div>
-            <label htmlFor="experience">Years of Experience</label>
-            <br />
-            <input
-              id="experience"
-              name="experience"
+              name="consultation_fee"
               type="number"
               min="0"
-              value={lawyer.experience}
+              max="99999999.99"
+              step="0.01"
+              value={lawyer.consultation_fee}
               onChange={handleChange}
-              disabled={saving}
               required
             />
-          </div>
-
-          <br />
-
-          <div>
-            <label htmlFor="location">Location</label>
-            <br />
-            <input
-              id="location"
-              name="location"
-              type="text"
-              value={lawyer.location}
-              onChange={handleChange}
-              placeholder="e.g. Bengaluru"
-              disabled={saving}
-              required
-            />
-          </div>
-
-          <br />
-
-          <div>
-            <label htmlFor="languages">Languages Spoken</label>
-            <br />
-            <input
-              id="languages"
-              name="languages"
-              type="text"
-              value={lawyer.languages}
-              onChange={handleChange}
-              placeholder="e.g. English, Kannada"
-              disabled={saving}
-              required
-            />
-          </div>
-
-          <br />
-
-          <div>
-            <label htmlFor="availability">Availability</label>
-            <br />
-            <select
-              id="availability"
-              name="availability"
-              value={lawyer.availability}
-              onChange={handleChange}
-              disabled={saving}
-            >
+          </label>
+          <label>
+            City
+            <input name="location" value={lawyer.location} onChange={handleChange} required minLength="2" maxLength="100" />
+          </label>
+          <label className="lawyer-profile-languages">
+            Languages spoken
+            <input name="languages" value={lawyer.languages} onChange={handleChange} required minLength="2" maxLength="255" placeholder="English, Kannada" />
+          </label>
+          <label>
+            Availability
+            <select name="availability" value={lawyer.availability} onChange={handleChange}>
               <option value="Available">Available</option>
               <option value="Busy">Busy</option>
               <option value="Unavailable">Unavailable</option>
             </select>
-          </div>
-
-          <br />
-
-          <button type="submit" disabled={saving}>
-            {saving ? 'Saving…' : 'Save Profile'}
-          </button>
-        </form>
-      ) : (
-        <div>
-          <div className="lawyer-profile-photo lawyer-profile-photo-readonly">
-            {photoUrl ? (
-              <img src={photoUrl} alt={`${lawyer.name} profile`} />
-            ) : (
-              <span aria-hidden="true">{lawyer.name.trim().charAt(0).toUpperCase() || 'L'}</span>
-            )}
-          </div>
-          <p><strong>Full Name:</strong> {lawyer.name}</p>
-          <p><strong>Specialization:</strong> {lawyer.specialization}</p>
-          <p><strong>Experience:</strong> {lawyer.experience} years</p>
-          <p><strong>Location:</strong> {lawyer.location}</p>
-          <p><strong>Languages:</strong> {lawyer.languages}</p>
-          <p><strong>Availability:</strong> {lawyer.availability}</p>
-
-          <button onClick={handleEdit}>Edit Profile</button>
+          </label>
         </div>
-      )}
-    </div>
+
+        <div className="lawyer-profile-actions">
+          <button type="submit" disabled={saving}>
+            {saving ? 'Saving...' : 'Save profile'}
+          </button>
+        </div>
+      </form>
+    </section>
   )
 }
 

@@ -66,6 +66,7 @@ def lawyer(
         "city": city,
         "is_verified": verified,
         "is_available": available,
+        "profile_photo_filename": None,
     }
 
 
@@ -104,6 +105,27 @@ class LawyerRecommendationTests(unittest.TestCase):
         self.assertIn("LOWER(TRIM", database.statement)
         self.assertIn("ORDER BY is_verified DESC, is_available DESC", database.statement)
         self.assertEqual(response["lawyers"][0]["name"], "Available verified")
+        self.assertIsNone(response["lawyers"][0]["photo_url"])
+
+    def test_recommendations_include_public_photo_url_when_available(self):
+        listed_lawyer = lawyer(3, "Available verified", "Property Law", 5, 1, 1)
+        listed_lawyer["profile_photo_filename"] = "lawyer-photo.jpg"
+        database = FakeDatabase([listed_lawyer])
+
+        response = self.recommendations(
+            "Property Law",
+            database,
+            {
+                "id", "full_name", "specialization", "experience_years",
+                "city", "is_verified", "is_available",
+                "profile_photo_filename",
+            },
+        )
+
+        self.assertEqual(
+            response["lawyers"][0]["photo_url"],
+            "/api/v1/lawyers/3/photo",
+        )
 
     def test_employment_law_uses_supported_specialization_aliases(self):
         database = FakeDatabase([lawyer(8, "Labour advocate", "Labour Law", 9, 1, 1)])
@@ -159,6 +181,7 @@ class LawyerRecommendationTests(unittest.TestCase):
                     "city": "Bengaluru",
                     "is_verified": None,
                     "is_available": None,
+                    "profile_photo_filename": None,
                 }
             ]
         )

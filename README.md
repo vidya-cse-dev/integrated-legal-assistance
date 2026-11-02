@@ -80,6 +80,19 @@ and inspect `information_schema.columns` for the target columns on both
 `auth_users` and `users` before applying it once. The migration is not run by
 the application or tests.
 
+Lawyer directory ownership and profile photos use the additive
+`database/migrations/006_lawyer_profiles.sql` migration. Apply it after the
+lawyer and authentication tables exist, and only once. It adds a nullable,
+unique link from a lawyer directory record to an `auth_users` lawyer account
+and a stored-photo filename. Administrators link active, non-demo directory
+records to lawyer accounts in the admin dashboard; a linked lawyer can then
+edit the directory details and upload or remove a JPEG, PNG, or WebP portrait
+up to 5 MB. Lawyer accounts can also create their own directory profile by
+saving their professional profile after registration. Photo files are stored under the repository's non-public
+`private_storage/lawyer_photos` directory and served through the public
+lawyer-photo endpoint. The public directory and legal-query
+recommendations return the photo URL when a profile has one.
+
 Set `AUTH_TOKEN_SECRET` in the backend environment to a cryptographically
 random value of at least 32 bytes. This secret signs both staff and public-user
 tokens. Create the first administrator from the backend directory with
@@ -272,10 +285,10 @@ listed. The endpoint does not expose contact details. Selecting **Request
 Consultation** passes the database lawyer ID to the existing
 `/api/v1/consultations` submission flow; only submitting that form creates a
 row in `consultation_requests`. The backend validates the lawyer ID and
-derives the requesting user from the authenticated token. The recommendation
-route supports the lawyer columns in the existing user migration and the
-alternate profile-column names used by the configured database; no schema
-migration is introduced.
+derives the requesting user from the authenticated token. When migration 006
+is applied, recommendation records also include `photo_url` when a portrait is
+available. The public `/api/v1/lawyers/directory` endpoint powers the Find a
+Lawyer page and includes the same public profile details and photo URL.
 
 Run backend tests from `backend` with `python -m unittest discover -s tests`,
 and frontend tests from `frontend` with `npm test`. Frontend lint/build checks

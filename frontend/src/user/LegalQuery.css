@@ -329,8 +329,35 @@
 }
 
 .recommended-lawyer-card h3 {
-  margin-top: 0;
+  margin: 0;
   color: #173b70;
+}
+
+.recommended-lawyer-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  margin-bottom: 12px;
+}
+
+.recommended-lawyer-identity img,
+.recommended-lawyer-identity > span {
+  display: grid;
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 50%;
+  background: #e6f0ed;
+  color: #236d62;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.recommended-lawyer-identity img {
+  object-fit: cover;
 }
 
 .recommended-lawyer-card p {

@@ -1,87 +1,9 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import './Lawyers.css'
 
-const sampleLawyers = [
-  {
-    id: 1,
-    name: 'Ananya Sharma',
-    initials: 'AS',
-    specialization: 'Family Law',
-    experience: 8,
-    location: 'Bengaluru',
-    languages: 'English, Kannada, Hindi',
-    consultationFee: 400,
-    color: 'blue',
-    description:
-      'Family disputes, divorce proceedings and maintenance matters.',
-  },
-  {
-    id: 2,
-    name: 'Rahul Mehta',
-    initials: 'RM',
-    specialization: 'Property Law',
-    experience: 10,
-    location: 'Bengaluru',
-    languages: 'English, Hindi',
-    consultationFee: 800,
-    color: 'purple',
-    description:
-      'Property disputes, rental agreements and documentation.',
-  },
-  {
-    id: 3,
-    name: 'Priya Nair',
-    initials: 'PN',
-    specialization: 'Consumer Rights',
-    experience: 6,
-    location: 'Mysuru',
-    languages: 'English, Kannada, Malayalam',
-    consultationFee: 600,
-    color: 'green',
-    description:
-      'Consumer complaints, refunds and service-related disputes.',
-  },
-  {
-    id: 4,
-    name: 'Arjun Rao',
-    initials: 'AR',
-    specialization: 'Cyber Law',
-    experience: 7,
-    location: 'Bengaluru',
-    languages: 'English, Kannada',
-    consultationFee: 1000,
-    color: 'orange',
-    description:
-      'Online fraud, digital privacy and cybercrime-related matters.',
-  },
-  {
-    id: 5,
-    name: 'Sneha Reddy',
-    initials: 'SR',
-    specialization: 'Employment Law',
-    experience: 5,
-    location: 'Hyderabad',
-    languages: 'English, Telugu, Hindi',
-    consultationFee: 1200,
-    color: 'pink',
-    description:
-      'Workplace disputes, employment agreements and labour matters.',
-  },
-  {
-    id: 6,
-    name: 'Kiran Kumar',
-    initials: 'KK',
-    specialization: 'Criminal Law',
-    experience: 12,
-    location: 'Bengaluru',
-    languages: 'English, Kannada, Hindi',
-    consultationFee: 1800,
-    color: 'teal',
-    description:
-      'Criminal proceedings, legal representation and case guidance.',
-  },
-]
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
+const avatarColors = ['blue', 'green', 'orange', 'pink', 'teal', 'purple']
 
 const budgetOptions = [
   'Any Budget',
@@ -91,13 +13,49 @@ const budgetOptions = [
 ]
 
 function Lawyers() {
+  const [lawyers, setLawyers] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [search, setSearch] = useState('')
   const [specialization, setSpecialization] = useState('All Categories')
   const [location, setLocation] = useState('All Locations')
   const [budget, setBudget] = useState('Any Budget')
   const [selectedLawyer, setSelectedLawyer] = useState(null)
 
-  const filteredLawyers = sampleLawyers.filter((lawyer) => {
+  useEffect(() => {
+    let active = true
+    fetch(`${API_BASE}/api/v1/lawyers/directory`)
+      .then(async (response) => {
+        const body = await response.json().catch(() => null)
+        if (!response.ok) {
+          throw new Error(body?.detail || 'Unable to load the lawyer directory.')
+        }
+        return body
+      })
+      .then((body) => {
+        if (!active) return
+        setLawyers(body.lawyers.map((lawyer, index) => ({
+          ...lawyer,
+          consultationFee: lawyer.consultation_fee,
+          initials: lawyer.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase(),
+          color: avatarColors[index % avatarColors.length],
+        })))
+      })
+      .catch((failure) => {
+        if (active) setLoadError(failure.message)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const categories = [...new Set(lawyers.map((lawyer) => lawyer.specialization).filter(Boolean))]
+  const locations = [...new Set(lawyers.map((lawyer) => lawyer.location).filter(Boolean))]
+
+  const filteredLawyers = lawyers.filter((lawyer) => {
     const searchText = search.toLowerCase().trim()
 
     const matchesSearch =
@@ -112,15 +70,14 @@ function Lawyers() {
     const matchesLocation =
       location === 'All Locations' || lawyer.location === location
 
+    const fee = Number(lawyer.consultationFee)
     const matchesBudget =
       budget === 'Any Budget' ||
-      (budget === 'Under ₹500' && lawyer.consultationFee < 500) ||
+      (lawyer.consultationFee != null && budget === 'Under ₹500' && fee < 500) ||
       (budget === '₹500–₹1,000' &&
-        lawyer.consultationFee >= 500 &&
-        lawyer.consultationFee <= 1000) ||
+        lawyer.consultationFee != null && fee >= 500 && fee <= 1000) ||
       (budget === '₹1,000–₹2,000' &&
-        lawyer.consultationFee > 1000 &&
-        lawyer.consultationFee <= 2000)
+        lawyer.consultationFee != null && fee > 1000 && fee <= 2000)
 
     return (
       matchesSearch &&
@@ -217,12 +174,7 @@ function Lawyers() {
                 onChange={(event) => setSpecialization(event.target.value)}
               >
                 <option>All Categories</option>
-                <option>Family Law</option>
-                <option>Property Law</option>
-                <option>Consumer Rights</option>
-                <option>Cyber Law</option>
-                <option>Employment Law</option>
-                <option>Criminal Law</option>
+                {categories.map((category) => <option key={category}>{category}</option>)}
               </select>
             </label>
 
@@ -233,9 +185,7 @@ function Lawyers() {
                 onChange={(event) => setLocation(event.target.value)}
               >
                 <option>All Locations</option>
-                <option>Bengaluru</option>
-                <option>Mysuru</option>
-                <option>Hyderabad</option>
+                {locations.map((city) => <option key={city}>{city}</option>)}
               </select>
             </label>
 
@@ -260,17 +210,28 @@ function Lawyers() {
             </button>
           </div>
 
-          {filteredLawyers.length > 0 ? (
+          {loading ? (
+            <p className="lawyer-directory-status" role="status">Loading lawyer profiles...</p>
+          ) : loadError ? (
+            <p className="lawyer-directory-status lawyer-directory-error" role="alert">{loadError}</p>
+          ) : filteredLawyers.length > 0 ? (
             <div className="lawyer-grid">
               {filteredLawyers.map((lawyer) => (
                 <article className="lawyer-card" key={lawyer.id}>
                   <div className="lawyer-card-top">
                     <div className={`lawyer-avatar ${lawyer.color}`}>
-                      {lawyer.initials}
+                      {lawyer.photo_url ? (
+                        <img
+                          src={`${API_BASE}${lawyer.photo_url}`}
+                          alt={`${lawyer.name} profile`}
+                          onError={(event) => { event.currentTarget.hidden = true }}
+                        />
+                      ) : lawyer.initials}
                     </div>
                   </div>
 
                   <h3>{lawyer.name}</h3>
+                  {lawyer.is_demo && <span className="sample-label">Demo profile</span>}
 
                   <span className="lawyer-specialty">
                     {lawyer.specialization}
@@ -286,11 +247,20 @@ function Lawyers() {
                     {lawyer.location}
                   </div>
 
-                  <div className="lawyer-detail lawyer-fee">
-                    <span aria-hidden="true">₹</span>
-                    <strong>₹{lawyer.consultationFee.toLocaleString('en-IN')}</strong>
-                    <span className="fee-caption">consultation fee</span>
-                  </div>
+                  {lawyer.availability && (
+                    <div className="lawyer-detail">
+                      <span aria-hidden="true">•</span>
+                      {lawyer.availability}
+                    </div>
+                  )}
+
+                  {lawyer.consultationFee != null && (
+                    <div className="lawyer-detail lawyer-fee">
+                      <span aria-hidden="true">₹</span>
+                      <strong>₹{Number(lawyer.consultationFee).toLocaleString('en-IN')}</strong>
+                      <span className="fee-caption">consultation fee</span>
+                    </div>
+                  )}
 
                   <p className="lawyer-description">
                     {lawyer.description}
@@ -339,9 +309,8 @@ function Lawyers() {
         <strong>NyayaMarga</strong>
         <p>Making legal information easier to access.</p>
         <small>
-          Academic project prototype. The profiles and consultation fees
-          shown are fictional examples and do not represent verified
-          legal professionals or actual fees.
+          Demo profiles are examples only, not verified legal professionals.
+          Confirm credentials and terms before engaging legal services.
         </small>
       </footer>
 
@@ -369,7 +338,13 @@ function Lawyers() {
             <div
               className={`lawyer-avatar modal-avatar ${selectedLawyer.color}`}
             >
-              {selectedLawyer.initials}
+              {selectedLawyer.photo_url ? (
+                <img
+                  src={`${API_BASE}${selectedLawyer.photo_url}`}
+                  alt={`${selectedLawyer.name} profile`}
+                  onError={(event) => { event.currentTarget.hidden = true }}
+                />
+              ) : selectedLawyer.initials}
             </div>
 
 
@@ -393,10 +368,16 @@ function Lawyers() {
               <strong>Languages:</strong> {selectedLawyer.languages}
             </p>
 
-            <p className="modal-fee">
-              <strong>Consultation fee:</strong>{' '}
-              ₹{selectedLawyer.consultationFee.toLocaleString('en-IN')}
-            </p>
+            {selectedLawyer.availability && (
+              <p><strong>Availability:</strong> {selectedLawyer.availability}</p>
+            )}
+
+            {selectedLawyer.consultationFee != null && (
+              <p className="modal-fee">
+                <strong>Consultation fee:</strong>{' '}
+                ₹{Number(selectedLawyer.consultationFee).toLocaleString('en-IN')}
+              </p>
+            )}
 
             <button
               type="button"

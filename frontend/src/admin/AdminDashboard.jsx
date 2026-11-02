@@ -4,10 +4,11 @@ import { apiErrorMessage, readApiResponse } from '../apiErrors'
 import PlatformNavbar from '../components/PlatformNavbar'
 import './AdminDashboard.css'
 
-const API = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
+const API = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 const NAV_ITEMS = [
   ['overview', 'overview'],
   ['requests', 'accessApprovals'],
+  ['lawyerProfiles', 'lawyerProfiles'],
   ['datasets', 'datasets'],
   ['helpdesk', 'helpdesk'],
   ['documents', 'documents'],
@@ -27,10 +28,12 @@ const EMPTY_DATA = {
   tickets: [],
   administrators: [],
   analytics: null,
+  lawyerProfiles: { lawyers: [], lawyer_accounts: [] },
 }
 const REQUESTS = [
   ['/admin/datasets', 'datasets'],
   ['/admin/access-requests', 'requests'],
+  ['/admin/lawyer-profiles', 'lawyerProfiles'],
   ['/admin/system/health', 'health'],
   ['/admin/overview', 'overview'],
   ['/admin/notifications', 'notifications'],
@@ -162,6 +165,7 @@ export default function AdminDashboard({ onHome }) {
     case_type: '',
     court_name: '',
   })
+  const [lawyerAccountSelections, setLawyerAccountSelections] = useState({})
   const statusLabel = status => t(`admin.${status === 'in_progress' ? 'inProgress' : status}`)
 
   const pendingRequests = data.requests.filter(request => request.status === 'pending')
@@ -357,6 +361,71 @@ export default function AdminDashboard({ onHome }) {
     } catch (error) {
       setMessage(error.message)
     }
+  }
+
+  async function saveLawyerLink(event, lawyer) {
+    event.preventDefault()
+    const selectedAccount = lawyerAccountSelections[lawyer.id] ?? lawyer.auth_user_id ?? ''
+    try {
+      await api(`/admin/lawyer-profiles/${lawyer.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          auth_user_id: selectedAccount ? Number(selectedAccount) : null,
+        }),
+      })
+      await refresh()
+      setMessage(t('admin.lawyerLinkSaved'))
+    } catch (error) {
+      setMessage(error.message)
+    }
+  }
+
+  function renderLawyerProfiles() {
+    const profiles = data.lawyerProfiles.lawyers
+    if (profiles.length === 0) {
+      return <p className="empty-state">{t('admin.noLawyerProfiles')}</p>
+    }
+    return (
+      <div className="approval-list">
+        {profiles.map(lawyer => (
+          <article className="approval-card" key={lawyer.id}>
+            <div className="approval-card-top">
+              <div className="approval-title">
+                <h3>{lawyer.name}</h3>
+                <p>{lawyer.specialization} · {t('admin.id')} {lawyer.id}</p>
+              </div>
+              <span className={`status-pill ${lawyer.auth_user_id ? 'status-approved' : 'status-pending'}`}>
+                {lawyer.auth_email || t('admin.unlinked')}
+              </span>
+            </div>
+            <form className="ticket-edit-form lawyer-link-form" onSubmit={event => saveLawyerLink(event, lawyer)}>
+              <label>{t('admin.lawyerAccount')}
+                <select
+                  value={lawyerAccountSelections[lawyer.id] ?? lawyer.auth_user_id ?? ''}
+                  onChange={event => setLawyerAccountSelections(previous => ({
+                    ...previous,
+                    [lawyer.id]: event.target.value,
+                  }))}
+                >
+                  <option value="">{t('admin.unlinked')}</option>
+                  {data.lawyerProfiles.lawyer_accounts.map(account => (
+                    <option
+                      key={account.id}
+                      value={account.id}
+                      disabled={account.linked_lawyer_id && account.linked_lawyer_id !== lawyer.id}
+                    >
+                      {account.full_name || account.email} · {account.email}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="submit" className="primary-button">{t('admin.saveLink')}</button>
+            </form>
+          </article>
+        ))}
+      </div>
+    )
   }
 
   async function showTicketDetails(id) {
@@ -831,6 +900,7 @@ export default function AdminDashboard({ onHome }) {
     }
     if (tab === 'overview') return renderOverview()
     if (tab === 'requests') return renderRequests()
+    if (tab === 'lawyerProfiles') return renderLawyerProfiles()
     if (tab === 'datasets') return renderDatasets()
     if (tab === 'helpdesk') return renderHelpdesk()
     if (tab === 'analytics') return renderAnalytics()

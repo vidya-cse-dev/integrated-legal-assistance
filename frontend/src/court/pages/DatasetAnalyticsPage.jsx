@@ -15,7 +15,7 @@ import {
 } from 'recharts'
 import { apiErrorMessage, readApiResponse } from '../../apiErrors'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 const CHART_COLORS = ['#244c78', '#c39a4a', '#7794b2', '#536b88', '#91a8bf', '#66836f', '#b8795d']
 const formatNumber = value => Number(value || 0).toLocaleString('en-IN')
 

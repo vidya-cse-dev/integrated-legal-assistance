@@ -327,6 +327,7 @@
   "admin": {
     "overview": "Overview",
     "accessApprovals": "Access approvals",
+    "lawyerProfiles": "Lawyer profiles",
     "datasets": "Datasets",
     "helpdesk": "Helpdesk",
     "documents": "Documents",
@@ -496,6 +497,11 @@
     "adminAccountRequired": "An administrator account is required.",
     "signInFailed": "Sign in failed.",
     "manualInvitationTransfer": "SMTP is unavailable. Transfer this one-time invitation securely; it expires in 24 hours: {{token}}",
-    "documentDownloadFailed": "Document download failed."
+    "documentDownloadFailed": "Document download failed.",
+    "noLawyerProfiles": "No active, non-demo lawyer profiles are available to link.",
+    "lawyerAccount": "Lawyer account",
+    "unlinked": "Not linked",
+    "saveLink": "Save link",
+    "lawyerLinkSaved": "Lawyer profile link updated."
   }
 }

@@ -327,6 +327,7 @@
   "admin": {
     "overview": "ಅವಲೋಕನ",
     "accessApprovals": "ಪ್ರವೇಶ ಅನುಮೋದನೆಗಳು",
+    "lawyerProfiles": "ವಕೀಲರ ಪ್ರೊಫೈಲ್‌ಗಳು",
     "datasets": "ಡೇಟಾಸೆಟ್‌ಗಳು",
     "helpdesk": "ಸಹಾಯ ಕೇಂದ್ರ",
     "documents": "ದಾಖಲೆಗಳು",
@@ -496,6 +497,11 @@
     "adminAccountRequired": "ನಿರ್ವಾಹಕರ ಖಾತೆ ಅಗತ್ಯವಿದೆ.",
     "signInFailed": "ಲಾಗಿನ್ ವಿಫಲವಾಗಿದೆ.",
     "manualInvitationTransfer": "SMTP ಲಭ್ಯವಿಲ್ಲ. ಈ ಏಕಬಳಕೆ ಆಹ್ವಾನವನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ವರ್ಗಾಯಿಸಿ; ಇದು 24 ಗಂಟೆಗಳಲ್ಲಿ ಮುಕ್ತಾಯಗೊಳ್ಳುತ್ತದೆ: {{token}}",
-    "documentDownloadFailed": "ದಾಖಲೆ ಡೌನ್‌ಲೋಡ್ ವಿಫಲವಾಗಿದೆ."
+    "documentDownloadFailed": "ದಾಖಲೆ ಡೌನ್‌ಲೋಡ್ ವಿಫಲವಾಗಿದೆ.",
+    "noLawyerProfiles": "ಲಿಂಕ್ ಮಾಡಲು ಸಕ್ರಿಯ, ಡೆಮೊವಲ್ಲದ ವಕೀಲರ ಪ್ರೊಫೈಲ್‌ಗಳು ಲಭ್ಯವಿಲ್ಲ.",
+    "lawyerAccount": "ವಕೀಲರ ಖಾತೆ",
+    "unlinked": "ಲಿಂಕ್ ಮಾಡಿಲ್ಲ",
+    "saveLink": "ಲಿಂಕ್ ಉಳಿಸಿ",
+    "lawyerLinkSaved": "ವಕೀಲರ ಪ್ರೊಫೈಲ್ ಲಿಂಕ್ ನವೀಕರಿಸಲಾಗಿದೆ."
   }
 }

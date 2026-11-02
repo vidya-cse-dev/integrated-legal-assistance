@@ -1,52 +1,75 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 
 function CaseRequests() {
-  const [requests, setRequests] = useState([
-    {
-      id: 'REQ001',
-      clientName: 'Sample Client 1',
-      caseType: 'Criminal Law',
-      description: 'Request for assistance regarding a theft case.',
-      status: 'Pending',
-    },
-    {
-      id: 'REQ002',
-      clientName: 'Sample Client 2',
-      caseType: 'Property Law',
-      description: 'Request for assistance regarding a property dispute.',
-      status: 'Pending',
-    },
-    {
-      id: 'REQ003',
-      clientName: 'Sample Client 3',
-      caseType: 'Family Law',
-      description: 'Request for assistance regarding a family matter.',
-      status: 'Pending',
-    },
-  ])
+  const [requests, setRequests] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [updatingId, setUpdatingId] = useState(null)
+  const [error, setError] = useState('')
 
-  const updateStatus = (id, status) => {
-    setRequests((previousRequests) =>
-      previousRequests.map((request) =>
-        request.id === id ? { ...request, status } : request
-      )
-    )
+  useEffect(() => {
+    let active = true
+    fetch(`${API_BASE}/api/v1/lawyer/consultations`, {
+      headers: { Authorization: `Bearer ${sessionStorage.getItem('access_token')}` },
+    })
+      .then(async (response) => {
+        const body = await response.json().catch(() => null)
+        if (!response.ok) throw new Error(body?.detail || 'Unable to load case requests.')
+        return body
+      })
+      .then((body) => {
+        if (active) setRequests(body.consultations || [])
+      })
+      .catch((failure) => {
+        if (active) setError(failure.message)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => { active = false }
+  }, [])
+
+  async function updateStatus(id, status) {
+    setUpdatingId(id)
+    setError('')
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/lawyer/consultations/${id}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${sessionStorage.getItem('access_token')}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ status }),
+      })
+      const result = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(result?.detail || 'Unable to update this request.')
+      setRequests((previous) => previous.map((request) => (
+        request.id === id ? { ...request, status: result.status } : request
+      )))
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setUpdatingId(null)
+    }
   }
 
   return (
     <div className="lawyer-requests-page">
       <header className="lawyer-requests-header">
         <h1>Case Requests</h1>
-        <p>Review incoming requests from clients.</p>
-        <p className="lawyer-requests-note"><strong>Note:</strong> These are sample requests for demonstration.</p>
+        <p>Review and respond to client consultation requests.</p>
       </header>
 
-      <div className="lawyer-request-grid">
+      {error && <p className="lawyer-request-error" role="alert">{error}</p>}
+      {loading ? <p role="status">Loading requests...</p> : requests.length === 0 ? (
+        <p className="lawyer-requests-empty">No consultation requests have been assigned to your profile yet.</p>
+      ) : <div className="lawyer-request-grid">
         {requests.map((request) => (
           <article className="lawyer-card lawyer-request-card" key={request.id}>
             <div className="lawyer-request-heading">
               <div>
-                <h2>{request.clientName}</h2>
+                <h2>{request.client_name}</h2>
                 <p className="lawyer-request-id">Request ID: {request.id}</p>
               </div>
               <span className={`lawyer-request-status status-${request.status.toLowerCase()}`}>
@@ -57,27 +80,31 @@ function CaseRequests() {
             <dl className="lawyer-request-details">
               <div>
                 <dt>Case type</dt>
-                <dd>{request.caseType}</dd>
+                <dd>{request.subject}</dd>
               </div>
               <div>
                 <dt>Description</dt>
                 <dd>{request.description}</dd>
               </div>
+              <div>
+                <dt>Preferred date</dt>
+                <dd>{new Date(request.requested_date).toLocaleString()}</dd>
+              </div>
             </dl>
 
             {request.status === 'Pending' && (
               <div className="lawyer-request-actions">
-                <button className="lawyer-request-accept" onClick={() => updateStatus(request.id, 'Accepted')}>
+                <button disabled={updatingId === request.id} className="lawyer-request-accept" onClick={() => updateStatus(request.id, 'Accepted')}>
                   Accept
                 </button>
-                <button className="lawyer-request-reject" onClick={() => updateStatus(request.id, 'Rejected')}>
+                <button disabled={updatingId === request.id} className="lawyer-request-reject" onClick={() => updateStatus(request.id, 'Rejected')}>
                   Reject
                 </button>
               </div>
             )}
           </article>
         ))}
-      </div>
+      </div>}
     </div>
   )
 }

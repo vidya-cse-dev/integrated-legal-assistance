@@ -1,5 +1,136 @@
 
 /* Main Dashboard */
+.lawyer-navbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lawyer-notification-wrap {
+  position: relative;
+}
+
+.lawyer-navbar-icon,
+.lawyer-navbar-logout {
+  position: relative;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.lawyer-navbar-icon:hover,
+.lawyer-navbar-logout:hover {
+  border-color: var(--border);
+  background: var(--page-background);
+}
+
+.lawyer-navbar-icon svg,
+.lawyer-navbar-logout svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lawyer-notification-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  min-width: 18px;
+  height: 18px;
+  place-items: center;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: #d84a43;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.lawyer-notification-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 40;
+  width: min(320px, calc(100vw - 24px));
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 35px #102b501c;
+}
+
+.lawyer-notification-popover h2 {
+  margin: 0 0 10px;
+  color: var(--heading);
+  font-size: 16px;
+}
+
+.lawyer-notification-popover p {
+  margin: 0 0 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.lawyer-notification-popover ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lawyer-notification-popover li {
+  display: grid;
+  gap: 3px;
+  padding: 10px;
+  border-left: 3px solid #2a8b70;
+  background: var(--page-background);
+  font-size: 13px;
+}
+
+.lawyer-notification-popover li span {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.lawyer-notification-link {
+  width: 100%;
+  min-height: 38px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #237b74;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lawyer-notification-empty,
+.lawyer-notification-error {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.lawyer-notification-error {
+  color: #a63e34;
+}
+
 .lawyer-dashboard {
   max-width: 1200px;
   margin: 0 auto;
@@ -58,6 +189,177 @@
   color: #666;
   line-height: 1.6;
   min-height: 48px;
+}
+
+.lawyer-requests-page {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.lawyer-requests-header {
+  margin-bottom: 24px;
+}
+
+.lawyer-requests-header h1 {
+  margin: 0 0 8px;
+  color: var(--heading);
+  font-size: 30px;
+}
+
+.lawyer-requests-header p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.lawyer-request-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: stretch;
+  gap: 18px;
+}
+
+.lawyer-request-card {
+  display: flex;
+  min-width: 0;
+  min-height: 100%;
+  flex-direction: column;
+  padding: 22px;
+  border-color: var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 5px 18px #102b500d;
+}
+
+.lawyer-request-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px #102b5018;
+}
+
+.lawyer-request-card p {
+  min-height: 0;
+}
+
+.lawyer-request-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.lawyer-request-heading h2 {
+  margin: 0 0 5px;
+  color: var(--heading);
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.lawyer-request-id {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.lawyer-request-status {
+  flex: 0 0 auto;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: #e8f4ec;
+  color: #246842;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.lawyer-request-status.status-pending {
+  background: #fff3dc;
+  color: #956117;
+}
+
+.lawyer-request-status.status-rejected {
+  background: #f9ecea;
+  color: #a63e34;
+}
+
+.lawyer-request-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+
+.lawyer-request-details > div {
+  min-width: 0;
+}
+
+.lawyer-request-details dt {
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.lawyer-request-details dd {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.lawyer-request-details .lawyer-request-description {
+  grid-column: 1 / -1;
+}
+
+.lawyer-request-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+.lawyer-request-actions button {
+  min-height: 38px;
+  padding: 8px 13px;
+  border: 0;
+  border-radius: 6px;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lawyer-request-actions .lawyer-request-accept {
+  background: #237b74;
+}
+
+.lawyer-request-actions .lawyer-request-reject {
+  background: #a9473c;
+}
+
+.lawyer-request-actions button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.lawyer-requests-empty,
+.lawyer-request-error {
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.lawyer-request-error {
+  border-color: #e4b7b2;
+  color: #a63e34;
 }
 
 /* Regular Dashboard Buttons */
@@ -135,8 +437,22 @@
     padding: 20px;
   }
 
+  .lawyer-requests-header h1 {
+    font-size: 26px;
+  }
+
   .ai-analysis-button {
     font-size: 16px;
     padding: 16px;
+  }
+}
+
+@media (max-width: 520px) {
+  .lawyer-request-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lawyer-request-details .lawyer-request-description {
+    grid-column: auto;
   }
 }

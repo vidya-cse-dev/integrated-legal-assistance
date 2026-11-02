@@ -1,10 +1,4 @@
-from pathlib import Path
-
-from pathlib import Path
-
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import FileResponse
-from fastapi.responses import FileResponse
 from sqlalchemy import bindparam, inspect, text
 from sqlalchemy.orm import Session
 
@@ -13,8 +7,6 @@ from app.user.legal_query_classifier import SUPPORTED_CATEGORIES
 from app.user.legal_query_routes import get_current_user_id
 
 router = APIRouter(prefix="/api/v1/lawyers", tags=["Lawyer Recommendations"])
-PROFILE_PHOTO_DIR = Path(__file__).resolve().parents[2] / "uploads" / "lawyer_profiles"
-PROFILE_PHOTO_DIR = Path(__file__).resolve().parents[2] / "uploads" / "lawyer_profiles"
 
 CATEGORY_SPECIALIZATIONS = {
     "Property Law": ("property law", "property", "real estate law", "land law"),
@@ -36,150 +28,6 @@ CATEGORY_SPECIALIZATIONS = {
 }
 CANONICAL_CATEGORIES = {category.casefold(): category for category in SUPPORTED_CATEGORIES}
 MAX_RECOMMENDATIONS = 10
-
-
-@router.get("/directory")
-def get_lawyer_directory(db: Session = Depends(get_db)):
-    columns = {column["name"] for column in inspect(db.get_bind()).get_columns("lawyers")}
-    required_columns = {
-        "id", "name", "specialization", "experience", "location",
-        "languages", "consultation_fee", "description", "is_active", "is_demo",
-    }
-    if not required_columns <= columns:
-        raise HTTPException(status_code=503, detail="The lawyer directory schema is unavailable.")
-    if not {"auth_user_id", "availability", "profile_photo_filename"} <= columns:
-        return {"lawyers": []}
-
-    rows = db.execute(text("""
-        SELECT id, name, specialization, experience, location, languages,
-               consultation_fee, description, availability, profile_photo_filename
-        FROM lawyers
-        WHERE is_active = 1 AND is_demo = 0 AND auth_user_id IS NOT NULL
-        ORDER BY name ASC, id ASC
-    """)).mappings().all()
-    return {
-        "lawyers": [
-            {
-                "id": row["id"],
-                "name": row["name"],
-                "specialization": row["specialization"],
-                "experience": row["experience"],
-                "location": row["location"],
-                "languages": row["languages"],
-                "consultation_fee": row["consultation_fee"],
-                "description": row["description"],
-                "availability": row["availability"],
-                "photo_url": (
-                    f"/api/v1/lawyers/{row['id']}/photo"
-                    if row["profile_photo_filename"]
-                    else None
-                ),
-            }
-            for row in rows
-        ]
-    }
-
-
-@router.get("/{lawyer_id}/photo")
-def get_lawyer_profile_photo(lawyer_id: int, db: Session = Depends(get_db)):
-    columns = {column["name"] for column in inspect(db.get_bind()).get_columns("lawyers")}
-    if "profile_photo_filename" not in columns:
-        raise HTTPException(status_code=404, detail="Lawyer photo not found.")
-    row = db.execute(
-        text("""
-            SELECT profile_photo_filename
-            FROM lawyers
-            WHERE id = :lawyer_id AND is_active = 1 AND is_demo = 0
-        """),
-        {"lawyer_id": lawyer_id},
-    ).first()
-    if row is None or not row[0]:
-        raise HTTPException(status_code=404, detail="Lawyer photo not found.")
-    photo_path = (PROFILE_PHOTO_DIR / row[0]).resolve()
-    if photo_path.parent != PROFILE_PHOTO_DIR.resolve() or not photo_path.is_file():
-        raise HTTPException(status_code=404, detail="Lawyer photo not found.")
-    media_type = {
-        ".jpg": "image/jpeg",
-        ".png": "image/png",
-        ".webp": "image/webp",
-    }.get(photo_path.suffix.lower())
-    if media_type is None:
-        raise HTTPException(status_code=404, detail="Lawyer photo not found.")
-    return FileResponse(
-        photo_path,
-        media_type=media_type,
-        headers={"Cache-Control": "public, max-age=3600"},
-    )
-
-
-@router.get("/directory")
-def get_lawyer_directory(db: Session = Depends(get_db)):
-    columns = {column["name"] for column in inspect(db.get_bind()).get_columns("lawyers")}
-    required = {
-        "id", "name", "specialization", "experience", "location",
-        "languages", "consultation_fee", "description", "is_active", "is_demo",
-    }
-    if not required <= columns:
-        raise HTTPException(status_code=503, detail="The lawyer directory schema is unavailable.")
-    if not {"auth_user_id", "availability", "profile_photo_filename"} <= columns:
-        return {"lawyers": []}
-
-    rows = db.execute(text("""
-        SELECT id, name, specialization, experience, location, languages,
-               consultation_fee, description, availability, profile_photo_filename
-        FROM lawyers
-        WHERE is_active = 1 AND is_demo = 0 AND auth_user_id IS NOT NULL
-        ORDER BY name ASC, id ASC
-    """)).mappings().all()
-    return {
-        "lawyers": [
-            {
-                "id": row["id"],
-                "name": row["name"],
-                "specialization": row["specialization"],
-                "experience": row["experience"],
-                "location": row["location"],
-                "languages": row["languages"],
-                "consultation_fee": row["consultation_fee"],
-                "description": row["description"],
-                "availability": row["availability"],
-                "photo_url": (
-                    f"/api/v1/lawyers/{row['id']}/photo"
-                    if row["profile_photo_filename"]
-                    else None
-                ),
-            }
-            for row in rows
-        ]
-    }
-
-
-@router.get("/{lawyer_id}/photo")
-def get_lawyer_profile_photo(lawyer_id: int, db: Session = Depends(get_db)):
-    columns = {column["name"] for column in inspect(db.get_bind()).get_columns("lawyers")}
-    if "profile_photo_filename" not in columns:
-        raise HTTPException(status_code=404, detail="Lawyer photo not found.")
-    row = db.execute(
-        text("""
-            SELECT profile_photo_filename
-            FROM lawyers
-            WHERE id = :lawyer_id AND is_active = 1 AND is_demo = 0
-        """),
-        {"lawyer_id": lawyer_id},
-    ).first()
-    if row is None or not row[0]:
-        raise HTTPException(status_code=404, detail="Lawyer photo not found.")
-    photo_path = (PROFILE_PHOTO_DIR / row[0]).resolve()
-    if photo_path.parent != PROFILE_PHOTO_DIR.resolve() or not photo_path.is_file():
-        raise HTTPException(status_code=404, detail="Lawyer photo not found.")
-    media_type = {
-        ".jpg": "image/jpeg",
-        ".png": "image/png",
-        ".webp": "image/webp",
-    }.get(photo_path.suffix.lower())
-    if media_type is None:
-        raise HTTPException(status_code=404, detail="Lawyer photo not found.")
-    return FileResponse(photo_path, media_type=media_type, headers={"Cache-Control": "public, max-age=3600"})
 
 
 @router.get("/recommendations")
@@ -214,6 +62,11 @@ def get_lawyer_recommendations(
 
     verified_column = "is_verified" if "is_verified" in columns else None
     available_column = "is_available" if "is_available" in columns else None
+    photo_column = (
+        "profile_photo_filename"
+        if "profile_photo_filename" in columns
+        else None
+    )
     where_clauses = [
         "LOWER(TRIM(COALESCE(specialization, ''))) IN :specializations"
     ]
@@ -234,7 +87,8 @@ def get_lawyer_recommendations(
                {experience_column} AS experience_years,
                {city_column} AS city,
                {verified_column if verified_column else 'NULL'} AS is_verified,
-               {available_column if available_column else 'NULL'} AS is_available
+               {available_column if available_column else 'NULL'} AS is_available,
+               {photo_column if photo_column else 'NULL'} AS profile_photo_filename
         FROM lawyers
         WHERE {' AND '.join(where_clauses)}
         ORDER BY {', '.join(order_columns)}
@@ -264,6 +118,11 @@ def get_lawyer_recommendations(
             "is_available": (
                 bool(row["is_available"])
                 if row["is_available"] is not None
+                else None
+            ),
+            "photo_url": (
+                f"/api/v1/lawyers/{row['id']}/photo"
+                if row["profile_photo_filename"]
                 else None
             ),
         }

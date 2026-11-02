@@ -1,77 +1,58 @@
-import { useState } from 'react'
+import useConsultationRequests from '../useConsultationRequests'
 
 function MyCases() {
-  const [cases, setCases] = useState([
-    {
-      id: 'CASE001',
-      title: 'Theft Case',
-      clientName: 'Sample Client 1',
-      status: 'Ongoing',
-      nextHearing: '15 Nov 2026',
-    },
-    {
-      id: 'CASE002',
-      title: 'Property Dispute',
-      clientName: 'Sample Client 2',
-      status: 'Pending',
-      nextHearing: 'Not scheduled',
-    },
-    {
-      id: 'CASE003',
-      title: 'Family Dispute',
-      clientName: 'Sample Client 3',
-      status: 'Ongoing',
-      nextHearing: '22 Nov 2026',
-    },
-  ])
-
-  const updateStatus = (id, status) => {
-    setCases((previousCases) =>
-      previousCases.map((caseItem) =>
-        caseItem.id === id ? { ...caseItem, status } : caseItem
-      )
-    )
-  }
+  const { requests, loading, updatingId, error, updateStatus } = useConsultationRequests()
+  const cases = requests.filter((request) => (
+    request.status === 'Accepted' || request.status === 'Completed'
+  ))
 
   return (
     <div className="lawyer-requests-page">
       <header className="lawyer-requests-header">
         <h1>My Cases</h1>
-        <p>View and manage your ongoing and pending cases.</p>
-        <p className="lawyer-requests-note"><strong>Note:</strong> These are sample cases for demonstration.</p>
+        <p>Track matters from your accepted consultation requests.</p>
       </header>
 
-      <div className="lawyer-request-grid">
-        {cases.map((caseItem) => (
-          <article className="lawyer-card lawyer-request-card" key={caseItem.id}>
+      {error && <p className="lawyer-request-error" role="alert">{error}</p>}
+      {loading ? (
+        <p className="lawyer-requests-empty" role="status">Loading cases...</p>
+      ) : cases.length === 0 ? (
+        <p className="lawyer-requests-empty">Cases appear here after you accept a consultation request.</p>
+      ) : (
+        <div className="lawyer-request-grid">
+          {cases.map((caseItem) => (
+            <article className="lawyer-card lawyer-request-card" key={caseItem.id}>
             <div className="lawyer-request-heading">
               <div>
-                <h2>{caseItem.title}</h2>
+                <h2>{caseItem.subject}</h2>
                 <p className="lawyer-request-id">Case ID: {caseItem.id}</p>
               </div>
               <span className={`lawyer-request-status status-${caseItem.status.toLowerCase()}`}>
-                {caseItem.status}
+                {caseItem.status === 'Accepted' ? 'Ongoing' : 'Completed'}
               </span>
             </div>
 
             <dl className="lawyer-request-details">
-              <div><dt>Client</dt><dd>{caseItem.clientName}</dd></div>
-              <div><dt>Next hearing</dt><dd>{caseItem.nextHearing}</dd></div>
+              <div><dt>Client</dt><dd>{caseItem.client_name}</dd></div>
+              <div><dt>Preferred date</dt><dd>{new Date(caseItem.requested_date).toLocaleString()}</dd></div>
+              <div><dt>Details</dt><dd>{caseItem.description}</dd></div>
             </dl>
 
-            {caseItem.status !== 'Completed' && (
+            {caseItem.status === 'Accepted' && (
               <div className="lawyer-request-actions">
                 <button
                   className="lawyer-request-accept"
+                  disabled={updatingId === caseItem.id}
                   onClick={() => updateStatus(caseItem.id, 'Completed')}
                 >
-                  Mark as Completed
+                  {updatingId === caseItem.id ? 'Updating...' : 'Mark completed'}
                 </button>
               </div>
             )}
           </article>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

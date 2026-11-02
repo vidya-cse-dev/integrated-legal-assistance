@@ -233,13 +233,30 @@
 
 .lawyer-avatar {
   display: grid;
+  overflow: hidden;
   flex-shrink: 0;
   place-items: center;
   width: 62px;
   height: 62px;
-  border-radius: 16px;
+  border-radius: 50%;
   font-size: 20px;
   font-weight: 800;
+}
+
+.lawyer-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lawyer-directory-status {
+  padding: 28px;
+  color: #647189;
+  text-align: center;
+}
+
+.lawyer-directory-error {
+  color: #a33b2f;
 }
 
 .lawyer-avatar.blue {

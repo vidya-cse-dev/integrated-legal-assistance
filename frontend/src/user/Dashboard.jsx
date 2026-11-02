@@ -4,7 +4,7 @@ import { requireAuth, getAccessToken, logout } from "./authUtils";
 import PlatformNavbar, { BrandMark } from "../components/PlatformNavbar";
 import "./Dashboard.css";
 
-const API = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+const API = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000');
 
 const services = [
   {
@@ -123,6 +123,7 @@ export default function Dashboard() {
   const [user, setUser] = useState(null);
   const [queries, setQueries] = useState([]);
   const [consultationCount, setConsultationCount] = useState(0);
+  const [consultationRequests, setConsultationRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [profileOpen, setProfileOpen] = useState(false);
@@ -168,6 +169,7 @@ export default function Dashboard() {
             Array.isArray(queryData) ? queryData : queryData.queries ?? []
           );
           setConsultationCount(Number(consultationData.count) || 0);
+          setConsultationRequests(consultationData.consultations || []);
         }
       } catch (err) {
         if (active) {
@@ -179,9 +181,25 @@ export default function Dashboard() {
     }
 
     initialize();
+    const statusRefresh = window.setInterval(async () => {
+      try {
+        const response = await fetch(`${API}/api/v1/consultations/my`, {
+          headers: { Authorization: `Bearer ${getAccessToken()}` },
+        });
+        if (!response.ok) return;
+        const consultationData = await response.json();
+        if (active) {
+          setConsultationCount(Number(consultationData.count) || 0);
+          setConsultationRequests(consultationData.consultations || []);
+        }
+      } catch {
+        // Keep the last known consultation status when the network is unavailable.
+      }
+    }, 10000);
 
     return () => {
       active = false;
+      window.clearInterval(statusRefresh);
     };
   }, []);
 
@@ -214,6 +232,7 @@ export default function Dashboard() {
         Array.isArray(queryData) ? queryData : queryData.queries ?? []
       );
       setConsultationCount(Number(consultationData.count) || 0);
+      setConsultationRequests(consultationData.consultations || []);
     } catch (err) {
       setError(err.message || "Unable to refresh dashboard data.");
     }
@@ -235,6 +254,10 @@ export default function Dashboard() {
   const pendingQueries = queries.filter(
     (q) => (q.status || "").toLowerCase() !== "answered"
   ).length;
+  const updatedConsultations = consultationRequests.filter(
+    (request) => request.status !== 'Pending'
+  );
+  const notificationCount = pendingQueries + updatedConsultations.length;
 
   return (
     <div className="user-dashboard dashboard-without-sidebar">
@@ -251,8 +274,8 @@ export default function Dashboard() {
               }}
             >
               <Icon name="bell" size={25} />
-              {pendingQueries > 0 && (
-                <span className="notification-badge">{pendingQueries}</span>
+              {notificationCount > 0 && (
+                <span className="notification-badge">{notificationCount}</span>
               )}
             </button>
 
@@ -264,8 +287,15 @@ export default function Dashboard() {
                     ? `You have ${pendingQueries} ${
                         pendingQueries === 1 ? "query" : "queries"
                       } awaiting an update.`
-                    : "You're all caught up."}
+                    : updatedConsultations.length
+                      ? `You have ${updatedConsultations.length} consultation status ${updatedConsultations.length === 1 ? 'update' : 'updates'}.`
+                      : "You're all caught up."}
                 </p>
+                {updatedConsultations.slice(0, 5).map((request) => (
+                  <p className="consultation-notification" key={request.id}>
+                    {request.lawyer_name || 'A lawyer'} {request.status.toLowerCase()} your request.
+                  </p>
+                ))}
                 <a href="/legal-query.html">View legal queries →</a>
               </div>
             )}
@@ -359,10 +389,37 @@ export default function Dashboard() {
           <StatCard
             icon="bell"
             color="purple"
-            number={loading ? "…" : pendingQueries}
+            number={loading ? "…" : notificationCount}
             title="Notifications"
             subtitle="Query updates to check"
           />
+        </section>
+
+        <section className="consultation-updates" aria-labelledby="consultation-updates-title">
+          <div className="section-heading-row">
+            <h2 id="consultation-updates-title">Your consultation requests</h2>
+            <button type="button" className="consultation-refresh" onClick={refreshQueries}>
+              Refresh status
+            </button>
+          </div>
+          {consultationRequests.length === 0 ? (
+            <p className="consultation-updates-empty">Your submitted consultation requests will appear here.</p>
+          ) : (
+            <div className="consultation-update-list">
+              {consultationRequests.map((request) => (
+                <article className="consultation-update-row" key={request.id}>
+                  <div>
+                    <strong>{request.lawyer_name || 'General consultation'}</strong>
+                    <p>{request.subject}</p>
+                    <small>{new Date(request.requested_date).toLocaleString()}</small>
+                  </div>
+                  <span className={`consultation-update-status status-${request.status.toLowerCase()}`}>
+                    {request.status}
+                  </span>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
 
         <section className="services-section">

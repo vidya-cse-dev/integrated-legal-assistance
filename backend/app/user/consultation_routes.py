@@ -1,5 +1,6 @@
 
 from datetime import datetime
+from typing import Literal
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException
@@ -14,6 +15,7 @@ from app.user.auth_routes import (
     get_jwt_secret,
     is_active_public_user,
 )
+from app.lawyer.profile_routes import get_linked_lawyer
 
 router = APIRouter(prefix="/api/v1", tags=["Consultations"])
 bearer_scheme = HTTPBearer()
@@ -27,6 +29,57 @@ class ConsultationRequest(BaseModel):
     contact_email: EmailStr
     contact_phone: str = Field(min_length=7, max_length=50)
     requested_date: datetime
+
+
+class ConsultationStatusUpdate(BaseModel):
+    status: Literal["Accepted", "Rejected", "Completed"]
+
+
+def get_consultation_user_id(db: Session, user_id: int, claims: dict, create_missing: bool = False) -> int | None:
+    if claims.get("account_source") != "auth_users":
+        return user_id
+
+    account = db.execute(
+        text("""
+            SELECT email, full_name, password_hash
+            FROM auth_users
+            WHERE id = :user_id AND role = 'public_user' AND is_active = 1
+        """),
+        {"user_id": user_id},
+    ).mappings().first()
+    if account is None:
+        return None
+
+    legacy_account = db.execute(
+        text("""
+            SELECT id, role, is_active FROM users
+            WHERE LOWER(email) = :email
+        """),
+        {"email": account["email"].lower()},
+    ).mappings().first()
+    if legacy_account is not None:
+        if legacy_account["role"] != "public_user" or not legacy_account["is_active"]:
+            raise HTTPException(status_code=403, detail="The customer account is inactive.")
+        return legacy_account["id"]
+
+    if not create_missing:
+        return None
+
+    result = db.execute(
+        text("""
+            INSERT INTO users
+                (full_name, email, password_hash, role, is_active, created_at)
+            VALUES
+                (:full_name, :email, :password_hash, 'public_user', 1, :created_at)
+        """),
+        {
+            "full_name": account["full_name"] or account["email"].split("@", 1)[0],
+            "email": account["email"].lower(),
+            "password_hash": account["password_hash"],
+            "created_at": datetime.now(),
+        },
+    )
+    return result.lastrowid
 
 
 @router.post("/consultations", status_code=201)
@@ -49,6 +102,12 @@ def create_consultation(
         )
 
     if not is_active_public_user(db, user_id):
+        raise HTTPException(status_code=401, detail="User not found or inactive.")
+
+    consultation_user_id = get_consultation_user_id(
+        db, user_id, payload, create_missing=True
+    )
+    if consultation_user_id is None:
         raise HTTPException(status_code=401, detail="User not found or inactive.")
 
     if data.lawyer_id is not None:
@@ -87,7 +146,7 @@ def create_consultation(
                  :contact_email, :contact_phone, :requested_date, :status, :created_at)
         """),
         {
-            "user_id": user_id,
+            "user_id": consultation_user_id,
             "lawyer_id": data.lawyer_id,
             "subject": subject,
             "description": description,
@@ -132,13 +191,99 @@ def get_my_consultation_count(
             detail="User not found or inactive.",
         )
 
+    consultation_user_id = get_consultation_user_id(db, user_id, payload)
+    if consultation_user_id is None:
+        return {"count": 0, "consultations": []}
+
     count = db.execute(
         text("""
             SELECT COUNT(*)
             FROM consultation_requests
             WHERE user_id = :user_id
         """),
-        {"user_id": user_id},
+        {"user_id": consultation_user_id},
     ).scalar_one()
 
-    return {"count": count}
+    consultations = db.execute(
+        text("""
+            SELECT cr.id, cr.subject, cr.description, cr.requested_date,
+                   cr.status, cr.created_at, cr.lawyer_id,
+                   l.name AS lawyer_name
+            FROM consultation_requests AS cr
+            LEFT JOIN lawyers AS l ON l.id = cr.lawyer_id
+            WHERE cr.user_id = :user_id
+            ORDER BY cr.created_at DESC, cr.id DESC
+        """),
+        {"user_id": consultation_user_id},
+    ).mappings().all()
+    return {
+        "count": count,
+        "consultations": [dict(consultation) for consultation in consultations],
+    }
+
+
+@router.get("/lawyer/consultations")
+def get_lawyer_consultations(
+    identity: dict = Depends(get_linked_lawyer),
+    db: Session = Depends(get_db),
+):
+    if identity["lawyer_id"] is None:
+        raise HTTPException(
+            status_code=409,
+            detail="Save your professional profile before receiving consultation requests.",
+        )
+    consultations = db.execute(
+        text("""
+            SELECT id, subject, description, contact_name AS client_name,
+                   contact_email, contact_phone, requested_date, created_at, status
+            FROM consultation_requests
+            WHERE lawyer_id = :lawyer_id
+            ORDER BY created_at DESC, id DESC
+        """),
+        {"lawyer_id": identity["lawyer_id"]},
+    ).mappings().all()
+    return {"consultations": [dict(consultation) for consultation in consultations]}
+
+
+@router.patch("/lawyer/consultations/{consultation_id}")
+def update_lawyer_consultation_status(
+    consultation_id: int,
+    data: ConsultationStatusUpdate,
+    identity: dict = Depends(get_linked_lawyer),
+    db: Session = Depends(get_db),
+):
+    if identity["lawyer_id"] is None:
+        raise HTTPException(status_code=409, detail="A saved lawyer profile is required.")
+
+    previous_status = "Accepted" if data.status == "Completed" else "Pending"
+    result = db.execute(
+        text("""
+            UPDATE consultation_requests
+            SET status = :status
+            WHERE id = :consultation_id
+              AND lawyer_id = :lawyer_id
+              AND status = :previous_status
+        """),
+        {
+            "status": data.status,
+            "previous_status": previous_status,
+            "consultation_id": consultation_id,
+            "lawyer_id": identity["lawyer_id"],
+        },
+    )
+    if result.rowcount != 1:
+        exists = db.execute(
+            text("""
+                SELECT status FROM consultation_requests
+                WHERE id = :consultation_id AND lawyer_id = :lawyer_id
+            """),
+            {
+                "consultation_id": consultation_id,
+                "lawyer_id": identity["lawyer_id"],
+            },
+        ).first()
+        if exists is None:
+            raise HTTPException(status_code=404, detail="Consultation request was not found.")
+        raise HTTPException(status_code=409, detail="This request has already been updated.")
+    db.commit()
+    return {"id": consultation_id, "status": data.status}

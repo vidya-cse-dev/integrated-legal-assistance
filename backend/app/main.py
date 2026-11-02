@@ -12,6 +12,7 @@ from app.admin.document_routes import router as admin_document_router
 from app.admin.operations import router as operations_router
 from app.admin.routes import router as admin_router
 from app.admin.analytics import router as analytics_router
+from app.admin.lawyer_profiles import router as admin_lawyer_profiles_router
 
 from app.auth.routes import router as auth_router
 from app.core.security import Principal, require_admin
@@ -43,6 +44,10 @@ from app.user.consultation_routes import router as consultation_router
 
 # Lawyer Layer
 from app.lawyer.routes import router as lawyer_router
+from app.lawyer.profile_routes import (
+    public_photo_router as public_lawyer_photo_router,
+    router as lawyer_profile_router,
+)
 
 from app.user.lawyer_recommendation_routes import router as lawyer_recommendation_router
 app = FastAPI(
@@ -88,6 +93,7 @@ app.include_router(document_router)
 # Existing Admin routes
 app.include_router(admin_router)
 app.include_router(analytics_router)
+app.include_router(admin_lawyer_profiles_router)
 app.include_router(dataset_router)
 app.include_router(operations_router)
 app.include_router(admin_document_router)
@@ -105,6 +111,8 @@ app.include_router(lawyer_recommendation_router)
 
 # Lawyer Layer
 app.include_router(lawyer_router)
+app.include_router(lawyer_profile_router)
+app.include_router(public_lawyer_photo_router)
 
 
 @app.get("/")

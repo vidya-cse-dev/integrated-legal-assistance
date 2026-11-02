@@ -327,6 +327,7 @@
   "admin": {
     "overview": "अवलोकन",
     "accessApprovals": "पहुँच अनुमोदन",
+    "lawyerProfiles": "वकील प्रोफ़ाइल",
     "datasets": "डेटासेट",
     "helpdesk": "हेल्पडेस्क",
     "documents": "दस्तावेज़",
@@ -496,6 +497,11 @@
     "adminAccountRequired": "प्रशासक खाता आवश्यक है।",
     "signInFailed": "साइन इन विफल हुआ।",
     "manualInvitationTransfer": "SMTP उपलब्ध नहीं है। इस एकबारगी आमंत्रण को सुरक्षित रूप से साझा करें; यह 24 घंटे में समाप्त होगा: {{token}}",
-    "documentDownloadFailed": "दस्तावेज़ डाउनलोड विफल हुआ।"
+    "documentDownloadFailed": "दस्तावेज़ डाउनलोड विफल हुआ।",
+    "noLawyerProfiles": "लिंक करने के लिए कोई सक्रिय, गैर-डेमो वकील प्रोफ़ाइल उपलब्ध नहीं है।",
+    "lawyerAccount": "वकील खाता",
+    "unlinked": "लिंक नहीं है",
+    "saveLink": "लिंक सहेजें",
+    "lawyerLinkSaved": "वकील प्रोफ़ाइल लिंक अपडेट किया गया।"
   }
 }

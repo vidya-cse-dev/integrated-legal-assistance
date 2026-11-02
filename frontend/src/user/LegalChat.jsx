@@ -2,6 +2,8 @@ import ReactMarkdown from 'react-markdown'
 import { useEffect, useRef, useState } from 'react'
 import './LegalChat.css'
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
+
 function LegalChat() {
   const [isOpen, setIsOpen] = useState(false)
   const [message, setMessage] = useState('')
@@ -41,7 +43,7 @@ function LegalChat() {
 
     try {
       const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'}/api/v1/legal-chat`,
+        `${API_BASE}/api/v1/legal-chat`,
         {
           method: 'POST',
           headers: {

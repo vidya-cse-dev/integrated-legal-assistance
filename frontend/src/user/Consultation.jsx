@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import './Consultation.css'
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 const LEGAL_CATEGORIES = [
   'General',
   'Family Law',
@@ -11,6 +11,20 @@ const LEGAL_CATEGORIES = [
   'Employment Law',
   'Criminal Law',
 ]
+
+async function readApiResponse(response) {
+  const body = await response.text()
+  let result
+  try {
+    result = body ? JSON.parse(body) : {}
+  } catch {
+    result = { detail: body }
+  }
+  if (!response.ok) {
+    throw new Error(result.detail || 'Unable to submit consultation request.')
+  }
+  return result
+}
 
 function initialCategory(specialization) {
   return LEGAL_CATEGORIES.includes(specialization) ? specialization : 'General'
@@ -82,12 +96,7 @@ function Consultation() {
             requested_date: new Date(`${form.date}T12:00:00`).toISOString(),
           }),
         })
-        const result = await response.json()
-        if (!response.ok) {
-          throw new Error(
-            result.detail || 'Unable to submit consultation request.'
-          )
-        }
+        await readApiResponse(response)
         setSubmittedToBackend(true)
       } catch (error) {
         setSubmissionError(

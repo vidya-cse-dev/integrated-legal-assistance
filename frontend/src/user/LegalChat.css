@@ -286,3 +286,28 @@
 .chat-message.assistant > :last-child {
   margin-bottom: 0;
 }
+
+.chat-retrieved-documents {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-color);
+  font-size: 11px;
+}
+
+.chat-retrieved-documents p {
+  margin: 0 0 6px;
+}
+
+.chat-retrieved-documents ul {
+  margin: 4px 0 6px;
+}
+
+.chat-retrieved-documents a {
+  color: var(--accent-color);
+}
+
+.chat-retrieval-warning {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+}

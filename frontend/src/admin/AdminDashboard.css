@@ -1054,3 +1054,132 @@
     flex-direction: column;
   }
 }
+
+.ml-evaluation-date {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.ml-version-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+}
+
+.ml-version-details > div {
+  min-width: 0;
+}
+
+.ml-version-details dt {
+  margin-bottom: 5px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.ml-version-details dd {
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.ml-limitation {
+  margin: 16px 0 0;
+  font-size: 12px !important;
+}
+
+.ml-confusion-wrap {
+  overflow-x: auto;
+}
+
+.ml-confusion-table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.ml-confusion-table caption {
+  padding: 8px;
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.ml-confusion-table th,
+.ml-confusion-table td {
+  padding: 8px;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+.ml-confusion-table th {
+  background: var(--surface-muted);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.ml-confusion-table td {
+  background: color-mix(in srgb, var(--primary-blue) var(--heat-intensity), var(--surface));
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-model-chart {
+  display: grid;
+  gap: 14px;
+}
+
+.ml-model-chart-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) minmax(100px, 3fr) 52px;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.ml-model-chart-track {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-muted);
+}
+
+.ml-model-chart-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary-blue);
+}
+
+.ml-model-chart-row strong {
+  color: var(--text);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-pending-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ml-pending-list strong {
+  color: var(--text);
+  text-transform: capitalize;
+}
+
+@media (max-width: 680px) {
+  .ml-version-details {
+    grid-template-columns: 1fr;
+  }
+
+  .ml-evaluation-date {
+    width: 100%;
+  }
+}

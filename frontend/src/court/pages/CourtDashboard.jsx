@@ -579,12 +579,14 @@ function CourtAnalytics({ onHome }) {
       ) : <PlatformNavbar className="court-navbar" />}
       <main className={token ? 'court-app-main' : 'court-portal-main'}>
     <section className="court-section" id="court-analytics">
-      <div className="court-section-heading">
+      <div className={`court-section-heading${token ? ' court-dashboard-heading' : ''}`}>
         <div>
-          <p className="court-eyebrow">{token ? t('court.courtAdministration') : t('court.secureAccess')}</p>
-              <h2>{token ? t('court.staffDashboard') : t('court.courtPortal')}</h2>
+          {!token && <p className="court-eyebrow">{t('court.secureAccess')}</p>}
+          <h2 className={token ? 'court-dashboard-title' : undefined}>
+            {token ? t('court.staffDashboard') : t('court.courtPortal')}
+          </h2>
         </div>
-            <p>{token ? t('court.liveInsights') : t('court.requestAccess')}</p>
+        {!token && <p>{t('court.requestAccess')}</p>}
       </div>
 
       {token && datasetAnalyticsResult.data?.selected_dataset && (

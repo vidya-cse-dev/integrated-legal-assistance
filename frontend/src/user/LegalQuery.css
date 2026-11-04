@@ -368,3 +368,56 @@
 .recommended-lawyer-card .submit-question {
   width: 100%;
 }
+
+.retrieved-legal-sources {
+  margin: 24px 0;
+  padding: 18px;
+  border: 1px solid #e4eaf2;
+  border-radius: 12px;
+  background: #f8fafd;
+}
+
+.retrieved-legal-sources h3 {
+  margin: 0 0 12px;
+  color: #173b70;
+  font-size: 17px;
+}
+
+.retrieval-provenance-note {
+  margin: 0 0 14px;
+  color: #53637a;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.retrieved-source-list {
+  display: grid;
+  gap: 12px;
+}
+
+.retrieved-source-card {
+  padding: 14px;
+  border: 1px solid #e4eaf2;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.retrieved-source-card h4 {
+  margin: 0 0 8px;
+  color: #173b70;
+}
+
+.retrieved-source-card p {
+  margin: 7px 0;
+  color: #53637a;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.retrieved-source-card a {
+  display: inline-block;
+  margin-top: 6px;
+  color: #315f9c;
+  font-weight: 700;
+}

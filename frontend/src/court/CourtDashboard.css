@@ -178,7 +178,7 @@
   justify-content: space-between;
   gap: 12px;
   margin: 0 0 18px;
-  padding: 13px 16px;
+  padding: 13px 16px 13px 30px;
   border: 1px solid #dbe4f0;
   border-radius: 10px;
   background: #fff;
@@ -913,6 +913,10 @@
   margin-bottom: 26px;
 }
 
+.court-section-heading.court-dashboard-heading {
+  padding-left: 30px;
+}
+
 .court-section-heading h2 {
   margin: 0;
   color: var(--court-navy);
@@ -920,6 +924,12 @@
   font-size: 32px;
   font-weight: 500;
   letter-spacing: normal;
+}
+
+.court-section-heading .court-dashboard-title {
+  margin-top: 12px;
+  color: var(--heading, var(--court-navy));
+  font-family: inherit;
 }
 
 .court-section-heading > p {

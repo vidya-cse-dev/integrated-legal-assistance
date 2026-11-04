@@ -79,7 +79,17 @@ if (path === '/staff.html') {
   return (
     <>
       <main className="welcome-page">
-        <PlatformNavbar className="welcome-navbar" />
+        <PlatformNavbar
+          className="welcome-navbar"
+          leadingAction={
+            <a className="welcome-home-button" href="/" aria-label="Home" title="Home">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m3 10 9-7 9 7" />
+                <path d="M5 9v12h14V9M9 21v-7h6v7" />
+              </svg>
+            </a>
+          }
+        />
         <section className="welcome-card">
           <p className="welcome-eyebrow">{t('welcome.eyebrow')}</p>
           <h1>{t('welcome.title')}</h1>

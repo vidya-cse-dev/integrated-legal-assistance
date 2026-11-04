@@ -28,6 +28,10 @@ function LegalQuery() {
   const [recommendationCategory, setRecommendationCategory] = useState('')
   const [recommendationsLoading, setRecommendationsLoading] = useState(false)
   const [recommendationsError, setRecommendationsError] = useState('')
+  const [submittedQuestion, setSubmittedQuestion] = useState('')
+  const [submittedCategory, setSubmittedCategory] = useState('')
+  const [retrievedDocuments, setRetrievedDocuments] = useState([])
+  const [retrievalStatus, setRetrievalStatus] = useState('')
   const manualCategory = useRef(false)
   const selectedCategory = useRef(category)
   const [classifiedQuestion, setClassifiedQuestion] = useState('')
@@ -107,6 +111,10 @@ function LegalQuery() {
   setLoading(true);
   setError("");
   setResult("");
+  setSubmittedQuestion('')
+  setSubmittedCategory('')
+  setRetrievedDocuments([])
+  setRetrievalStatus('')
   recommendationsRequest.current?.abort()
   recommendationsRequest.current = null
   setRecommendations([])
@@ -116,8 +124,14 @@ function LegalQuery() {
 
   try {
     const normalizedQuestion = question.trim()
+    setSubmittedQuestion(normalizedQuestion)
     let finalCategory = selectedCategory.current
-    if (classifiedQuestion.current !== normalizedQuestion) {
+    let predictedCategory = (
+      classifiedQuestion === normalizedQuestion
+        ? classification?.predicted_category || ''
+        : ''
+    )
+    if (classifiedQuestion !== normalizedQuestion) {
       try {
         if (classificationTimer.current !== null) {
           window.clearTimeout(classificationTimer.current)
@@ -131,6 +145,7 @@ function LegalQuery() {
         )
         setClassification(prediction)
         setClassifiedQuestion(normalizedQuestion)
+        predictedCategory = prediction.predicted_category
         finalCategory = categoryAfterPrediction(
           selectedCategory.current,
           prediction,
@@ -145,6 +160,7 @@ function LegalQuery() {
         )
       }
     }
+    setSubmittedCategory(predictedCategory)
 
     const response = await fetch(
   `${API_BASE}/api/v1/legal-chat`,
@@ -171,6 +187,16 @@ function LegalQuery() {
     }
 
     setResult(data.answer || "No response received from the AI.");
+    const returnedDocuments = Array.isArray(data.retrieved_documents)
+      ? data.retrieved_documents.filter(
+        document => document && typeof document === 'object'
+      )
+      : []
+    setRetrievedDocuments(returnedDocuments)
+    setRetrievalStatus(
+      data.retrieval_status ||
+        (returnedDocuments.length ? 'results_found' : 'insufficient_information')
+    )
     setRecommendationCategory(finalCategory)
     setRecommendationsLoading(true)
     const recommendationController = new AbortController()
@@ -306,7 +332,6 @@ function LegalQuery() {
                 {classification && classifiedQuestion === question.trim() && (
                   <>
                     AI-predicted legal category: <strong>{classification.predicted_category}</strong>
-                    {' '}({Math.round(classification.confidence * 100)}% model probability)
                     {classification.is_uncertain && ' — prediction is uncertain; please review it.'}
                   </>
                 )}
@@ -349,8 +374,64 @@ function LegalQuery() {
 
     {result && (
       <>
+        <p><strong>Original question:</strong> {submittedQuestion}</p>
+        <p>
+          <strong>Predicted legal category:</strong>{' '}
+          {submittedCategory || 'Unavailable'}
+        </p>
         <p><strong>Language:</strong> {language}</p>
-        <p><strong>Category:</strong> {category}</p>
+        <p><strong>Category used for guidance:</strong> {recommendationCategory}</p>
+        <section className="retrieved-legal-sources" aria-live="polite">
+          <h3>Retrieved legal-document records</h3>
+          <p className="retrieval-provenance-note">
+            These excerpts come from the KanoonGPT dataset. It does not provide
+            original official source URLs, so these records are not verified
+            legal citations. The semantic retrieval model is English-only, so
+            non-English questions may retrieve poorly.
+          </p>
+          {retrievalStatus === 'insufficient_information' && (
+            <p className="retrieval-provenance-note" role="status">
+              The local dataset did not return relevant excerpts. Verify legal
+              information with an official source or qualified lawyer.
+            </p>
+          )}
+          {retrievedDocuments.length ? (
+            <div className="retrieved-source-list">
+              {retrievedDocuments.map((document, index) => {
+                const sourceUrl = document.source_url
+                const isVerifiedUrl = document.source_verified === true &&
+                  typeof sourceUrl === 'string' &&
+                  /^https?:\/\//i.test(sourceUrl)
+                const isKanoonDatasetUrl = document.dataset_url ===
+                  'https://huggingface.co/datasets/KanoonGPT/indian-legal-documents'
+                return (
+                  <article className="retrieved-source-card" key={`${document.document_id || document.document_title || 'source'}-${index}`}>
+                    <h4>{document.act_name || document.document_title || 'Legal document'}</h4>
+                    {document.section_reference && document.source_verified === true && <p><strong>Section:</strong> {document.section_reference}</p>}
+                    {document.document_type && <p><strong>Document type:</strong> {document.document_type}</p>}
+                    {document.excerpt && <p>{document.excerpt}</p>}
+                    {isVerifiedUrl && (
+                      <a href={sourceUrl} target="_blank" rel="noreferrer">
+                        View source
+                      </a>
+                    )}
+                    {isKanoonDatasetUrl && (
+                      <a href={document.dataset_url} target="_blank" rel="noreferrer">
+                        View dataset provenance (not an official legal source)
+                      </a>
+                    )}
+                  </article>
+                )
+              })}
+            </div>
+          ) : (
+            <p role="status">
+              No relevant dataset excerpts were retrieved. Legal information may
+              be insufficient for this question.
+            </p>
+          )}
+        </section>
+        <h3>AI-generated response (Ollama Gemma 3)</h3>
         <div className="ai-guidance-answer">
            <ReactMarkdown>{result}</ReactMarkdown>
         </div>

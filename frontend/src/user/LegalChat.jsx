@@ -67,6 +67,12 @@ function LegalChat() {
         {
           sender: 'assistant',
           text: data.answer || 'No response received.',
+          retrievalStatus: data.retrieval_status,
+          documents: Array.isArray(data.retrieved_documents)
+            ? data.retrieved_documents.filter(
+              document => document && typeof document === 'object'
+            )
+            : [],
         },
       ])
     } catch (error) {
@@ -115,7 +121,38 @@ function LegalChat() {
   className={`chat-message ${item.sender}`}
 >
   {item.sender === 'assistant' ? (
-    <ReactMarkdown>{item.text}</ReactMarkdown>
+    <>
+      <ReactMarkdown>{item.text}</ReactMarkdown>
+      {item.documents?.length > 0 && (
+        <div className="chat-retrieved-documents">
+          <p>
+            Retrieved dataset records (not verified official citations). The
+            retrieval model is English-only, so non-English questions may
+            retrieve poorly.
+          </p>
+          <ul>
+            {item.documents.map((document, documentIndex) => (
+              <li key={`${document.document_id || 'record'}-${documentIndex}`}>
+                {document.document_title || 'Legal document'}
+              </li>
+            ))}
+          </ul>
+          <a
+            href="https://huggingface.co/datasets/KanoonGPT/indian-legal-documents"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Dataset provenance
+          </a>
+        </div>
+      )}
+      {item.retrievalStatus === 'insufficient_information' && (
+        <p className="chat-retrieval-warning" role="status">
+          The local dataset did not return relevant excerpts. Verify legal
+          information with an official source or qualified lawyer.
+        </p>
+      )}
+    </>
   ) : (
     item.text
   )}

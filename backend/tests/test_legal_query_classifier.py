@@ -227,6 +227,7 @@ class LegalQueryClassifierTests(unittest.TestCase):
         class FakeAsyncClient:
             def __init__(self, timeout):
                 self.timeout = timeout
+                self.payload = None
 
             async def __aenter__(self):
                 return self
@@ -234,22 +235,48 @@ class LegalQueryClassifierTests(unittest.TestCase):
             async def __aexit__(self, *_):
                 return False
 
-            async def post(self, *_args, **_kwargs):
+            async def post(self, *_args, **kwargs):
+                self.payload = kwargs["json"]
                 return FakeResponse()
 
+        fake_client = FakeAsyncClient(timeout=120.0)
         with (
             patch.object(
                 legalchat_route.jwt,
                 "decode",
                 return_value={"sub": "73"},
             ),
-            patch.object(legalchat_route.httpx, "AsyncClient", FakeAsyncClient),
+            patch.object(
+                legalchat_route,
+                "retrieve_legal_documents",
+                return_value=[
+                    {
+                        "document_id": "doc-1",
+                        "document_title": "Dataset document",
+                        "excerpt": "A retrieved excerpt.",
+                        "source_verified": False,
+                    }
+                ],
+            ),
+            patch.object(
+                legalchat_route.httpx,
+                "AsyncClient",
+                return_value=fake_client,
+            ),
         ):
             response = asyncio.run(
                 legalchat_route.legal_chat(request, credentials, database)
             )
 
         self.assertEqual(response["answer"], "Review your rental agreement.")
+        prompt = fake_client.payload["messages"][1]["content"]
+        self.assertIn("A retrieved excerpt.", prompt)
+        self.assertIn("Dataset document: Dataset document", prompt)
+        self.assertEqual(response["retrieval_status"], "documents_retrieved")
+        self.assertEqual(
+            response["retrieved_documents"][0]["document_id"],
+            "doc-1",
+        )
         self.assertEqual(database.commits, 1)
         self.assertEqual(len(database.inserts), 1)
         self.assertEqual(database.inserts[0]["user_id"], 73)

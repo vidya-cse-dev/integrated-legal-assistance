@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   ['helpdesk', 'helpdesk'],
   ['documents', 'documents'],
   ['analytics', 'analytics'],
+  ['mlPerformance', 'mlPerformance'],
   ['notifications', 'notifications'],
   ['audit', 'auditLogs'],
   ['settings', 'settings'],
@@ -28,6 +29,7 @@ const EMPTY_DATA = {
   tickets: [],
   administrators: [],
   analytics: null,
+  mlPerformance: null,
   lawyerProfiles: { lawyers: [], lawyer_accounts: [] },
 }
 const REQUESTS = [
@@ -42,6 +44,7 @@ const REQUESTS = [
   ['/helpdesk/tickets', 'tickets'],
   ['/admin/users', 'administrators'],
   ['/admin/analytics/cases', 'analytics'],
+  ['/api/v1/legal-query/evaluation-report', 'mlPerformance'],
 ]
 
 async function fetchAdminData(token, t) {
@@ -93,6 +96,12 @@ async function fetchAdminData(token, t) {
 
 function formatDate(value) {
   return value ? new Date(value).toLocaleString(document.documentElement.lang || undefined) : '—'
+}
+
+function formatMetric(value) {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? `${(value * 100).toFixed(1)}%`
+    : '—'
 }
 
 function DoughnutChart({ entries, t }) {
@@ -889,6 +898,141 @@ export default function AdminDashboard({ onHome }) {
     )
   }
 
+  function renderMlPerformance() {
+    const report = data.mlPerformance
+    const model = report?.models?.[0]
+    if (!report || !model) {
+      return <p className="empty-state">{t('admin.mlNoEvaluation')}</p>
+    }
+
+    const categories = model.confusion_matrix.labels
+    const matrix = model.confusion_matrix.values
+    const maxCell = Math.max(1, ...matrix.flat())
+    const classMetrics = Object.entries(model.classification_report)
+      .filter(([name, value]) => categories.includes(name) && value)
+
+    return (
+      <div className="ml-performance">
+        <div className="workspace-heading">
+          <div>
+            <h2>{t('admin.mlTitle')}</h2>
+            <p>{t('admin.mlDescription')}</p>
+          </div>
+          <span className="ml-evaluation-date">
+            {t('admin.mlLastEvaluated')}: {formatDate(report.evaluation_date)}
+          </span>
+        </div>
+        <section className="analytics-summary-grid" aria-label={t('admin.mlSummary')}>
+          <article><span>{t('admin.mlAccuracy')}</span><strong>{formatMetric(model.accuracy)}</strong></article>
+          <article><span>{t('admin.mlPrecision')}</span><strong>{formatMetric(model.macro_precision)}</strong></article>
+          <article><span>{t('admin.mlRecall')}</span><strong>{formatMetric(model.macro_recall)}</strong></article>
+          <article><span>{t('admin.mlF1')}</span><strong>{formatMetric(model.macro_f1)}</strong></article>
+        </section>
+
+        <section className="admin-subsection">
+          <h3>{t('admin.mlDatasetAndModel')}</h3>
+          <dl className="ml-version-details">
+            <div><dt>{t('admin.mlModel')}</dt><dd>{model.name}</dd></div>
+            <div><dt>{t('admin.mlModelVersion')}</dt><dd>{model.version}</dd></div>
+            <div><dt>{t('admin.mlDatasetVersion')}</dt><dd>{report.dataset.version}</dd></div>
+            <div><dt>{t('admin.mlDatasetSize')}</dt><dd>{report.dataset.size}</dd></div>
+            <div><dt>{t('admin.mlTrainingSize')}</dt><dd>{report.dataset.training_size}</dd></div>
+            <div><dt>{t('admin.mlTestingSize')}</dt><dd>{report.dataset.testing_size}</dd></div>
+            <div><dt>{t('admin.mlMethod')}</dt><dd>{report.evaluation.method}</dd></div>
+          </dl>
+          <p className="ml-limitation">{report.dataset.provenance}</p>
+        </section>
+
+        <div className="analytics-chart-grid">
+          <section className="admin-subsection">
+            <h3>{t('admin.mlConfusionMatrix')}</h3>
+            <p>{t('admin.mlConfusionAxes')}</p>
+            <div className="ml-confusion-wrap">
+              <table className="ml-confusion-table">
+                <caption>{t('admin.mlConfusionMatrix')}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('admin.mlActualPredicted')}</th>
+                    {categories.map(category => <th scope="col" key={category}>{category}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {matrix.map((row, rowIndex) => (
+                    <tr key={categories[rowIndex]}>
+                      <th scope="row">{categories[rowIndex]}</th>
+                      {row.map((count, columnIndex) => (
+                        <td
+                          key={categories[columnIndex]}
+                          style={{ '--heat-intensity': `${Math.round((count / maxCell) * 70)}%` }}
+                          title={`${categories[rowIndex]} / ${categories[columnIndex]}: ${count}`}
+                        >
+                          {count}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section className="admin-subsection">
+            <h3>{t('admin.mlModelComparison')}</h3>
+            <p>{t('admin.mlComparisonNote')}</p>
+            <div className="ml-model-chart">
+              {[[t('admin.mlAccuracy'), model.accuracy], [t('admin.mlPrecision'), model.macro_precision], [t('admin.mlRecall'), model.macro_recall], [t('admin.mlF1'), model.macro_f1]].map(([label, value]) => (
+                <div className="ml-model-chart-row" key={label}>
+                  <span>{label}</span>
+                  <div className="ml-model-chart-track" role="img" aria-label={`${label}: ${formatMetric(value)}`}>
+                    <i style={{ width: formatMetric(value) }} />
+                  </div>
+                  <strong>{formatMetric(value)}</strong>
+                </div>
+              ))}
+            </div>
+            <p className="ml-limitation">{report.evaluation.intent_classifier_status}</p>
+          </section>
+        </div>
+
+        <section className="admin-subsection">
+          <h3>{t('admin.mlCategoryMetrics')}</h3>
+          <div className="audit-table-wrap">
+            <table className="audit-table">
+              <thead>
+                <tr>
+                  <th>{t('admin.mlCategory')}</th>
+                  <th>{t('admin.mlPrecision')}</th>
+                  <th>{t('admin.mlRecall')}</th>
+                  <th>{t('admin.mlF1')}</th>
+                  <th>{t('admin.mlSupport')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {classMetrics.map(([category, metrics]) => (
+                  <tr key={category}>
+                    <td>{category}</td>
+                    <td>{formatMetric(metrics.precision)}</td>
+                    <td>{formatMetric(metrics.recall)}</td>
+                    <td>{formatMetric(metrics['f1-score'])}</td>
+                    <td>{metrics.support}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="admin-subsection">
+          <h3>{t('admin.mlPendingEvaluations')}</h3>
+          <ul className="ml-pending-list">
+            {Object.entries(report.pending_evaluations).map(([name, reason]) => (
+              <li key={name}><strong>{name.replaceAll('_', ' ')}:</strong> {reason}</li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    )
+  }
+
   function renderTab() {
     if (loading) return <p className="empty-state"><span className="loading-dot" />{t('admin.loadingAdminData')}</p>
     if (dataErrors[tab]) {
@@ -904,6 +1048,7 @@ export default function AdminDashboard({ onHome }) {
     if (tab === 'datasets') return renderDatasets()
     if (tab === 'helpdesk') return renderHelpdesk()
     if (tab === 'analytics') return renderAnalytics()
+    if (tab === 'mlPerformance') return renderMlPerformance()
     if (tab === 'documents') {
       return data.documents.length ? (
         <div className="approval-list">

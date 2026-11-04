@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "dataset": {
+    "name": "KanoonGPT Indian Legal Documents",
+    "revision": "2076bfec32606be71d5d86d5964678b9ee5fac9a",
+    "row_count": 35845,
+    "license": "Apache-2.0 (as declared in the dataset card)",
+    "source_url": "https://huggingface.co/datasets/KanoonGPT/indian-legal-documents"
+  },
+  "embedding_model": {
+    "id": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "source_url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+    "license": "Apache-2.0",
+    "dimension": 384,
+    "similarity": "cosine similarity over normalized embeddings",
+    "max_sequence_length": 256,
+    "language": "English"
+  },
+  "processing": "All unique, non-empty corpus records are stored in the processed SQLite dataset with original document text preserved and compressed. No rows were removed.",
+  "retrieval_limitations": [
+    "One embedding represents each document using its metadata, description, and initial text; later sections are not independently embedded.",
+    "Returned excerpts are selected from the full document text after retrieval.",
+    "The dataset does not provide original legal-source URLs or scraping provenance; records are not verified official citations."
+  ]
+}

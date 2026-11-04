@@ -1320,6 +1320,23 @@ html[data-theme="dark"] .dataset-status-badge {
   margin: -32px 0 20px;
 }
 
+.welcome-navbar .welcome-home-button {
+  display: inline-grid;
+  flex: 0 0 38px;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.welcome-navbar .welcome-home-button:hover {
+  background: var(--surface-hover);
+}
+
 @media (max-width: 900px) {
   .admin-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));

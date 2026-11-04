@@ -1,0 +1,96 @@
+{
+  "inventory_version": 1,
+  "datasets": [
+    {
+      "name": "KanoonGPT Indian Legal Documents",
+      "source_url": "https://huggingface.co/datasets/KanoonGPT/indian-legal-documents",
+      "revision": "2076bfec32606be71d5d86d5964678b9ee5fac9a",
+      "license": "Apache-2.0 (as declared in the dataset card)",
+      "format": "Parquet",
+      "row_count": 35845,
+      "columns": [
+        "doc_id",
+        "document_title",
+        "document_type",
+        "document_jurisdiction",
+        "issuing_authority",
+        "issue_date",
+        "short_description",
+        "text"
+      ],
+      "total_downloaded_bytes": 471231007,
+      "files": [
+        {
+          "path": "KanoonGPT-indian-legal-documents/train-00000.parquet",
+          "bytes": 56848849,
+          "sha256": "e222e8fc9144054d210d05446042a61389760fb83f77b7160beb7a20ac1d77b7"
+        },
+        {
+          "path": "KanoonGPT-indian-legal-documents/train-00001.parquet",
+          "bytes": 66488694,
+          "sha256": "d3b12c0e609b3a797d1c8da7185d0d7e61d72c3bb7a663ffadd45d7cf0cac1f4"
+        },
+        {
+          "path": "KanoonGPT-indian-legal-documents/train-00002.parquet",
+          "bytes": 82076952,
+          "sha256": "06fa88bc59fb5061d7c3b315dd9ce88b9197f9e153fde30d66bc3af5d8f85b52"
+        },
+        {
+          "path": "KanoonGPT-indian-legal-documents/train-00003.parquet",
+          "bytes": 29098753,
+          "sha256": "0bc8be5ba460ebc2d66df602c151630bd19c86dab4d4a7d1ce29219881a80204"
+        },
+        {
+          "path": "KanoonGPT-indian-legal-documents/train-00004.parquet",
+          "bytes": 40669462,
+          "sha256": "a7f260e1fd66a87f95b5d626a45c841cefde3e6e3e6745f7c0e3c0a9dc3bdfab"
+        },
+        {
+          "path": "KanoonGPT-indian-legal-documents/train-00005.parquet",
+          "bytes": 76894197,
+          "sha256": "90cd5ccacbb61efa9ad8f4f3f1f906ad10a783cb56d0375464bcb4fb9c9a9253"
+        },
+        {
+          "path": "KanoonGPT-indian-legal-documents/train-00006.parquet",
+          "bytes": 100142560,
+          "sha256": "5a1ea3f21afbf46c45a14a9abbff5b15c85ad283dbec4ec8189356e70c7da53f"
+        },
+        {
+          "path": "KanoonGPT-indian-legal-documents/train-00007.parquet",
+          "bytes": 19011540,
+          "sha256": "9ee2feea0d414d2ab6fcf7db64c461c14f8725e63affa0ce1c5294fcf57194cb"
+        }
+      ],
+      "intended_ml_use": "Public-user semantic legal-document retrieval and RAG. No retrieval accuracy or relevance claims are made.",
+      "integration_status": "Processed locally into a versioned SQLite document store and FAISS cosine-similarity index; evaluation remains pending because labelled query-to-document relevance data is unavailable.",
+      "processed_path": "datasets/processed/public_user/kanoongpt-2076bfec32606be71d5d86d5964678b9ee5fac9a/",
+      "processed_artifacts": [
+        "documents.sqlite3",
+        "legal_index.faiss",
+        "index_manifest.json"
+      ],
+      "processing_summary": {
+        "documents_indexed": 35845,
+        "unique_document_ids": 35845,
+        "empty_text_rows": 0,
+        "raw_text_preserved": true,
+        "document_text_storage": "zlib-compressed in the processed SQLite dataset"
+      },
+      "embedding_model": {
+        "name": "sentence-transformers/all-MiniLM-L6-v2",
+        "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "source_url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+        "license": "Apache-2.0",
+        "limitations": "English-only; one vector per document uses metadata, description, and initial text."
+      },
+      "provenance_limitations": "The dataset README says original source URLs and scraping provenance are not included. Do not present dataset records as official citation links without separately verifying their sources."
+    }
+  ],
+  "not_downloaded": [
+    {
+      "name": "IndicLegalQA revised dataset",
+      "status": "blocked",
+      "reason": "The identified public GitHub candidate contains no dataset file or dataset licence. No official download URL was supplied or found."
+    }
+  ]
+}

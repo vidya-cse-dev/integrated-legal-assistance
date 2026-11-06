@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ThemeContext } from './themeContext'
 
 function readInitialTheme() {
@@ -9,6 +9,10 @@ function readInitialTheme() {
 
 export function PreferencesProvider({ children }) {
   const [theme, setTheme] = useState(readInitialTheme)
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
 
   function updateTheme(nextTheme) {
     setTheme(nextTheme)

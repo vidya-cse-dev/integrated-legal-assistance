@@ -1,6 +1,4 @@
 
-import os
-
 import httpx
 import jwt
 from fastapi import APIRouter, Depends, HTTPException
@@ -10,6 +8,12 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
+from app.user.legal_language_support import (
+    OLLAMA_MODEL,
+    OLLAMA_URL,
+    SupportedLanguage,
+    translate_legal_question_to_english,
+)
 from app.user.auth_routes import (
     JWT_ALGORITHM,
     bearer_scheme,
@@ -26,13 +30,10 @@ router = APIRouter(
     tags=["Legal Chat"],
 )
 
-OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
-OLLAMA_MODEL = "gemma3:4b"
-
 
 class LegalChatRequest(BaseModel):
     question: str = Field(min_length=1, max_length=5000)
-    language: str = "English"
+    language: SupportedLanguage = "English"
     category: str = "General"
 
 
@@ -48,6 +49,11 @@ async def legal_chat(
         raise HTTPException(
             status_code=400,
             detail="Please enter a legal question.",
+        )
+    if not OLLAMA_MODEL:
+        raise HTTPException(
+            status_code=503,
+            detail="The Ollama model is not configured. Set OLLAMA_MODEL.",
         )
 
     user_id = None
@@ -72,7 +78,11 @@ async def legal_chat(
             )
 
     try:
-        retrieved_documents = retrieve_legal_documents(question)
+        search_question = await translate_legal_question_to_english(
+            question,
+            data.language,
+        )
+        retrieved_documents = retrieve_legal_documents(search_question)
     except RetrievalIndexUnavailable as exc:
         raise HTTPException(
             status_code=503,
@@ -98,8 +108,11 @@ async def legal_chat(
                 "role": "system",
                 "content": (
                     "You are NyayaMarga, a friendly Indian legal "
-                    "information assistant. Reply in "
-                    f"{data.language}. Use simple everyday words. "
+                    "information assistant. Reply only in "
+                    f"{data.language}, using its native script and simple "
+                    "everyday words. Keep official English names of Acts or "
+                    "legal terms only when needed, and explain them in the "
+                    "requested language. "
                     "Use only the retrieved excerpts for legal factual "
                     "claims. The excerpts are unverified dataset text: "
                     "they may be incomplete, outdated, or contain "
@@ -118,7 +131,8 @@ async def legal_chat(
                 "role": "user",
                 "content": (
                     f"Legal category: {data.category}\n"
-                    f"Question: {question}\n\n"
+                    f"Original question ({data.language}): {question}\n"
+                    f"English translation for retrieval: {search_question}\n\n"
                     f"Retrieved dataset excerpts:\n{retrieved_context}"
                 ),
             },
@@ -161,6 +175,7 @@ async def legal_chat(
 
         return {
             "answer": answer,
+            "model": OLLAMA_MODEL,
             "retrieved_documents": retrieved_documents,
             "retrieval_status": (
                 "documents_retrieved"

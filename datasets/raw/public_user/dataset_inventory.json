@@ -1,5 +1,5 @@
 {
-  "inventory_version": 1,
+  "inventory_version": 2,
   "datasets": [
     {
       "name": "KanoonGPT Indian Legal Documents",
@@ -8,6 +8,8 @@
       "license": "Apache-2.0 (as declared in the dataset card)",
       "format": "Parquet",
       "row_count": 35845,
+      "source_card_row_count": 35851,
+      "row_count_note": "The dataset card text at the pinned revision says 35,851, but dataset_info.json and the eight local Parquet shards contain 35,845 rows. The local Parquet contents were used as the verified count.",
       "columns": [
         "doc_id",
         "document_title",
@@ -76,6 +78,40 @@
         "raw_text_preserved": true,
         "document_text_storage": "zlib-compressed in the processed SQLite dataset"
       },
+      "content_audit": {
+        "null_or_empty_values_by_column": {
+          "doc_id": 0,
+          "document_title": 0,
+          "document_type": 0,
+          "document_jurisdiction": 0,
+          "issuing_authority": 0,
+          "issue_date": 0,
+          "short_description": 0,
+          "text": 0
+        },
+        "duplicate_document_ids": 0,
+        "duplicate_full_records": 0,
+        "classification_labels_available": false,
+        "document_type_distribution_report": "document_type_distribution.json",
+        "document_type_distribution": {
+          "distinct_values": 213,
+          "most_common": {
+            "Rules": 11121,
+            "Notification": 9103,
+            "Act": 8342,
+            "Legislation": 1756,
+            "Circular": 1396,
+            "Order": 1344,
+            "Legislation (Act)": 1255,
+            "Guidelines": 448,
+            "Ordinance": 220,
+            "Regulation": 167,
+            "Bare Act": 89,
+            "Report": 86
+          },
+          "remaining_values": "The Parquet corpus contains 201 additional distinct document_type values; these are document types, not legal-query classification labels."
+        }
+      },
       "embedding_model": {
         "name": "sentence-transformers/all-MiniLM-L6-v2",
         "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
@@ -84,13 +120,34 @@
         "limitations": "English-only; one vector per document uses metadata, description, and initial text."
       },
       "provenance_limitations": "The dataset README says original source URLs and scraping provenance are not included. Do not present dataset records as official citation links without separately verifying their sources."
+    },
+    {
+      "name": "Public User intent-classification seed examples",
+      "source_url": null,
+      "provenance": "Manually authored synthetic examples; not real user data and not a downloaded third-party dataset.",
+      "format": "CSV",
+      "path": "intent_classification_seed.csv",
+      "row_count": 48,
+      "columns": [
+        "utterance",
+        "intent",
+        "source"
+      ],
+      "label_distribution": {
+        "Legal Information": 12,
+        "Lawyer Search": 12,
+        "Consultation Request": 12,
+        "General Legal Assistance": 12
+      },
+      "intended_ml_use": "Experimental Public User intent navigation suggestions. Do not treat the held-out results as real-world performance."
     }
   ],
   "not_downloaded": [
     {
       "name": "IndicLegalQA revised dataset",
       "status": "blocked",
-      "reason": "The identified public GitHub candidate contains no dataset file or dataset licence. No official download URL was supplied or found."
+      "source_url": "https://data.mendeley.com/datasets/gf8n8cnmvc/2",
+      "reason": "The supplied Mendeley landing page could not be retrieved by the available web fetch, and the Mendeley API returned HTTP 401. Dataset metadata, archive, file format, columns, and licence could not be verified, so no download was performed."
     }
   ]
 }

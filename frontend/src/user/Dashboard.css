@@ -324,6 +324,12 @@
   color: var(--heading);
 }
 
+:root[data-theme="dark"] .user-dashboard .notification-dropdown .consultation-notification {
+  border-left-color: #65c79b;
+  background: #244238;
+  color: #e0f5e9;
+}
+
 .dashboard-body {
   width: 100%;
   max-width: 1700px;
@@ -940,6 +946,16 @@
   gap: 12px;
 }
 
+.dashboard-without-sidebar .topbar-actions > .preference-controls {
+  position: static;
+  flex: 0 0 42px;
+}
+
+.dashboard-without-sidebar .profile-trigger .avatar-small {
+  width: 42px;
+  height: 42px;
+}
+
 .dashboard-action-wrapper {
   position: relative;
   display: flex;
@@ -1011,6 +1027,7 @@
     padding: 18px 14px;
   }
 }
+
 /* Center the legal banner content and remove the logo area */
 .legal-banner-centered {
   display: flex;

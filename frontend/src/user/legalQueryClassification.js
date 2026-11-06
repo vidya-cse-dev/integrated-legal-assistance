@@ -1,18 +1,21 @@
 const API_BASE = import.meta.env?.VITE_API_BASE_URL ?? (import.meta.env?.DEV ? '' : 'http://127.0.0.1:8000')
 
 export function categoryAfterPrediction(currentCategory, prediction, manuallyChanged) {
-  return manuallyChanged ? currentCategory : prediction.predicted_category
+  return manuallyChanged || prediction.is_uncertain
+    ? currentCategory
+    : prediction.predicted_category
 }
 
-export async function classifyLegalQuestion(question, { signal } = {}) {
-  const token = sessionStorage.getItem('access_token')
+export async function classifyLegalQuestion(
+  question,
+  { signal, language = 'English' } = {}
+) {
   const response = await fetch(`${API_BASE}/api/v1/legal-query/classify`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ question, language }),
     signal,
   })
 
@@ -29,9 +32,15 @@ export async function classifyLegalQuestion(question, { signal } = {}) {
 
   if (
     typeof data.predicted_category !== 'string' ||
-    typeof data.confidence !== 'number' ||
+    (data.confidence !== null && typeof data.confidence !== 'number') ||
     typeof data.is_uncertain !== 'boolean' ||
-    typeof data.model_type !== 'string'
+    typeof data.model_type !== 'string' ||
+    ![
+      'keyword_match',
+      'tfidf_logistic_regression',
+      'multilingual_keyword_fallback',
+    ].includes(data.classification_method) ||
+    (data.matched_keyword !== null && typeof data.matched_keyword !== 'string')
   ) {
     throw new Error('The classifier returned an invalid response.')
   }

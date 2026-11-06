@@ -1,10 +1,12 @@
 import ReactMarkdown from 'react-markdown'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import './LegalChat.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 
 function LegalChat() {
+  const { t, i18n } = useTranslation()
   const [isOpen, setIsOpen] = useState(false)
   const [message, setMessage] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -12,7 +14,7 @@ function LegalChat() {
   const [messages, setMessages] = useState([
     {
       sender: 'assistant',
-      text: 'Hello! Welcome to NyayaMarga. How can I help you with your legal questions today?',
+      textKey: 'chat.welcome',
     },
   ])
 
@@ -42,6 +44,14 @@ function LegalChat() {
     setIsLoading(true)
 
     try {
+      const selectedLanguage = (i18n.resolvedLanguage || i18n.language)
+        .split('-')[0]
+        .toLowerCase()
+      const answerLanguage = {
+        en: 'English',
+        kn: 'Kannada',
+        hi: 'Hindi',
+      }[selectedLanguage] || 'English'
       const response = await fetch(
         `${API_BASE}/api/v1/legal-chat`,
         {
@@ -50,7 +60,7 @@ function LegalChat() {
   'Content-Type': 'application/json',
   'Authorization': `Bearer ${sessionStorage.getItem('access_token')}`,
 },
-          body: JSON.stringify({ question }),
+          body: JSON.stringify({ question, language: answerLanguage }),
         }
       )
 
@@ -66,7 +76,7 @@ function LegalChat() {
         ...previous,
         {
           sender: 'assistant',
-          text: data.answer || 'No response received.',
+          text: data.answer || t('chat.noResponse'),
           retrievalStatus: data.retrieval_status,
           documents: Array.isArray(data.retrieved_documents)
             ? data.retrieved_documents.filter(
@@ -82,7 +92,7 @@ function LegalChat() {
         ...previous,
         {
           sender: 'assistant',
-          text: 'Could not connect to the backend. Please check that the server is running and try again.',
+          text: t('chat.couldNotConnect'),
         },
       ])
     } finally {
@@ -96,15 +106,15 @@ function LegalChat() {
         <div className="legal-chat-panel">
           <div className="legal-chat-header">
             <div>
-              <h3>NyayaMarga Assistant</h3>
-              <span>Your Legal Companion</span>
+              <h3>{t('chat.assistantTitle')}</h3>
+              <span>{t('chat.assistantSubtitle')}</span>
             </div>
 
             <button
               type="button"
               className="chat-close"
               onClick={() => setIsOpen(false)}
-              aria-label="Close chat"
+              aria-label={t('chat.close')}
             >
               ×
             </button>
@@ -113,7 +123,7 @@ function LegalChat() {
           <div
             className="legal-chat-messages"
             aria-live="polite"
-            aria-label="Chat messages"
+            aria-label={t('chat.messages')}
           >
             {messages.map((item, index) => (
               <div
@@ -122,14 +132,10 @@ function LegalChat() {
 >
   {item.sender === 'assistant' ? (
     <>
-      <ReactMarkdown>{item.text}</ReactMarkdown>
+      <ReactMarkdown>{item.textKey ? t(item.textKey) : item.text}</ReactMarkdown>
       {item.documents?.length > 0 && (
         <div className="chat-retrieved-documents">
-          <p>
-            Retrieved dataset records (not verified official citations). The
-            retrieval model is English-only, so non-English questions may
-            retrieve poorly.
-          </p>
+          <p>{t('chat.retrievedRecords')}</p>
           <ul>
             {item.documents.map((document, documentIndex) => (
               <li key={`${document.document_id || 'record'}-${documentIndex}`}>
@@ -142,14 +148,13 @@ function LegalChat() {
             target="_blank"
             rel="noreferrer"
           >
-            Dataset provenance
+            {t('chat.datasetProvenance')}
           </a>
         </div>
       )}
       {item.retrievalStatus === 'insufficient_information' && (
         <p className="chat-retrieval-warning" role="status">
-          The local dataset did not return relevant excerpts. Verify legal
-          information with an official source or qualified lawyer.
+          {t('chat.insufficient')}
         </p>
       )}
     </>
@@ -163,7 +168,7 @@ function LegalChat() {
               <div
                 className="chat-message assistant chat-loading"
                 role="status"
-                aria-label="NyayaMarga is thinking"
+                aria-label={t('chat.thinking')}
               >
                 <span className="thinking-dots">
                   <span>.</span>
@@ -184,14 +189,14 @@ function LegalChat() {
               type="text"
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              placeholder="Ask a legal question..."
-              aria-label="Type your legal question"
+              placeholder={t('chat.placeholder')}
+              aria-label={t('chat.questionInput')}
               disabled={isLoading}
             />
 
             <button
               type="submit"
-              aria-label="Send message"
+              aria-label={t('chat.send')}
               disabled={isLoading || !message.trim()}
             >
               {isLoading ? '…' : '➤'}
@@ -199,8 +204,7 @@ function LegalChat() {
           </form>
 
           <p className="legal-chat-disclaimer">
-            General information only. Consult a qualified
-            lawyer for legal advice.
+            {t('chat.disclaimer')}
           </p>
         </div>
       )}
@@ -209,8 +213,8 @@ function LegalChat() {
         type="button"
         className="legal-chat-toggle"
         onClick={() => setIsOpen((open) => !open)}
-        aria-label={isOpen ? 'Close assistant' : 'Open assistant'}
-        title="Ask NyayaMarga"
+        aria-label={isOpen ? t('chat.close') : t('chat.open')}
+        title={t('chat.open')}
       >
         {isOpen ? '×' : '⚖'}
       </button>

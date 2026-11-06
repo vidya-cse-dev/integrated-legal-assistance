@@ -158,6 +158,17 @@ html[data-theme="dark"] .welcome-card h1 {
   color: var(--heading);
 }
 
+html[data-theme="dark"] .welcome-secondary {
+  border-color: var(--border);
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+html[data-theme="dark"] .welcome-secondary:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
 html[data-theme="dark"] .admin-page p,
 html[data-theme="dark"] .admin-page label,
 html[data-theme="dark"] .admin-page .stat-label,

@@ -81,6 +81,7 @@ class PublicUserLegalRetrievalTests(unittest.TestCase):
 
         self.assertEqual(len(documents), 1)
         self.assertEqual(documents[0]["document_id"], "doc-1")
+        self.assertEqual(documents[0]["cosine_similarity"], 1.0)
         self.assertIn("A tenant may recover a rental deposit", documents[0]["excerpt"])
         self.assertFalse(documents[0]["source_verified"])
         self.assertNotIn("source_url", documents[0])

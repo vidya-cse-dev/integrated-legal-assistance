@@ -158,6 +158,48 @@
   background: #173b70;
 }
 
+.intent-routing {
+  margin: 20px 0;
+  padding: 20px;
+  border: 1px solid #dce4ef;
+  border-radius: 10px;
+  background: #f5f8fd;
+}
+
+.intent-routing h3 {
+  margin: 0 0 8px;
+}
+
+.intent-routing p {
+  color: #53637a;
+  line-height: 1.6;
+}
+
+.intent-routing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.intent-routing .submit-question {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0;
+  text-decoration: none;
+}
+
+.intent-continue-button {
+  padding: 12px 14px;
+  border: 1px solid #dce4ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #234f8c;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .guidance-panel {
   padding: 27px;
 }

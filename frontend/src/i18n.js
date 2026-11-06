@@ -22,6 +22,8 @@ void i18n
     returnNull: false,
   })
 
+document.documentElement.lang = initialLanguage
+
 i18n.on('languageChanged', language => {
   if (supportedLanguages.includes(language)) {
     localStorage.setItem('nyayamarga-language', language)

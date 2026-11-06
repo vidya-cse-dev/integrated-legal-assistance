@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "status": "partial",
+  "updated_at": "2026-11-06",
+  "evaluations": {
+    "legal_query_classification": {
+      "status": "available_with_limitations",
+      "report_directory": "backend/reports/public_user/classification/",
+      "limitation": "Held-out metrics use 140 synthetic starter examples and are not estimates of real-world performance.",
+      "model_comparison": "pending: only one classification model is evaluated."
+    },
+    "intent_classification": {
+      "status": "seed_evaluation_available",
+      "report_directory": "backend/reports/public_user/intent/",
+      "limitation": "Held-out metrics use manually authored synthetic intent examples and are not validated on real user requests."
+    },
+    "semantic_retrieval": {
+      "status": "pending",
+      "reason": "No labeled query-to-document relevance set is available; cosine similarities are relevance scores, not accuracy or probability."
+    },
+    "rag": {
+      "status": "pending",
+      "reason": "No verified question/reference-answer set or human-reviewed evaluation is available. Ollama was not reachable during this implementation."
+    },
+    "lawyer_recommendations": {
+      "status": "pending",
+      "reason": "No labeled or human-reviewed recommendation relevance set is available."
+    },
+    "indiclegalqa": {
+      "status": "blocked",
+      "reason": "The supplied Mendeley page could not be retrieved and its API returned HTTP 401; no dataset or licence was downloaded or used."
+    }
+  },
+  "admin_dashboard": {
+    "status": "not_modified",
+    "reason": "The existing Admin Dashboard is outside the Public User ML implementation scope."
+  }
+}

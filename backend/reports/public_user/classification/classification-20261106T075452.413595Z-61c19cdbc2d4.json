@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "evaluation_date": "2026-11-06T07:54:52.413595+00:00",
+  "dataset": {
+    "path": "datasets/legal_query_classification.csv",
+    "version": "sha256:b1feecec6ded3e79fa02fa0ca114ba442d6020aa4787a4d1fa56298ede08ba20",
+    "provenance": "Synthetic starter examples; not real-world observations.",
+    "size": 140,
+    "training_size": 105,
+    "testing_size": 35
+  },
+  "evaluation": {
+    "method": "Stratified held-out train/test split",
+    "test_fraction": 0.25,
+    "random_state": 42,
+    "vectorizer_fitted_on_training_data_only": true,
+    "intent_classifier_status": "The independent intent classifier is evaluated separately in backend/reports/public_user/intent/ using a synthetic manual seed set."
+  },
+  "models": [
+    {
+      "name": "TF-IDF + Logistic Regression",
+      "version": "sha256:61c19cdbc2d49197dfc3e81127532e73eefae15821ce99ff6541d2b9b53ba573",
+      "deployment_status": "currently deployed",
+      "accuracy": 0.6857142857142857,
+      "macro_precision": 0.6758503401360544,
+      "macro_recall": 0.6857142857142858,
+      "macro_f1": 0.6654916512059369,
+      "classification_report": {
+        "Property Law": {
+          "precision": 0.8,
+          "recall": 0.8,
+          "f1-score": 0.8,
+          "support": 5.0
+        },
+        "Family Law": {
+          "precision": 0.6666666666666666,
+          "recall": 0.8,
+          "f1-score": 0.7272727272727273,
+          "support": 5.0
+        },
+        "Criminal Law": {
+          "precision": 0.5,
+          "recall": 0.2,
+          "f1-score": 0.2857142857142857,
+          "support": 5.0
+        },
+        "Employment Law": {
+          "precision": 0.75,
+          "recall": 0.6,
+          "f1-score": 0.6666666666666666,
+          "support": 5.0
+        },
+        "Consumer Rights": {
+          "precision": 0.8,
+          "recall": 0.8,
+          "f1-score": 0.8,
+          "support": 5.0
+        },
+        "Cyber Law": {
+          "precision": 0.5,
+          "recall": 0.6,
+          "f1-score": 0.5454545454545454,
+          "support": 5.0
+        },
+        "General": {
+          "precision": 0.7142857142857143,
+          "recall": 1.0,
+          "f1-score": 0.8333333333333334,
+          "support": 5.0
+        },
+        "accuracy": 0.6857142857142857,
+        "macro avg": {
+          "precision": 0.6758503401360544,
+          "recall": 0.6857142857142858,
+          "f1-score": 0.6654916512059369,
+          "support": 35.0
+        },
+        "weighted avg": {
+          "precision": 0.6758503401360544,
+          "recall": 0.6857142857142857,
+          "f1-score": 0.665491651205937,
+          "support": 35.0
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "Property Law",
+          "Family Law",
+          "Criminal Law",
+          "Employment Law",
+          "Consumer Rights",
+          "Cyber Law",
+          "General"
+        ],
+        "values": [
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            4,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            1,
+            1,
+            0,
+            2,
+            1
+          ],
+          [
+            0,
+            0,
+            1,
+            3,
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            4,
+            0,
+            0
+          ],
+          [
+            0,
+            2,
+            0,
+            0,
+            0,
+            3,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            5
+          ]
+        ]
+      }
+    }
+  ],
+  "pending_evaluations": {
+    "semantic_retrieval": "Pending: no labelled query-to-document relevance set is available.",
+    "rag": "Pending: no verified reference answers or human-reviewed evaluation set is available.",
+    "lawyer_recommendations": "Pending: no labelled or human-reviewed recommendation relevance set is available.",
+    "model_comparison": "Pending: no second independently trained classification model is available for comparison."
+  },
+  "limitations": [
+    "Held-out results measure only a small synthetic starter dataset and do not estimate real-world performance.",
+    "The classifier's probability outputs have not been calibrated and are not published as user-facing confidence."
+  ]
+}

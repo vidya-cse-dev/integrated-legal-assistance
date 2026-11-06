@@ -39,10 +39,11 @@ class PublicUserMLEvaluationTests(unittest.TestCase):
             )
 
             self.assertTrue(report_path.is_file())
+            self.assertTrue(report_path.with_suffix(".svg").is_file())
             self.assertEqual(report["dataset"]["size"], 140)
             self.assertEqual(report["dataset"]["training_size"], 105)
             self.assertEqual(report["dataset"]["testing_size"], 35)
-            self.assertEqual(report["models"][0]["accuracy"], 0.6857142857142857)
+            self.assertEqual(report["models"][0]["accuracy"], 0.9714285714285714)
             self.assertEqual(
                 report["dataset"]["version"],
                 f"sha256:{hashlib.sha256(Path(__file__).resolve().parents[2].joinpath('datasets', 'legal_query_classification.csv').read_bytes()).hexdigest()}",

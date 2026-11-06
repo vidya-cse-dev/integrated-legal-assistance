@@ -20,16 +20,20 @@ os.environ.update(
     }
 )
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from fastapi.security import HTTPAuthorizationCredentials
 
 from app.user import legal_query_classification_routes, legalchat_route
 from app.user import consultation_routes
+from app.user import legal_language_support
+from app.user.legal_language_support import SUPPORTED_LANGUAGES
 from app.user.legal_query_classifier import (
+    MODEL_TYPE,
     MODEL_PATH,
     SUPPORTED_CATEGORIES,
     classify_question,
+    clear_classifier_cache,
     load_classifier,
 )
 from scripts.train_legal_query_classifier import load_dataset
@@ -67,10 +71,10 @@ class FakeDatabase:
 
 class LegalQueryClassifierTests(unittest.TestCase):
     def setUp(self):
-        load_classifier.cache_clear()
+        clear_classifier_cache()
 
     def tearDown(self):
-        load_classifier.cache_clear()
+        clear_classifier_cache()
 
     def test_classifier_predicts_each_supported_category(self):
         examples = {
@@ -87,12 +91,16 @@ class LegalQueryClassifierTests(unittest.TestCase):
             with self.subTest(category=expected_category):
                 prediction = classify_question(question)
                 self.assertEqual(prediction["predicted_category"], expected_category)
-                self.assertGreaterEqual(prediction["confidence"], 0)
-                self.assertLessEqual(prediction["confidence"], 1)
-                self.assertEqual(
-                    prediction["model_type"],
-                    "TF-IDF + Logistic Regression",
-                )
+                if prediction["classification_method"] == "keyword_match":
+                    self.assertIsNone(prediction["confidence"])
+                    self.assertEqual(prediction["model_type"], "Legal keyword match")
+                else:
+                    self.assertGreaterEqual(prediction["confidence"], 0)
+                    self.assertLessEqual(prediction["confidence"], 1)
+                    self.assertEqual(
+                        prediction["model_type"],
+                        MODEL_TYPE,
+                    )
 
     def test_empty_and_excessively_long_questions_are_rejected(self):
         from fastapi import HTTPException
@@ -107,7 +115,7 @@ class LegalQueryClassifierTests(unittest.TestCase):
 
     def test_ambiguous_question_is_flagged_and_probability_is_a_model_output(self):
         prediction = classify_question(
-            "I have a problem involving my landlord, salary, and bank account."
+            "My case involves a landlord and an employer."
         )
         self.assertIn(prediction["predicted_category"], SUPPORTED_CATEGORIES)
         self.assertIsInstance(prediction["is_uncertain"], bool)
@@ -120,7 +128,7 @@ class LegalQueryClassifierTests(unittest.TestCase):
         first_model = load_classifier()
         self.assertIs(first_model, load_classifier())
 
-        load_classifier.cache_clear()
+        clear_classifier_cache()
         with patch(
             "app.user.legal_query_classifier.MODEL_PATH",
             Path(tempfile.gettempdir()) / "missing-legal-query-model.joblib",
@@ -129,6 +137,22 @@ class LegalQueryClassifierTests(unittest.TestCase):
                 load_classifier()
         self.assertEqual(missing_error.exception.status_code, 503)
         self.assertIn("not trained", missing_error.exception.detail)
+
+    def test_classifier_reloads_when_model_file_changes(self):
+        first_model = load_classifier()
+        original_model_path = MODEL_PATH
+        original_bytes = original_model_path.read_bytes()
+
+        with tempfile.TemporaryDirectory() as directory:
+            replacement_path = Path(directory) / "replacement-model.joblib"
+            replacement_path.write_bytes(original_bytes + b"\n")
+            with patch(
+                "app.user.legal_query_classifier.MODEL_PATH",
+                replacement_path,
+            ):
+                loaded_model = load_classifier()
+
+        self.assertIsNot(loaded_model, first_model)
 
     def test_training_data_rejects_unsupported_category(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -158,50 +182,122 @@ class LegalQueryClassifierTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "at least 4"):
                 load_dataset(path)
 
-    def test_api_requires_authentication_and_returns_classification(self):
+    def test_public_api_classifies_keywords_without_authentication(self):
         with TestClient(app) as client:
-            unauthenticated = client.post(
+            response = client.post(
                 "/api/v1/legal-query/classify",
-                json={"question": "My landlord kept the rental deposit."},
+                json={"question": "murder"},
+                headers={"Authorization": "Bearer expired-token"},
             )
-            self.assertIn(unauthenticated.status_code, (401, 403))
-
-            app.dependency_overrides[
-                legal_query_classification_routes.get_current_user_id
-            ] = lambda: 41
-            try:
-                response = client.post(
-                    "/api/v1/legal-query/classify",
-                    json={"question": "My landlord kept the rental deposit."},
-                    headers={"Authorization": "Bearer test-token"},
-                )
-            finally:
-                app.dependency_overrides.clear()
 
         self.assertEqual(response.status_code, 200)
         payload = response.json()
-        self.assertEqual(payload["predicted_category"], "Property Law")
-        self.assertEqual(payload["model_type"], "TF-IDF + Logistic Regression")
-        self.assertTrue(0 <= payload["confidence"] <= 1)
+        self.assertEqual(payload["predicted_category"], "Criminal Law")
+        self.assertEqual(payload["model_type"], "Legal keyword match")
+        self.assertEqual(payload["classification_method"], "keyword_match")
+        self.assertEqual(payload["matched_keyword"], "murder")
+        self.assertIsNone(payload["confidence"])
+    def test_api_classifies_hindi_terms_without_translation(self):
+        request = legal_query_classification_routes.LegalQuestionClassificationRequest(
+            question="मेरी नौकरी से निकाल दिया",
+            language="Hindi",
+        )
+        with patch.object(
+            legal_query_classification_routes,
+            "classify_question",
+            wraps=legal_query_classification_routes.classify_question,
+        ):
+            response = legal_query_classification_routes.classify_legal_question(
+                request,
+            )
+
+        self.assertEqual(response["predicted_category"], "Employment Law")
+        self.assertEqual(response["classification_method"], "keyword_match")
+        self.assertEqual(response["matched_keyword"], "नौकरी से निकाल")
+
+    def test_api_classifies_kannada_terms_without_relying_on_ollama_translation(self):
+        request = legal_query_classification_routes.LegalQuestionClassificationRequest(
+            question="ನನ್ನ ಸಹೋದರಿಯ ವಿಚ್ಛೇದನಕ್ಕೆ ಸಹಾಯ ಬೇಕು",
+            language="Kannada",
+        )
+        response = legal_query_classification_routes.classify_legal_question(
+            request,
+        )
+
+        self.assertEqual(response["predicted_category"], "Family Law")
+        self.assertEqual(response["classification_method"], "keyword_match")
+
+    def test_unknown_native_language_text_returns_uncertain_instead_of_ollama_error(self):
+        request = legal_query_classification_routes.LegalQuestionClassificationRequest(
+            question="ಈ ಪದಗಳಿಗೆ ವರ್ಗ ತಿಳಿದಿಲ್ಲ",
+            language="Kannada",
+        )
+        response = legal_query_classification_routes.classify_legal_question(request)
+
+        self.assertEqual(response["predicted_category"], "General")
+        self.assertTrue(response["is_uncertain"])
+        self.assertEqual(
+            response["classification_method"],
+            "multilingual_keyword_fallback",
+        )
+        self.assertIsNone(response["confidence"])
+
+    def test_legal_chat_accepts_each_language_in_the_public_user_picker(self):
+        for language in SUPPORTED_LANGUAGES:
+            with self.subTest(language=language):
+                request = legalchat_route.LegalChatRequest(
+                    question="A legal question",
+                    language=language,
+                )
+                self.assertEqual(request.language, language)
+
+    def test_incomplete_kannada_translation_is_rejected_instead_of_misclassified(self):
+        class FakeResponse:
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return {"message": {"content": "ನನ್ನ ಸಹೋದರಿಯ ವಿಚ್ಛೇದನ"}}
+
+        class FakeAsyncClient:
+            def __init__(self, timeout):
+                self.timeout = timeout
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *_):
+                return False
+
+            async def post(self, *_args, **_kwargs):
+                return FakeResponse()
+
+        with patch.object(
+            legal_language_support.httpx,
+            "AsyncClient",
+            FakeAsyncClient,
+        ):
+            with self.assertRaises(HTTPException) as translation_error:
+                asyncio.run(
+                    legal_language_support.translate_legal_question_to_english(
+                        "ನನ್ನ ಸಹೋದರಿಯ ವಿಚ್ಛೇದನ",
+                        "Kannada",
+                    )
+                )
+
+        self.assertEqual(translation_error.exception.status_code, 502)
+        self.assertIn("could not be reliably translated", translation_error.exception.detail)
 
     def test_api_rejects_empty_and_overlong_questions(self):
         with TestClient(app) as client:
-            app.dependency_overrides[
-                legal_query_classification_routes.get_current_user_id
-            ] = lambda: 41
-            try:
-                empty = client.post(
-                    "/api/v1/legal-query/classify",
-                    json={"question": "   "},
-                    headers={"Authorization": "Bearer test-token"},
-                )
-                overlong = client.post(
-                    "/api/v1/legal-query/classify",
-                    json={"question": "x" * 5001},
-                    headers={"Authorization": "Bearer test-token"},
-                )
-            finally:
-                app.dependency_overrides.clear()
+            empty = client.post(
+                "/api/v1/legal-query/classify",
+                json={"question": "   "},
+            )
+            overlong = client.post(
+                "/api/v1/legal-query/classify",
+                json={"question": "x" * 5001},
+            )
 
         self.assertEqual(empty.status_code, 422)
         self.assertEqual(overlong.status_code, 422)
@@ -281,6 +377,80 @@ class LegalQueryClassifierTests(unittest.TestCase):
         self.assertEqual(len(database.inserts), 1)
         self.assertEqual(database.inserts[0]["user_id"], 73)
         self.assertEqual(database.inserts[0]["category"], "Property Law")
+
+    def test_legal_chat_translates_for_retrieval_and_answers_in_selected_language(self):
+        database = FakeDatabase()
+        request = legalchat_route.LegalChatRequest(
+            question="मेरा किराया वापस नहीं मिला",
+            language="Hindi",
+            category="Property Law",
+        )
+        ollama_responses = [
+            {"message": {"content": "My rent was not returned."}},
+            {"message": {"content": "अपने किराये के समझौते की जाँच करें।"}},
+        ]
+        ollama_payloads = []
+        retrieval_questions = []
+
+        class FakeResponse:
+            def __init__(self, content):
+                self.content = content
+
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return {"message": {"content": self.content}}
+
+        class FakeAsyncClient:
+            def __init__(self, timeout):
+                self.timeout = timeout
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *_):
+                return False
+
+            async def post(self, *_args, **kwargs):
+                ollama_payloads.append(kwargs["json"])
+                response = ollama_responses.pop(0)
+                return FakeResponse(response["message"]["content"])
+
+        def fake_retrieve(question):
+            retrieval_questions.append(question)
+            return [
+                {
+                    "document_id": "doc-1",
+                    "document_title": "Rental document",
+                    "excerpt": "A verified test excerpt.",
+                    "source_verified": False,
+                }
+            ]
+
+        with (
+            patch.object(
+                legalchat_route,
+                "retrieve_legal_documents",
+                side_effect=fake_retrieve,
+            ),
+            patch.object(
+                legalchat_route.httpx,
+                "AsyncClient",
+                FakeAsyncClient,
+            ),
+        ):
+            response = asyncio.run(
+                legalchat_route.legal_chat(request, None, database)
+            )
+
+        self.assertEqual(retrieval_questions, ["My rent was not returned."])
+        self.assertEqual(
+            response["answer"],
+            "अपने किराये के समझौते की जाँच करें।",
+        )
+        self.assertIn("Reply only in Hindi", ollama_payloads[1]["messages"][0]["content"])
+        self.assertIn("A verified test excerpt.", ollama_payloads[1]["messages"][1]["content"])
 
     def test_consultation_submission_still_saves_for_token_user(self):
         database = FakeDatabase()

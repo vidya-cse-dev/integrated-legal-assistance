@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { requireAuth, getAccessToken, logout } from "./authUtils";
 import PlatformNavbar, { BrandMark } from "../components/PlatformNavbar";
+import PreferenceControls from "../components/PreferenceControls";
 import "./Dashboard.css";
 
 const API = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000');
@@ -340,13 +341,15 @@ export default function Dashboard() {
             )}
           </div>
 
+          <PreferenceControls />
+
           <button
             className="topbar-logout"
             onClick={logout}
             aria-label="Logout"
             title="Logout"
           >
-            <Icon name="logout" size={22} />
+            <Icon name="logout" size={30} />
           </button>
         </div>
       </PlatformNavbar>

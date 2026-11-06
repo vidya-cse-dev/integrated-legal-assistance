@@ -231,7 +231,6 @@ function Lawyers() {
                   </div>
 
                   <h3>{lawyer.name}</h3>
-                  {lawyer.is_demo && <span className="sample-label">Demo profile</span>}
 
                   <span className="lawyer-specialty">
                     {lawyer.specialization}
@@ -309,7 +308,6 @@ function Lawyers() {
         <strong>NyayaMarga</strong>
         <p>Making legal information easier to access.</p>
         <small>
-          Demo profiles are examples only, not verified legal professionals.
           Confirm credentials and terms before engaging legal services.
         </small>
       </footer>

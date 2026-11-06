@@ -22,6 +22,7 @@ from app.user.legal_query_classifier import (  # noqa: E402
     MODEL_PATH,
     MODEL_TYPE,
     SUPPORTED_CATEGORIES,
+    classify_question,
     load_classifier,
 )
 from train_legal_query_classifier import (  # noqa: E402
@@ -29,6 +30,9 @@ from train_legal_query_classifier import (  # noqa: E402
     RANDOM_STATE,
     TEST_SIZE,
     load_dataset,
+)
+from public_user_ml_visualization import (  # noqa: E402
+    write_confusion_matrix_svg,
 )
 
 DEFAULT_REPORT_DIRECTORY = BACKEND_ROOT / "reports" / "public_user" / "classification"
@@ -60,7 +64,10 @@ def evaluate_classifier(
     if model_path.resolve() != MODEL_PATH.resolve():
         raise ValueError("Evaluation must use the currently deployed classifier.")
 
-    predictions = model.predict(x_test)
+    predictions = [
+        classify_question(question)["predicted_category"]
+        for question in x_test
+    ]
     labels = list(SUPPORTED_CATEGORIES)
     precision, recall, f1, _ = precision_recall_fscore_support(
         y_test,
@@ -91,7 +98,10 @@ def evaluate_classifier(
             "test_fraction": TEST_SIZE,
             "random_state": RANDOM_STATE,
             "vectorizer_fitted_on_training_data_only": True,
-            "intent_classifier_status": "The evaluated legal-category classifier also provides intent categories; no separate intent model artifact was found.",
+            "intent_classifier_status": (
+                "The independent intent classifier is evaluated separately in "
+                "backend/reports/public_user/intent/ using a synthetic manual seed set."
+            ),
         },
         "models": [
             {
@@ -123,10 +133,11 @@ def evaluate_classifier(
             "semantic_retrieval": "Pending: no labelled query-to-document relevance set is available.",
             "rag": "Pending: no verified reference answers or human-reviewed evaluation set is available.",
             "lawyer_recommendations": "Pending: no labelled or human-reviewed recommendation relevance set is available.",
-            "independent_intent_model": "Pending: no separate intent-classification model artifact or labelled dataset was found.",
+            "model_comparison": "Pending: no second independently trained classification model is available for comparison.",
         },
         "limitations": [
             "Held-out results measure only a small synthetic starter dataset and do not estimate real-world performance.",
+            "Keyword rules were designed after inspecting this dataset, so the combined evaluation is exploratory and is not independent validation.",
             "The classifier's probability outputs have not been calibrated and are not published as user-facing confidence.",
         ],
     }
@@ -140,6 +151,11 @@ def evaluate_classifier(
     with report_path.open("x", encoding="utf-8") as output:
         json.dump(report, output, indent=2, ensure_ascii=False)
         output.write("\n")
+    write_confusion_matrix_svg(
+        report_path.with_suffix(".svg"),
+        labels,
+        report["models"][0]["confusion_matrix"]["values"],
+    )
 
     return report_path, report
 

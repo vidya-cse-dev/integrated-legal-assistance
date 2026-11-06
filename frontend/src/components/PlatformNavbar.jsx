@@ -1,5 +1,3 @@
-import PreferenceControls from './PreferenceControls'
-
 export function BrandMark({ size = 36 }) {
   return (
     <svg
@@ -43,7 +41,6 @@ export default function PlatformNavbar({ className = '', leadingAction, children
       <NyayaMargaBrand />
       <div className="platform-navbar-actions">
         {leadingAction}
-        <PreferenceControls />
         {children}
       </div>
     </header>

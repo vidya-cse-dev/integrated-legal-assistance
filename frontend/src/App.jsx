@@ -1,10 +1,12 @@
 
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import CourtDashboard from './court/pages/CourtDashboard'
 import AdminDashboard from './admin/AdminDashboard'
 import PlatformNavbar from './components/PlatformNavbar'
+import PreferenceControls from './components/PreferenceControls'
+import { useAppTheme } from './preferences/themeContext'
 import LegalQuery from './user/LegalQuery.jsx'
 import Lawyers from './user/Lawyers.jsx'
 import Consultation from './user/Consultation.jsx'
@@ -33,41 +35,34 @@ function App() {
     return 'welcome'
   })
   const { t } = useTranslation()
-const [theme, setTheme] = useState(() => {
-  const storedTheme = localStorage.getItem('nyayamarga-theme')
-  if (storedTheme === 'light' || storedTheme === 'dark') return storedTheme
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-})
+  const { theme, setTheme } = useAppTheme()
 
-useEffect(() => {
-  document.documentElement.setAttribute('data-theme', theme)
-  localStorage.setItem('nyayamarga-theme', theme)
-}, [theme])
+  const toggleTheme = () => setTheme(theme === 'light' ? 'dark' : 'light')
 
-const toggleTheme = () => {
-  setTheme((current) => (current === 'light' ? 'dark' : 'light'))
-}
-
-const renderThemedPage = (page, showFloatingTheme = true) => (
-  <>
-    <div className="page-transition">{page}</div>
-    {showFloatingTheme && (
+  const renderPage = (page) => (
+    <>
+      {page}
+      {path !== '/dashboard.html' && <PreferenceControls />}
       <button
         type="button"
         className="theme-toggle theme-toggle-floating"
         onClick={toggleTheme}
-        aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-        title={theme === 'light' ? 'Dark mode' : 'Light mode'}
+        aria-pressed={theme === 'dark'}
+        aria-label={t(theme === 'light' ? 'preferences.switchDark' : 'preferences.switchLight')}
+        title={t(theme === 'light' ? 'preferences.switchDark' : 'preferences.switchLight')}
       >
         {theme === 'light' ? '🌙' : '☀️'}
       </button>
-    )}
-  </>
-)
+    </>
+  )
+
+  const renderThemedPage = (page) => (
+    renderPage(<div className="page-transition">{page}</div>)
+  )
 
 if (path === '/staff.html') {
   if (staffView === 'court' || staffView === 'admin') {
-    return (
+    return renderPage(
       <>
         {staffView === 'court'
           ? <CourtDashboard onHome={() => setStaffView('welcome')} />
@@ -76,7 +71,7 @@ if (path === '/staff.html') {
     )
   }
 
-  return (
+  return renderPage(
     <>
       <main className="welcome-page">
         <PlatformNavbar
@@ -130,10 +125,10 @@ if (path === '/profile.html') {
   return renderThemedPage(<Profile />)
 }
 if (path === '/dashboard.html') {
-  return renderThemedPage(<Dashboard />, false)
+  return renderThemedPage(<Dashboard />)
 }
 if (path === '/lawyer-dashboard.html') {
-  return renderThemedPage(<LawyerDashboard />, false)
+  return renderThemedPage(<LawyerDashboard />)
 }
 
 
@@ -141,34 +136,34 @@ if (path === '/lawyer-dashboard.html') {
     {
       icon: '▤',
       color: 'blue',
-      title: 'AI Legal Assistant',
-      description: 'Get instant, easy-to-understand answers to your legal questions using AI.',
+      title: t('home.assistant'),
+      description: t('home.assistantDescription'),
 
     },
     {
       icon: '⌕',
       color: 'green',
-      title: 'Find a Lawyer',
-      description: 'Search and connect with verified legal professionals based on your needs.',
+      title: t('home.findLawyer'),
+      description: t('home.findLawyerDescription'),
 
     },
     {
       icon: '▦',
       color: 'orange',
-      title: 'Request Consultation',
-      description: 'Schedule and manage consultations with lawyers online.',
+      title: t('home.consultation'),
+      description: t('home.consultationDescription'),
 
     },
     {
       icon: '▧',
       color: 'purple',
-      title: 'Legal Resources',
-      description: 'Access legal information, guides and resources to better understand your rights.',
+      title: t('home.resources'),
+      description: t('home.resourcesDescription'),
 
     }
   ]
 
-  return (
+  return renderPage(
     <div className="app">
       <header className="navbar">
         <a className="brand" href="/">
@@ -180,41 +175,30 @@ if (path === '/lawyer-dashboard.html') {
         </a>
 
         <nav>
-          <a className="active" href="/">Home</a>
-          <a href="#services">Services</a>
-          <a href="#Work">Works</a>
-          <a href="#contact">Contact</a>
-          <a href="/staff.html">Staff Portal</a>
+          <a className="active" href="/">{t('home.home')}</a>
+          <a href="#services">{t('home.servicesLink')}</a>
+          <a href="#Work">{t('home.works')}</a>
+          <a href="#contact">{t('home.contact')}</a>
+          <a href="/staff.html">{t('home.staffPortal')}</a>
         </nav>
-        <button
-  type="button"
-  className="theme-toggle"
-  onClick={toggleTheme}
-  aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-  title={theme === 'light' ? 'Dark mode' : 'Light mode'}
->
-  {theme === 'light' ? '🌙' : '☀️'}
-</button>
       </header>
 
       <main>
         <section className="hero">
           <div className="hero-content">
             <span className="eyebrow">
-              ACCESSIBLE · RELIABLE · PEOPLE-FIRST
+              {t('home.eyebrow')}
             </span>
-            <h1>Legal Guidance<br />Made <span>Simple</span></h1>
+            <h1>{t('home.heroTitle')}<br /><span>{t('home.heroAccent')}</span></h1>
             <p>
-              NyayaMarga helps you understand your rights, get instant
-              AI-powered guidance, find trusted lawyers and request
-              consultations — all in one place.
+              {t('home.heroDescription')}
             </p>
             <div className="hero-actions">
               <a className="primary-button" href="/auth.html">
-                Get Started&nbsp; →
+                {t('home.getStarted')}&nbsp; →
               </a>
               <a className="secondary-button" href="#services">
-                Learn More
+                {t('home.learnMore')}
               </a>
             </div>
           </div>
@@ -222,8 +206,8 @@ if (path === '/lawyer-dashboard.html') {
 
         <section className="services" id="services">
           <div className="section-heading">
-            <h2>Our Services</h2>
-            <p>Comprehensive legal support designed for everyone</p>
+            <h2>{t('home.servicesTitle')}</h2>
+            <p>{t('home.servicesDescription')}</p>
           </div>
 
           <div className="service-grid">
@@ -241,26 +225,26 @@ if (path === '/lawyer-dashboard.html') {
 
         <section className="how-section" id="Work">
           <div className="section-heading">
-            <h2>How NyayaMarga Works</h2>
-            <p>Get the legal support you need in just a few simple steps</p>
+            <h2>{t('home.howTitle')}</h2>
+            <p>{t('home.howDescription')}</p>
           </div>
 
           <div className="steps-grid">
             <article className="step-card">
               <span>♙</span>
-              <div><h3>1. Sign Up</h3><p>Create your account</p></div>
+              <div><h3>{t('home.stepSignup')}</h3><p>{t('home.stepSignupDescription')}</p></div>
             </article>
             <article className="step-card">
               <span>▤</span>
-              <div><h3>2. Ask or Search</h3><p>Get AI guidance or find a lawyer</p></div>
+              <div><h3>{t('home.stepAsk')}</h3><p>{t('home.stepAskDescription')}</p></div>
             </article>
             <article className="step-card">
               <span>▦</span>
-              <div><h3>3. Request Consultation</h3><p>Schedule a consultation</p></div>
+              <div><h3>{t('home.stepConsult')}</h3><p>{t('home.stepConsultDescription')}</p></div>
             </article>
             <article className="step-card">
               <span>✓</span>
-              <div><h3>4. Get Support</h3><p>Continue your legal journey</p></div>
+              <div><h3>{t('home.stepSupport')}</h3><p>{t('home.stepSupportDescription')}</p></div>
             </article>
           </div>
         </section>
@@ -269,22 +253,19 @@ if (path === '/lawyer-dashboard.html') {
 <section className="Work">
   <div className="work-content">
     <span className="work-icon">⚖</span>
-    <span className="work-label">ABOUT NYAYAMARGA</span>
+    <span className="work-label">{t('home.aboutLabel')}</span>
 
     <h2>
-      Making legal information
-      <span> easier to access.</span>
+      {t('home.aboutTitle')}
+      <span>{t('home.aboutAccent')}</span>
     </h2>
 
     <p>
-      NyayaMarga brings legal information, AI-powered guidance,
-      lawyer discovery and consultation requests together in one
-      accessible platform — helping people take their next step
-      with greater clarity and confidence.
+      {t('home.aboutDescription')}
     </p>
 
     <a href="/auth.html" className="work-button">
-      Explore NyayaMarga <span>→</span>
+      {t('home.explore')} <span>→</span>
     </a>
   </div>
 </section>
@@ -294,13 +275,11 @@ if (path === '/lawyer-dashboard.html') {
 
       <footer id="contact">
         <a className="footer-brand" href="/">⚖ NyayaMarga</a>
-        <p>Your legal companion for accessible legal information.</p>
+        <p>{t('home.footerDescription')}</p>
         <p className="disclaimer">
-          Disclaimer: NyayaMarga provides general legal information, not
-          professional legal advice. Consult a qualified lawyer about your
-          specific situation.
+          {t('home.disclaimer')}
         </p>
-        <small>© 2026 NyayaMarga · Academic project </small>
+        <small>{t('home.copyright')}</small>
       </footer>
 
       <LegalChat />

@@ -4,13 +4,25 @@ import {
   categoryAfterPrediction,
   classifyLegalQuestion,
 } from './legalQueryClassification.js'
+import { submitLegalChat } from './publicLegalChat.js'
 import {
   chooseRecommendedLawyer,
   fetchLawyerRecommendations,
 } from './lawyerRecommendations.js'
+import { classifyUserIntent } from './userIntentClassification.js'
 import './LegalQuery.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
+
+function recommendationReason(lawyer, category) {
+  const reasons = [`Specialization matches ${category}`]
+  if (lawyer.is_verified === true) reasons.push('profile is marked verified')
+  if (lawyer.is_available === true) reasons.push('listed as available')
+  if (Number.isFinite(Number(lawyer.experience)) && Number(lawyer.experience) > 0) {
+    reasons.push(`${lawyer.experience} years of listed experience`)
+  }
+  return reasons.join('; ')
+}
 
 function LegalQuery() {
   const [question, setQuestion] = useState(
@@ -20,6 +32,7 @@ function LegalQuery() {
     const [language, setLanguage] = useState('')
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState("");
+  const [responseModel, setResponseModel] = useState('')
   const [error, setError] = useState("");
   const [classification, setClassification] = useState(null)
   const [classificationError, setClassificationError] = useState('')
@@ -30,14 +43,20 @@ function LegalQuery() {
   const [recommendationsError, setRecommendationsError] = useState('')
   const [submittedQuestion, setSubmittedQuestion] = useState('')
   const [submittedCategory, setSubmittedCategory] = useState('')
+  const [detectedIntent, setDetectedIntent] = useState('')
+  const [intentAction, setIntentAction] = useState('')
+  const [intentError, setIntentError] = useState('')
   const [retrievedDocuments, setRetrievedDocuments] = useState([])
   const [retrievalStatus, setRetrievalStatus] = useState('')
   const manualCategory = useRef(false)
   const selectedCategory = useRef(category)
   const [classifiedQuestion, setClassifiedQuestion] = useState('')
+  const [classifiedLanguage, setClassifiedLanguage] = useState('')
   const classificationTimer = useRef(null)
   const classificationRequest = useRef(null)
   const recommendationsRequest = useRef(null)
+  const intentBypass = useRef(false)
+  const queryForm = useRef(null)
 
   useEffect(() => {
     return () => recommendationsRequest.current?.abort()
@@ -55,18 +74,22 @@ function LegalQuery() {
       classificationTimer.current = null
       setClassificationLoading(true)
       setClassificationError('')
+      const classificationLanguage = language || 'English'
       try {
         const promise = classifyLegalQuestion(normalizedQuestion, {
           signal: controller.signal,
+          language: classificationLanguage,
         })
         classificationRequest.current = {
           question: normalizedQuestion,
+          language: classificationLanguage,
           promise,
         }
         const prediction = await promise
         if (cancelled) return
         setClassification(prediction)
         setClassifiedQuestion(normalizedQuestion)
+        setClassifiedLanguage(classificationLanguage)
         selectedCategory.current = categoryAfterPrediction(
           selectedCategory.current,
           prediction,
@@ -80,7 +103,10 @@ function LegalQuery() {
           classificationFailure.message || 'Unable to classify this question.'
         )
       } finally {
-        if (classificationRequest.current?.question === normalizedQuestion) {
+        if (
+          classificationRequest.current?.question === normalizedQuestion &&
+          classificationRequest.current?.language === classificationLanguage
+        ) {
           classificationRequest.current = null
         }
         if (!cancelled) setClassificationLoading(false)
@@ -93,12 +119,15 @@ function LegalQuery() {
         window.clearTimeout(classificationTimer.current)
         classificationTimer.current = null
       }
-      if (classificationRequest.current?.question === normalizedQuestion) {
+      if (
+        classificationRequest.current?.question === normalizedQuestion &&
+        classificationRequest.current?.language === (language || 'English')
+      ) {
         classificationRequest.current = null
       }
       controller.abort()
     }
-  }, [question])
+  }, [question, language])
 
  async function handleSubmit(event) {
   event.preventDefault();
@@ -111,8 +140,12 @@ function LegalQuery() {
   setLoading(true);
   setError("");
   setResult("");
+  setResponseModel('')
   setSubmittedQuestion('')
   setSubmittedCategory('')
+  setDetectedIntent('')
+  setIntentAction('')
+  setIntentError('')
   setRetrievedDocuments([])
   setRetrievalStatus('')
   recommendationsRequest.current?.abort()
@@ -125,13 +158,37 @@ function LegalQuery() {
   try {
     const normalizedQuestion = question.trim()
     setSubmittedQuestion(normalizedQuestion)
+    if (!intentBypass.current) {
+      try {
+        const intentPrediction = await classifyUserIntent(normalizedQuestion)
+        setDetectedIntent(intentPrediction.intent)
+        setIntentError('')
+        if (
+          intentPrediction.intent === 'Lawyer Search' ||
+          intentPrediction.intent === 'Consultation Request'
+        ) {
+          setIntentAction(intentPrediction.intent)
+          return
+        }
+      } catch (intentFailure) {
+        setIntentError(
+          intentFailure.message || 'Unable to detect your request intent.'
+        )
+      }
+    }
+    intentBypass.current = false
     let finalCategory = selectedCategory.current
+    const classificationLanguage = language || 'English'
     let predictedCategory = (
-      classifiedQuestion === normalizedQuestion
+      classifiedQuestion === normalizedQuestion &&
+      classifiedLanguage === classificationLanguage
         ? classification?.predicted_category || ''
         : ''
     )
-    if (classifiedQuestion !== normalizedQuestion) {
+    if (
+      classifiedQuestion !== normalizedQuestion ||
+      classifiedLanguage !== classificationLanguage
+    ) {
       try {
         if (classificationTimer.current !== null) {
           window.clearTimeout(classificationTimer.current)
@@ -139,12 +196,16 @@ function LegalQuery() {
         }
         const pending = classificationRequest.current
         const prediction = await (
-          pending?.question === normalizedQuestion
+          pending?.question === normalizedQuestion &&
+          pending?.language === classificationLanguage
             ? pending.promise
-            : classifyLegalQuestion(normalizedQuestion)
+            : classifyLegalQuestion(normalizedQuestion, {
+                language: classificationLanguage,
+              })
         )
         setClassification(prediction)
         setClassifiedQuestion(normalizedQuestion)
+        setClassifiedLanguage(classificationLanguage)
         predictedCategory = prediction.predicted_category
         finalCategory = categoryAfterPrediction(
           selectedCategory.current,
@@ -162,22 +223,10 @@ function LegalQuery() {
     }
     setSubmittedCategory(predictedCategory)
 
-    const response = await fetch(
-  `${API_BASE}/api/v1/legal-chat`,
-  {
-    method: "POST",
-    headers: {
-  "Content-Type": "application/json",
-  "Authorization": `Bearer ${sessionStorage.getItem("access_token")}`,
-},
-    body: JSON.stringify({
-      question: question.trim(),
+    const response = await submitLegalChat(normalizedQuestion, {
       language,
       category: finalCategory,
-    }),
-  }
-);
-
+    })
     const data = await response.json();
 
     if (!response.ok) {
@@ -187,6 +236,7 @@ function LegalQuery() {
     }
 
     setResult(data.answer || "No response received from the AI.");
+    setResponseModel(data.model || 'configured Ollama model')
     const returnedDocuments = Array.isArray(data.retrieved_documents)
       ? data.retrieved_documents.filter(
         document => document && typeof document === 'object'
@@ -261,7 +311,7 @@ function LegalQuery() {
             <h2>Ask a Legal Question</h2>
             <p className="panel-description">Share your question below. Please avoid entering sensitive personal information.</p>
 
-            <form onSubmit={handleSubmit}>
+            <form ref={queryForm} onSubmit={handleSubmit}>
 
 <label htmlFor="legal-language">
   Select your preferred language
@@ -295,6 +345,10 @@ function LegalQuery() {
                 disabled={loading}
                 onChange={(event) => {
                   setQuestion(event.target.value)
+                  intentBypass.current = false
+                  setDetectedIntent('')
+                  setIntentAction('')
+                  setIntentError('')
                   setClassification(null)
                   setClassificationError('')
                   setClassificationLoading(false)
@@ -302,6 +356,7 @@ function LegalQuery() {
                   selectedCategory.current = 'General'
                   setCategory('General')
                   setClassifiedQuestion('')
+                  setClassifiedLanguage('')
                 }}
                 placeholder="Example: What steps can a tenant take if a rental deposit is not returned?"
                 rows="6"
@@ -329,9 +384,16 @@ function LegalQuery() {
               </select>
               <p className="category-prediction" aria-live="polite">
                 {classificationLoading && 'Classifying your question...'}
-                {classification && classifiedQuestion === question.trim() && (
+                {classification &&
+                  classifiedQuestion === question.trim() &&
+                  classifiedLanguage === (language || 'English') && (
                   <>
-                    AI-predicted legal category: <strong>{classification.predicted_category}</strong>
+                    {classification.classification_method === 'multilingual_keyword_fallback'
+                      ? <>No matching {language} legal keywords were recognized. Please select the closest category manually. </>
+                      : classification.classification_method === 'keyword_match'
+                      ? <>Matched legal keyword <strong>{classification.matched_keyword}</strong>: </>
+                      : 'AI-predicted legal category: '}
+                    <strong>{classification.predicted_category}</strong>
                     {classification.is_uncertain && ' — prediction is uncertain; please review it.'}
                   </>
                 )}
@@ -363,7 +425,7 @@ function LegalQuery() {
           </aside>
         </div>
 
-        {(result || error || loading) && (
+        {(result || error || loading || intentAction || intentError) && (
   <section className="query-results" aria-live="polite">
     <span className="legal-eyebrow">YOUR LEGAL GUIDANCE</span>
     <h2>Guidance for your concern</h2>
@@ -371,10 +433,58 @@ function LegalQuery() {
     {loading && <p>Analysing your question...</p>}
 
     {error && <p role="alert">{error}</p>}
+    {intentError && (
+      <p role="status">
+        Request intent could not be detected. You can continue with legal
+        information. {intentError}
+      </p>
+    )}
+
+    {intentAction && (
+      <div className="intent-routing" role="status">
+        <p><strong>Original submitted question:</strong> {submittedQuestion}</p>
+        <p><strong>Detected user intent:</strong> {intentAction}</p>
+        <h3>
+          {intentAction === 'Lawyer Search'
+            ? 'It sounds like you want to find a lawyer.'
+            : 'It sounds like you want to request a consultation.'}
+        </h3>
+        <p>
+          This is an experimental suggestion based on manually labeled seed
+          examples, not real user requests.
+        </p>
+        <div className="intent-routing-actions">
+          <a
+            className="submit-question"
+            href={
+              intentAction === 'Lawyer Search'
+                ? '/lawyers.html'
+                : '/consultation.html'
+            }
+          >
+            {intentAction === 'Lawyer Search'
+              ? 'Continue to lawyer search'
+              : 'Continue to consultation'}
+          </a>
+          <button
+            type="button"
+            className="intent-continue-button"
+            onClick={() => {
+              intentBypass.current = true
+              setIntentAction('')
+              queryForm.current?.requestSubmit()
+            }}
+          >
+            Continue with legal information
+          </button>
+        </div>
+      </div>
+    )}
 
     {result && (
       <>
         <p><strong>Original question:</strong> {submittedQuestion}</p>
+        <p><strong>Detected user intent:</strong> {detectedIntent || 'Unavailable'}</p>
         <p>
           <strong>Predicted legal category:</strong>{' '}
           {submittedCategory || 'Unavailable'}
@@ -386,8 +496,8 @@ function LegalQuery() {
           <p className="retrieval-provenance-note">
             These excerpts come from the KanoonGPT dataset. It does not provide
             original official source URLs, so these records are not verified
-            legal citations. The semantic retrieval model is English-only, so
-            non-English questions may retrieve poorly.
+            legal citations.             Non-English questions are translated to English for retrieval,
+            while the generated guidance follows your selected language.
           </p>
           {retrievalStatus === 'insufficient_information' && (
             <p className="retrieval-provenance-note" role="status">
@@ -409,6 +519,12 @@ function LegalQuery() {
                     <h4>{document.act_name || document.document_title || 'Legal document'}</h4>
                     {document.section_reference && document.source_verified === true && <p><strong>Section:</strong> {document.section_reference}</p>}
                     {document.document_type && <p><strong>Document type:</strong> {document.document_type}</p>}
+                    {typeof document.cosine_similarity === 'number' && (
+                      <p>
+                        <strong>Cosine similarity (relevance only, not probability):</strong>{' '}
+                        {document.cosine_similarity.toFixed(3)}
+                      </p>
+                    )}
                     {document.excerpt && <p>{document.excerpt}</p>}
                     {isVerifiedUrl && (
                       <a href={sourceUrl} target="_blank" rel="noreferrer">
@@ -431,7 +547,7 @@ function LegalQuery() {
             </p>
           )}
         </section>
-        <h3>AI-generated response (Ollama Gemma 3)</h3>
+        <h3>AI-generated response (Ollama {responseModel})</h3>
         <div className="ai-guidance-answer">
            <ReactMarkdown>{result}</ReactMarkdown>
         </div>
@@ -475,6 +591,7 @@ function LegalQuery() {
                     <h3>{lawyer.name}</h3>
                   </div>
                   <p><strong>Specialization:</strong> {lawyer.specialization}</p>
+                  <p><strong>Why recommended:</strong> {recommendationReason(lawyer, recommendationCategory)}</p>
                   {lawyer.experience !== null &&
                     lawyer.experience !== undefined && (
                       <p><strong>Experience:</strong> {lawyer.experience} years</p>

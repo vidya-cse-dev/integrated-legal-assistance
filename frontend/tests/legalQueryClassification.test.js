@@ -9,6 +9,7 @@ import {
   chooseRecommendedLawyer,
   fetchLawyerRecommendations,
 } from '../src/user/lawyerRecommendations.js'
+import { submitLegalChat } from '../src/user/publicLegalChat.js'
 
 const originalFetch = globalThis.fetch
 const originalSessionStorage = globalThis.sessionStorage
@@ -20,7 +21,7 @@ afterEach(() => {
   globalThis.window = originalWindow
 })
 
-test('sends the question and bearer token to the classification API', async () => {
+test('sends the question without requiring a session token', async () => {
   let requestUrl
   let requestOptions
   globalThis.sessionStorage = { getItem: () => 'test-token' }
@@ -34,6 +35,8 @@ test('sends the question and bearer token to the classification API', async () =
         confidence: 0.87,
         is_uncertain: false,
         model_type: 'TF-IDF + Logistic Regression',
+        classification_method: 'tfidf_logistic_regression',
+        matched_keyword: null,
       }),
     }
   }
@@ -42,11 +45,79 @@ test('sends the question and bearer token to the classification API', async () =
 
   assert.match(requestUrl, /\/api\/v1\/legal-query\/classify$/)
   assert.equal(requestOptions.method, 'POST')
-  assert.equal(requestOptions.headers.Authorization, 'Bearer test-token')
+  assert.equal(requestOptions.headers.Authorization, undefined)
   assert.deepEqual(JSON.parse(requestOptions.body), {
     question: 'A landlord kept my deposit.',
+    language: 'English',
   })
   assert.equal(result.predicted_category, 'Property Law')
+})
+
+test('sends the selected language to the classification API', async () => {
+  let requestOptions
+  globalThis.sessionStorage = { getItem: () => null }
+  globalThis.fetch = async (_url, options) => {
+    requestOptions = options
+    return {
+      ok: true,
+      json: async () => ({
+        predicted_category: 'Criminal Law',
+        confidence: null,
+        is_uncertain: false,
+        model_type: 'Legal keyword match',
+        classification_method: 'keyword_match',
+        matched_keyword: 'murder',
+      }),
+    }
+  }
+
+  await classifyLegalQuestion('हत्या', { language: 'Hindi' })
+
+  assert.deepEqual(JSON.parse(requestOptions.body), {
+    question: 'हत्या',
+    language: 'Hindi',
+  })
+})
+
+test('retries public legal chat anonymously when the saved token has expired', async () => {
+  const requests = []
+  let savedToken = 'expired-token'
+  globalThis.sessionStorage = {
+    getItem: () => savedToken,
+    removeItem: (key) => {
+      if (key === 'access_token') savedToken = null
+    },
+  }
+  globalThis.fetch = async (url, options) => {
+    requests.push({ url, options })
+    if (requests.length === 1) {
+      return {
+        status: 401,
+        clone: () => ({
+          json: async () => ({
+            detail: 'Invalid or expired token. Please log in again.',
+          }),
+        }),
+      }
+    }
+    return { status: 200 }
+  }
+
+  const response = await submitLegalChat('murder', {
+    language: 'English',
+    category: 'Criminal Law',
+  })
+
+  assert.equal(response.status, 200)
+  assert.equal(requests.length, 2)
+  assert.equal(requests[0].options.headers.Authorization, 'Bearer expired-token')
+  assert.equal(requests[1].options.headers.Authorization, undefined)
+  assert.equal(savedToken, null)
+  assert.deepEqual(JSON.parse(requests[1].options.body), {
+    question: 'murder',
+    language: 'English',
+    category: 'Criminal Law',
+  })
 })
 
 test('reports classifier API errors to the caller', async () => {
@@ -75,16 +146,65 @@ test('rejects malformed successful responses', async () => {
   )
 })
 
+test('accepts a direct legal keyword match without claiming probability confidence', async () => {
+  globalThis.sessionStorage = { getItem: () => null }
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => ({
+      predicted_category: 'Criminal Law',
+      confidence: null,
+      is_uncertain: false,
+      model_type: 'Legal keyword match',
+      classification_method: 'keyword_match',
+      matched_keyword: 'murder',
+    }),
+  })
+
+  const result = await classifyLegalQuestion('murder')
+
+  assert.equal(result.predicted_category, 'Criminal Law')
+  assert.equal(result.matched_keyword, 'murder')
+  assert.equal(result.confidence, null)
+})
+
+test('accepts an uncertain multilingual fallback without claiming a prediction score', async () => {
+  globalThis.sessionStorage = { getItem: () => null }
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => ({
+      predicted_category: 'General',
+      confidence: null,
+      is_uncertain: true,
+      model_type: 'Multilingual legal-keyword matching',
+      classification_method: 'multilingual_keyword_fallback',
+      matched_keyword: null,
+    }),
+  })
+
+  const result = await classifyLegalQuestion(
+    'ಈ ಅಪರಿಚಿತ ಕಾನೂನು ಪ್ರಶ್ನೆ',
+    { language: 'Kannada' }
+  )
+
+  assert.equal(result.predicted_category, 'General')
+  assert.equal(result.is_uncertain, true)
+  assert.equal(result.confidence, null)
+})
+
 test('uses the prediction by default and preserves a manual category correction', () => {
   const prediction = { predicted_category: 'Property Law' }
 
   assert.equal(
-    categoryAfterPrediction('General', prediction, false),
+    categoryAfterPrediction('General', { ...prediction, is_uncertain: false }, false),
     'Property Law'
   )
   assert.equal(
-    categoryAfterPrediction('Family Law', prediction, true),
+    categoryAfterPrediction('Family Law', { ...prediction, is_uncertain: false }, true),
     'Family Law'
+  )
+  assert.equal(
+    categoryAfterPrediction('General', { ...prediction, is_uncertain: true }, false),
+    'General'
   )
 })
 

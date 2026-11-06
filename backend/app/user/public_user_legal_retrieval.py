@@ -153,18 +153,19 @@ def retrieve_legal_documents(question: str, top_k: int = 5) -> list[dict]:
         normalize_embeddings=True,
         show_progress_bar=False,
     )
-    _, matching_ids = index.search(
+    similarity_scores, matching_ids = index.search(
         np.asarray(query_embedding, dtype=np.float32),
         top_k,
     )
-    vector_ids = [
-        int(vector_id)
-        for vector_id in matching_ids[0]
+    matches = [
+        (int(vector_id), float(score))
+        for vector_id, score in zip(matching_ids[0], similarity_scores[0])
         if vector_id >= 0
     ]
-    if not vector_ids:
+    if not matches:
         return []
 
+    vector_ids = [vector_id for vector_id, _ in matches]
     placeholders = ",".join("?" for _ in vector_ids)
     with closing(sqlite3.connect(database_path)) as connection:
         records = connection.execute(
@@ -181,7 +182,7 @@ def retrieve_legal_documents(question: str, top_k: int = 5) -> list[dict]:
     documents_by_id = {record[0]: record[1:] for record in records}
 
     results = []
-    for vector_id in vector_ids:
+    for vector_id, similarity_score in matches:
         record = documents_by_id.get(vector_id)
         if record is None:
             continue
@@ -209,6 +210,7 @@ def retrieve_legal_documents(question: str, top_k: int = 5) -> list[dict]:
                 "issue_date": issue_date,
                 "short_description": short_description,
                 "excerpt": excerpt,
+                "cosine_similarity": similarity_score,
                 "source_verified": False,
                 "dataset_url": DATASET_SOURCE_URL,
             }

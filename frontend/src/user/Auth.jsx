@@ -1,25 +1,17 @@
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import './Auth.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 
 const roles = [
-  {
-    value: 'public_user',
-    title: 'Public User',
-    icon: '♙',
-    description: 'Get legal guidance, find lawyers and manage your queries.'
-  },
-  {
-    value: 'lawyer',
-    title: 'Lawyer',
-    icon: '⚖',
-    description: 'Manage your profile, consultations and client requests.'
-  }
+  { value: 'public_user', title: 'publicUser', description: 'publicUserDescription', icon: '♙' },
+  { value: 'lawyer', title: 'lawyer', description: 'lawyerDescription', icon: '⚖' },
 ]
 
 function Auth() {
+  const { t } = useTranslation()
   const [mode, setMode] = useState('login')
   const [role, setRole] = useState('public_user')
   const [name, setName] = useState('')
@@ -34,18 +26,18 @@ function Auth() {
     setError('')
 
     if (!email.trim() || !password) {
-      setError('Please enter your email and password.')
+      setError(t('auth.enterCredentials'))
       return
     }
 
     if (mode === 'signup' && !name.trim()) {
-      setError('Please enter your full name.')
+      setError(t('auth.enterName'))
       return
     }
 
     // Only public users can register through public signup.
     if (mode === 'signup' && !['public_user', 'lawyer'].includes(role)) {
-      setError('Only Public User and Lawyer accounts can sign up here.')
+      setError(t('auth.signupRoles'))
       return
     }
 
@@ -76,20 +68,20 @@ function Auth() {
       const data = await response.json().catch(() => ({}))
 
       if (!response.ok) {
-        throw new Error(data.detail || 'Authentication failed.')
+        throw new Error(data.detail || t('auth.authenticationFailed'))
       }
 
       if (mode === 'signup') {
         setMode('login')
         setPassword('')
-        setError('Account created. Please log in.')
+        setError(t('auth.accountCreated'))
         return
       }
 
       // Always use the role returned by the backend.
       if (!data.access_token || !data.user?.role) {
         throw new Error(
-          'The authentication response is incomplete. Check the backend contract.'
+          t('auth.incompleteResponse')
         )
       }
 
@@ -106,7 +98,7 @@ function Auth() {
       const dashboard = dashboardRoutes[verifiedRole]
 
       if (!dashboard) {
-        throw new Error('Your account has an unsupported role.')
+        throw new Error(t('auth.unsupportedRole'))
       }
 
       sessionStorage.removeItem('activeDashboard')
@@ -122,7 +114,7 @@ function Auth() {
       }
       window.location.assign(dashboard)
     } catch (err) {
-      setError(err.message || 'Could not connect to the server.')
+      setError(err.message || t('auth.authenticationFailed'))
     } finally {
       setLoading(false)
     }
@@ -140,79 +132,79 @@ function Auth() {
         </a>
 
         <nav>
-          <a href="/">Home</a>
-          <a href="/staff.html">Staff Portal</a>
+          <a href="/">{t('auth.home')}</a>
+          <a href="/staff.html">{t('auth.staffPortal')}</a>
         </nav>
       </header>
 
       <main className="auth-layout">
         <section className="auth-intro">
           <span className="auth-eyebrow">
-            ACCESSIBLE · RELIABLE · PEOPLE-FIRST
+            {t('auth.eyebrow')}
           </span>
 
           <h1>
-            Welcome to<br />
+            {t('auth.welcome')}<br />
             <span>NyayaMarga</span>
           </h1>
 
-          <h2>Your Legal Companion</h2>
+          <h2>{t('auth.tagline')}</h2>
 
           <p className="auth-intro-copy">
-            Access reliable legal information, connect with verified
-            lawyers and get guidance — all in one place.
+            {t('auth.intro')}
           </p>
 
           <div className="auth-features">
             <div className="auth-feature">
               <span className="feature-icon blue">▤</span>
               <div>
-                <strong>AI Legal Assistant</strong>
-                <p>Get general information for your legal questions.</p>
+                <strong>{t('auth.assistant')}</strong>
+                <p>{t('auth.assistantDescription')}</p>
               </div>
             </div>
 
             <div className="auth-feature">
               <span className="feature-icon green">⌕</span>
               <div>
-                <strong>Find a Lawyer</strong>
-                <p>Explore legal professionals for your needs.</p>
+                <strong>{t('auth.findLawyer')}</strong>
+                <p>{t('auth.findLawyerDescription')}</p>
               </div>
             </div>
 
             <div className="auth-feature">
               <span className="feature-icon orange">▦</span>
               <div>
-                <strong>Request Consultation</strong>
-                <p>Send consultation requests to lawyers.</p>
+                <strong>{t('auth.consultation')}</strong>
+                <p>{t('auth.consultationDescription')}</p>
               </div>
             </div>
 
             <div className="auth-feature">
               <span className="feature-icon purple">▧</span>
               <div>
-                <strong>Legal Resources</strong>
-                <p>Explore useful legal information and guides.</p>
+                <strong>{t('auth.resources')}</strong>
+                <p>{t('auth.resourcesDescription')}</p>
               </div>
             </div>
           </div>
 
           <div className="auth-quote">
             <span>“</span>
-            <p>Justice made accessible for everyone.</p>
+            <p>{t('auth.quote')}</p>
           </div>
         </section>
 
         <section className="auth-card" id="auth-form">
           <div className="auth-form-content">
             <h2>
-              {mode === 'login' ? 'Login to ' : 'Create your '}
+              {mode === 'login' ? `${t('auth.loginTo')} ` : `${t('auth.createYour')} `}
               <span>NyayaMarga</span>
             </h2>
 
             <p className="auth-subtitle">
-              Select your account type and{' '}
-              {mode === 'login' ? 'login' : 'register'} to continue
+              {t('auth.selectAccount', {
+                action: t(mode === 'login' ? 'auth.loginAction' : 'auth.registerAction'),
+              })}
             </p>
 
             <div className="role-grid">
@@ -229,8 +221,8 @@ function Auth() {
                   disabled={mode === 'signup' && !['public_user', 'lawyer'].includes(item.value)}
                 >
                   <span className="role-icon">{item.icon}</span>
-                  <strong>{item.title}</strong>
-                  <small>{item.description}</small>
+                  <strong>{t(`auth.${item.title}`)}</strong>
+                  <small>{t(`auth.${item.description}`)}</small>
                   <span className="role-radio">
                     {role === item.value ? '●' : '○'}
                   </span>
@@ -241,11 +233,11 @@ function Auth() {
             <form onSubmit={handleSubmit} className="auth-form">
               {mode === 'signup' && (
                 <label className="auth-input">
-                  <span>Full Name</span>
+                  <span>{t('auth.fullName')}</span>
                   <input
                     value={name}
                     onChange={e => setName(e.target.value)}
-                    placeholder="Enter your full name"
+                    placeholder={t('auth.enterFullName')}
                     autoComplete="name"
                     required
                   />
@@ -253,25 +245,25 @@ function Auth() {
               )}
 
               <label className="auth-input">
-                <span>Email Address</span>
+                <span>{t('auth.email')}</span>
                 <input
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  placeholder="Enter your email address"
+                  placeholder={t('auth.enterEmail')}
                   autoComplete="email"
                   required
                 />
               </label>
 
               <label className="auth-input">
-                <span>Password</span>
+                <span>{t('auth.password')}</span>
                 <div className="password-field">
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={e => setPassword(e.target.value)}
-                    placeholder="Enter your password"
+                    placeholder={t('auth.enterPassword')}
                     autoComplete={
                       mode === 'login' ? 'current-password' : 'new-password'
                     }
@@ -282,9 +274,9 @@ function Auth() {
                     type="button"
                     className="password-toggle"
                     onClick={() => setShowPassword(v => !v)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                   >
-                    {showPassword ? 'Hide' : 'Show'}
+                    {showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                   </button>
                 </div>
               </label>
@@ -292,7 +284,7 @@ function Auth() {
               {mode === 'login' && (
                 <div className="forgot-row">
                   <a href="mailto:support@NyayaMarga.example?subject=Password%20Reset">
-                    Forgot Password?
+                    {t('auth.forgotPassword')}
                   </a>
                 </div>
               )}
@@ -309,21 +301,21 @@ function Auth() {
                 disabled={loading}
               >
                 {loading
-                  ? 'Please wait...'
+                  ? t('auth.pleaseWait')
                   : mode === 'login'
-                    ? 'Login'
-                    : 'Create Account'}
+                    ? t('auth.login')
+                    : t('auth.createAccount')}
               </button>
             </form>
 
             <div className="auth-or">
-              <span>OR</span>
+              <span>{t('auth.or')}</span>
             </div>
 
             <p className="auth-switch">
               {mode === 'login'
-                ? "Don't have an account?"
-                : 'Already have an account?'}{' '}
+                ? t('auth.noAccount')
+                : t('auth.hasAccount')}{' '}
               <button
                 type="button"
                 onClick={() => {
@@ -331,13 +323,12 @@ function Auth() {
                   setError('')
                 }}
               >
-                {mode === 'login' ? 'Sign Up' : 'Login'}
+                {mode === 'login' ? t('auth.signUp') : t('auth.login')}
               </button>
             </p>
 
             <p className="auth-disclaimer">
-              General legal information only. For advice about your situation,
-              consult a qualified lawyer.
+              {t('auth.disclaimer')}
             </p>
           </div>
         </section>

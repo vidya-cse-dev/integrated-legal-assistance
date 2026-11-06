@@ -1,0 +1,22 @@
+[
+  {
+    "case_no": "DEMO-CASE-001",
+    "title": "DEMO DATA - Sample property matter",
+    "case_type": "Civil",
+    "court_name": "DEMO COURT",
+    "date_filed": "2026-01-02",
+    "decision_date": "",
+    "status": "pending",
+    "adjournments": "1"
+  },
+  {
+    "case_no": "DEMO-CASE-002",
+    "title": "DEMO DATA - Sample consumer matter",
+    "case_type": "Consumer",
+    "court_name": "DEMO COURT",
+    "date_filed": "2025-11-10",
+    "decision_date": "2026-02-15",
+    "status": "disposed",
+    "adjournments": "2"
+  }
+]

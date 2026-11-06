@@ -389,12 +389,16 @@ function LegalQuery() {
                   classifiedLanguage === (language || 'English') && (
                   <>
                     {classification.classification_method === 'multilingual_keyword_fallback'
-                      ? <>No matching {language} legal keywords were recognized. Please select the closest category manually. </>
+                      ? <>No matching {language} legal keywords were recognized. Please select the closest category manually.</>
                       : classification.classification_method === 'keyword_match'
                       ? <>Matched legal keyword <strong>{classification.matched_keyword}</strong>: </>
                       : 'AI-predicted legal category: '}
-                    <strong>{classification.predicted_category}</strong>
-                    {classification.is_uncertain && ' — prediction is uncertain; please review it.'}
+                    {classification.classification_method !== 'multilingual_keyword_fallback' && (
+                      <>
+                        <strong>{classification.predicted_category}</strong>
+                        {classification.is_uncertain && ' — prediction is uncertain; please review it.'}
+                      </>
+                    )}
                   </>
                 )}
                 {classificationError && (

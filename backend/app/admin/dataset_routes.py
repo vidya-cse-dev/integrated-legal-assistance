@@ -1,22 +1,32 @@
 
 import csv
-import io
 import json
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 from zipfile import BadZipFile
 
 import pandas as pd
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from openpyxl.utils.exceptions import InvalidFileException
+from fastapi.responses import Response
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.admin.dataset_validation import validate_dataset
-from app.core.security import Principal, require_admin, require_approved_staff
+from app.core.security import (
+    Principal,
+    get_current_principal,
+    require_admin,
+    require_approved_staff,
+)
 from app.db.database import get_db
 from app.models.dataset_upload import DatasetUpload
+from app.services.data_ingestion import (
+    DOMAIN_REQUIRED_FIELDS,
+    SUPPORTED_FORMATS,
+    SUPPORTED_DOMAINS,
+    build_ingestion_report,
+    prepare_ingestion,
+)
 from app.services.audit import record_audit
 from app.services.notifications import send_admin_email
 
@@ -26,6 +36,7 @@ UPLOAD_DIR = Path(__file__).resolve().parents[3] / "uploads" / "datasets"
 MAX_FILE_SIZE = 20 * 1024 * 1024
 
 MAX_PREVIEW_ROWS = 25
+INGESTION_PREVIEW_ROWS = 10
 
 
 def _report(record: DatasetUpload) -> dict:
@@ -53,46 +64,10 @@ def _dataset_summary(record: DatasetUpload) -> dict:
     }
 
 
-def _load_dataframe(content: bytes, extension: str) -> tuple[pd.DataFrame, list[str]]:
-    if extension == ".csv":
-        raw_headers = next(
-            csv.reader(io.StringIO(content.decode("utf-8-sig"), newline=""), strict=True),
-            [],
-        )
-        dataframe = pd.read_csv(io.BytesIO(content), dtype=object)
-    else:
-        dataframe = pd.read_excel(
-            io.BytesIO(content),
-            engine="openpyxl",
-            dtype=object,
-        )
-        raw_headers = list(dataframe.columns)
-    normalized_headers = [str(column).strip().casefold() for column in raw_headers]
-    normalized_columns = [
-        str(column).strip().casefold() for column in dataframe.columns
-    ]
-    duplicates = sorted(
-        {
-            column
-            for column in normalized_headers
-            if normalized_headers.count(column) > 1
-        }
-    )
-    seen: dict[str, int] = {}
-    unique_columns = []
-    for column in normalized_columns:
-        seen[column] = seen.get(column, 0) + 1
-        unique_columns.append(
-            column if seen[column] == 1 else f"{column}__duplicate_{seen[column]}"
-        )
-    dataframe.columns = unique_columns
-    return dataframe, duplicates
-
-
 def _read_stored_dataframe(record: DatasetUpload) -> pd.DataFrame:
-    stored_path = (UPLOAD_DIR / record.stored_filename).resolve()
-    if stored_path.parent != UPLOAD_DIR.resolve() or not stored_path.is_file():
-        raise HTTPException(status_code=404, detail="Stored dataset is unavailable.")
+    report = _report(record)
+    canonical_filename = report.get("canonical_filename")
+    stored_path = _stored_dataset_path(canonical_filename or record.stored_filename)
     try:
         if stored_path.suffix.lower() == ".csv":
             dataframe = pd.read_csv(
@@ -112,7 +87,7 @@ def _read_stored_dataframe(record: DatasetUpload) -> pd.DataFrame:
                 status_code=422,
                 detail="Stored dataset format is unsupported.",
             )
-        columns = _report(record).get("columns")
+        columns = report.get("columns")
         if isinstance(columns, list):
             preview_columns = [str(column) for column in columns[: len(dataframe.columns)]]
             dataframe = dataframe.iloc[:, : len(preview_columns)].copy()
@@ -126,9 +101,9 @@ def _read_stored_dataframe(record: DatasetUpload) -> pd.DataFrame:
 
 
 def _read_full_stored_dataframe(record: DatasetUpload) -> pd.DataFrame:
-    stored_path = (UPLOAD_DIR / record.stored_filename).resolve()
-    if stored_path.parent != UPLOAD_DIR.resolve() or not stored_path.is_file():
-        raise HTTPException(status_code=404, detail="Stored dataset is unavailable.")
+    report = _report(record)
+    canonical_filename = report.get("canonical_filename")
+    stored_path = _stored_dataset_path(canonical_filename or record.stored_filename)
     try:
         if stored_path.suffix.lower() == ".csv":
             dataframe = pd.read_csv(stored_path, dtype=object)
@@ -143,7 +118,7 @@ def _read_full_stored_dataframe(record: DatasetUpload) -> pd.DataFrame:
                 status_code=422,
                 detail="Stored dataset format is unsupported.",
             )
-        report_columns = _report(record).get("columns")
+        report_columns = report.get("columns")
         if isinstance(report_columns, list) and len(report_columns) == len(dataframe.columns):
             dataframe.columns = [str(column).strip().casefold() for column in report_columns]
         else:
@@ -154,6 +129,164 @@ def _read_full_stored_dataframe(record: DatasetUpload) -> pd.DataFrame:
             status_code=422,
             detail="Stored dataset could not be read for analytics.",
         ) from exc
+
+
+def _stored_dataset_path(filename: str) -> Path:
+    if not filename or Path(filename).name != filename:
+        raise HTTPException(status_code=404, detail="Stored dataset is unavailable.")
+    stored_path = (UPLOAD_DIR / filename).resolve()
+    if stored_path.parent != UPLOAD_DIR.resolve() or not stored_path.is_file():
+        raise HTTPException(status_code=404, detail="Stored dataset is unavailable.")
+    return stored_path
+
+
+def _serialized_standardized_data(dataframe: pd.DataFrame) -> bytes:
+    return dataframe.to_csv(index=False, lineterminator="\n").encode("utf-8")
+
+
+async def _read_upload(file: UploadFile) -> bytes:
+    content = await file.read(MAX_FILE_SIZE + 1)
+    if not content:
+        raise HTTPException(status_code=400, detail="The file is empty.")
+    if len(content) > MAX_FILE_SIZE:
+        raise HTTPException(status_code=413, detail="Maximum upload size is 20 MB.")
+    return content
+
+
+def _validate_ingestion_domain(domain: str) -> None:
+    if domain not in SUPPORTED_DOMAINS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unsupported dataset type. Choose one of: {', '.join(SUPPORTED_DOMAINS)}.",
+        )
+
+
+def _prepare_uploaded_data(
+    content: bytes,
+    filename: str,
+    domain: str,
+    mappings: dict[str, str] | None = None,
+):
+    _validate_ingestion_domain(domain)
+    try:
+        return prepare_ingestion(content, filename, domain, mappings)
+    except ImportError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="A parser dependency for this file format is unavailable.",
+        ) from exc
+    except (
+        csv.Error,
+        ValueError,
+        OSError,
+        BadZipFile,
+        UnicodeDecodeError,
+        pd.errors.ParserError,
+    ) as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc) if isinstance(exc, ValueError) else "Could not safely parse the uploaded dataset.",
+        ) from exc
+
+
+def _save_dataset_upload(
+    *,
+    original_name: str,
+    content: bytes,
+    dataframe: pd.DataFrame,
+    validation_report: dict,
+    db: Session,
+    principal: Principal,
+) -> DatasetUpload:
+    detected_format = validation_report["detected_format"]
+    stored_extension = {
+        "CSV": ".csv",
+        "XLS": ".xls",
+        "XLSX": ".xlsx",
+        "JSON": ".json",
+        "XML": ".xml",
+        "TXT": ".txt",
+        "PDF": ".pdf",
+    }[detected_format]
+    validation_report["file_size_bytes"] = len(content)
+    validation_report["outcome"] = (
+        "accepted_with_warnings"
+        if validation_report["validation_status"] == "valid"
+        and validation_report["warnings"]
+        else "awaiting_approval"
+        if validation_report["validation_status"] == "valid"
+        else "stored_for_review"
+    )
+    validation_report["processing_status"] = (
+        "awaiting_approval"
+        if validation_report["validation_status"] == "valid"
+        else "validation_failed"
+    )
+    stored_path: Path | None = None
+    canonical_path: Path | None = None
+    try:
+        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        file_id = uuid.uuid4().hex
+        stored_name = f"{file_id}{stored_extension}"
+        canonical_name = f"{file_id}.canonical.csv"
+        stored_path = UPLOAD_DIR / stored_name
+        canonical_path = UPLOAD_DIR / canonical_name
+        stored_path.write_bytes(content)
+        canonical_path.write_bytes(_serialized_standardized_data(dataframe))
+        validation_report["canonical_filename"] = canonical_name
+        record = DatasetUpload(
+            filename=original_name,
+            stored_filename=stored_name,
+            uploaded_by=principal.user.email,
+            validation_status=validation_report["validation_status"],
+            approval_status="pending",
+            validation_report=json.dumps(validation_report, separators=(",", ":")),
+        )
+        db.add(record)
+        db.flush()
+        record_audit(
+            db,
+            actor_id=principal.user.id,
+            action="dataset_uploaded",
+            record_type="dataset",
+            record_id=record.id,
+            details={
+                "validation_status": record.validation_status,
+                "row_count": validation_report["total_rows"],
+                "invalid_rows": validation_report["invalid_rows"],
+                "detected_format": detected_format,
+                "dataset_type": validation_report["dataset_type"],
+            },
+        )
+        db.commit()
+        db.refresh(record)
+        send_admin_email(
+            subject=f"Dataset approval required: {record.filename}",
+            body=(
+                "A new court dataset has been uploaded and requires admin review.\n\n"
+                f"Dataset ID: {record.id}\n"
+                f"Filename: {record.filename}\n"
+                f"Uploaded by: {record.uploaded_by}\n"
+                f"Rows: {validation_report['total_rows']}\n"
+                f"Detected format: {detected_format}\n"
+                f"Validation status: {record.validation_status}\n"
+                "Approval status: Pending\n\n"
+                "Open the NyayaMarga Admin Dashboard to review this dataset."
+            ),
+        )
+        return record
+    except OSError as exc:
+        db.rollback()
+        for path in (stored_path, canonical_path):
+            if path is not None and path.exists():
+                path.unlink()
+        raise HTTPException(status_code=500, detail="Dataset files could not be stored.") from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        for path in (stored_path, canonical_path):
+            if path is not None and path.exists():
+                path.unlink()
+        raise HTTPException(status_code=500, detail="Dataset metadata could not be saved.") from exc
 
 
 @router.get("/analytics/mine")
@@ -182,6 +315,9 @@ def get_my_dataset_analytics(
         record
         for record in available_records
         if _report(record).get("invalid_rows", 0) == 0
+        and not _report(record).get("archived_at")
+        and _report(record).get("dataset_type", "court_cases")
+        in {"court_cases", "historical_cases"}
     ]
     selected = next(
         (record for record in available if record.id == dataset_id),
@@ -497,122 +633,108 @@ def get_my_dataset_analytics(
 @router.post("/upload")
 async def upload_dataset(
     file: UploadFile = File(...),
+    dataset_type: str = Form("court_cases"),
     db: Session = Depends(get_db),
     principal: Principal = Depends(require_approved_staff),
 ):
     original_name = Path(file.filename or "").name
-    extension = Path(original_name).suffix.lower()
-
-    if extension not in {".csv", ".xlsx"}:
-        raise HTTPException(
-            status_code=400,
-            detail="Only CSV and XLSX files are supported.",
-        )
-
-    content = await file.read(MAX_FILE_SIZE + 1)
-
-    if not content:
-        raise HTTPException(status_code=400, detail="The file is empty.")
-
-    if len(content) > MAX_FILE_SIZE:
-        raise HTTPException(
-            status_code=413,
-            detail="Maximum upload size is 20 MB.",
-        )
-
-    try:
-        dataframe, duplicate_headers = _load_dataframe(content, extension)
-        validation_report = validate_dataset(dataframe, duplicate_headers)
-    except (
-        BadZipFile,
-        csv.Error,
-        InvalidFileException,
-        UnicodeDecodeError,
-        pd.errors.ParserError,
-        ValueError,
-        OSError,
-    ) as exc:
-        raise HTTPException(
-            status_code=400,
-            detail="Could not parse the uploaded dataset. Check that it is a well-formed CSV or XLSX file.",
-        ) from exc
-
-    validation_report["file_size_bytes"] = len(content)
-    validation_report["outcome"] = (
-        "accepted_with_warnings"
-        if validation_report["validation_status"] == "valid"
-        and validation_report["warnings"]
-        else "awaiting_approval"
-        if validation_report["validation_status"] == "valid"
-        else "stored_for_review"
+    content = await _read_upload(file)
+    dataframe, validation_report, _ = _prepare_uploaded_data(
+        content,
+        original_name,
+        dataset_type,
     )
-    stored_path: Path | None = None
-    try:
-        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-        stored_name = f"{uuid.uuid4().hex}{extension}"
-        stored_path = UPLOAD_DIR / stored_name
-        try:
-            stored_path.write_bytes(content)
-        except OSError as exc:
-            if stored_path.exists():
-                stored_path.unlink()
-            raise HTTPException(
-                status_code=500,
-                detail="Dataset file could not be stored.",
-            ) from exc
+    record = _save_dataset_upload(
+        original_name=original_name,
+        content=content,
+        dataframe=dataframe,
+        validation_report=validation_report,
+        db=db,
+        principal=principal,
+    )
+    return _dataset_summary(record)
 
-        record = DatasetUpload(
-            filename=original_name,
-            stored_filename=stored_name,
-            uploaded_by=principal.user.email,
-            validation_status=validation_report["validation_status"],
-            approval_status="pending",
-            validation_report=json.dumps(validation_report, separators=(",", ":")),
-        )
 
-        try:
-            db.add(record)
-            db.flush()
-            record_audit(
-                db,
-                actor_id=principal.user.id,
-                action="dataset_uploaded",
-                record_type="dataset",
-                record_id=record.id,
-                details={
-                    "validation_status": record.validation_status,
-                    "row_count": validation_report["total_rows"],
-                    "invalid_rows": validation_report["invalid_rows"],
-                },
+@router.post("/ingestion/preview")
+async def preview_ingestion(
+    file: UploadFile = File(...),
+    dataset_type: str = Form("court_cases"),
+    field_mappings: str | None = Form(None),
+    principal: Principal = Depends(require_approved_staff),
+):
+    del principal
+    original_name = Path(file.filename or "").name
+    content = await _read_upload(file)
+    mappings = _parse_field_mappings(field_mappings) if field_mappings is not None else None
+    dataframe, report, parsed = _prepare_uploaded_data(
+        content,
+        original_name,
+        dataset_type,
+        mappings,
+    )
+    return {
+        "filename": original_name,
+        "supported_formats": SUPPORTED_FORMATS,
+        "dataset_type": dataset_type,
+        "required_fields": DOMAIN_REQUIRED_FIELDS[dataset_type],
+        "source_columns": list(parsed.dataframe.columns),
+        "detected_format": parsed.detected_format,
+        "field_mappings": report["field_mappings"],
+        "mapping_candidates": report["mapping_candidates"],
+        "report": {
+            **report,
+            "file_size_bytes": len(content),
+            "preview_limit": INGESTION_PREVIEW_ROWS,
+        },
+        "preview_rows": json.loads(
+            dataframe.head(INGESTION_PREVIEW_ROWS).to_json(
+                orient="records",
+                date_format="iso",
+                default_handler=str,
             )
-            db.commit()
-        except SQLAlchemyError as exc:
-            db.rollback()
-            if stored_path.exists():
-                stored_path.unlink()
-            raise HTTPException(
-                status_code=500,
-                detail="Dataset metadata could not be saved.",
-            ) from exc
-        db.refresh(record)
+        ),
+    }
 
-        send_admin_email(
-            subject=f"Dataset approval required: {record.filename}",
-            body=(
-                "A new court dataset has been uploaded and requires admin review.\n\n"
-                f"Dataset ID: {record.id}\n"
-                f"Filename: {record.filename}\n"
-                f"Uploaded by: {record.uploaded_by}\n"
-                f"Rows: {validation_report['total_rows']}\n"
-                f"Validation status: {record.validation_status}\n"
-                "Approval status: Pending\n\n"
-                "Open the NyayaMarga Admin Dashboard to review this dataset."
-            ),
-        )
 
-        return _dataset_summary(record)
-    except HTTPException:
-        raise
+@router.post("/ingestion/import")
+async def import_ingested_dataset(
+    file: UploadFile = File(...),
+    dataset_type: str = Form("court_cases"),
+    field_mappings: str = Form("{}"),
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require_approved_staff),
+):
+    original_name = Path(file.filename or "").name
+    content = await _read_upload(file)
+    mappings = _parse_field_mappings(field_mappings)
+    dataframe, validation_report, _ = _prepare_uploaded_data(
+        content,
+        original_name,
+        dataset_type,
+        mappings,
+    )
+    record = _save_dataset_upload(
+        original_name=original_name,
+        content=content,
+        dataframe=dataframe,
+        validation_report=validation_report,
+        db=db,
+        principal=principal,
+    )
+    return _dataset_summary(record)
+
+
+def _parse_field_mappings(field_mappings: str) -> dict[str, str]:
+    try:
+        mappings = json.loads(field_mappings)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=422, detail="Field mappings must be valid JSON.") from exc
+    if not isinstance(mappings, dict) or not all(
+        isinstance(target, str) and isinstance(source, str)
+        for target, source in mappings.items()
+    ):
+        raise HTTPException(status_code=422, detail="Field mappings must map standardized names to source columns.")
+    return mappings
 
 
 @router.get("")
@@ -644,6 +766,80 @@ def list_my_datasets(
         .all()
     )
     return [_dataset_summary(record) for record in records]
+
+
+@router.get("/{dataset_id}/report")
+def download_ingestion_report(
+    dataset_id: int,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(get_current_principal),
+):
+    record = db.get(DatasetUpload, dataset_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Dataset not found.")
+    if principal.user.role != "admin" and record.uploaded_by != principal.user.email:
+        raise HTTPException(status_code=404, detail="Dataset not found.")
+    report = _report(record)
+    export = build_ingestion_report(
+        filename=record.filename,
+        file_size_bytes=int(report.get("file_size_bytes", 0)),
+        report=report,
+        created_at=record.created_at,
+    )
+    export.update({
+        "dataset_id": record.id,
+        "uploaded_by": record.uploaded_by,
+        "approval_status": record.approval_status,
+        "archived_at": report.get("archived_at"),
+        "reviewed_at": record.reviewed_at.isoformat() + "Z" if record.reviewed_at else None,
+    })
+    return Response(
+        content=json.dumps(export, ensure_ascii=False, indent=2),
+        media_type="application/json",
+        headers={
+            "Content-Disposition": f'attachment; filename="dataset-{record.id}-ingestion-report.json"'
+        },
+    )
+
+
+@router.patch("/{dataset_id}/archive")
+def archive_dataset(
+    dataset_id: int,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require_admin),
+):
+    record = (
+        db.query(DatasetUpload)
+        .filter(DatasetUpload.id == dataset_id)
+        .with_for_update()
+        .first()
+    )
+    if record is None:
+        raise HTTPException(status_code=404, detail="Dataset not found.")
+    if record.approval_status == "pending":
+        raise HTTPException(
+            status_code=409,
+            detail="Resolve the pending approval before archiving this dataset.",
+        )
+    report = _report(record)
+    if report.get("archived_at"):
+        raise HTTPException(status_code=409, detail="This dataset is already archived.")
+
+    archived_at = datetime.now(timezone.utc)
+    report["archived_at"] = archived_at.isoformat().replace("+00:00", "Z")
+    report["archived_by"] = principal.user.email
+    record.validation_report = json.dumps(report, separators=(",", ":"))
+    record_audit(
+        db,
+        actor_id=principal.user.id,
+        action="dataset_archived",
+        record_type="dataset",
+        record_id=record.id,
+        details={"validation_status": record.validation_status},
+    )
+    db.commit()
+    db.refresh(record)
+    return _dataset_summary(record)
 
 
 @router.get("/{dataset_id}/preview")
@@ -705,6 +901,8 @@ def review_dataset(
         )
 
     report = _report(record)
+    if report.get("archived_at"):
+        raise HTTPException(status_code=409, detail="Archived datasets cannot be reviewed.")
     if status == "approved" and (
         record.validation_status != "valid"
         or report.get("invalid_rows", 0) != 0

@@ -1228,6 +1228,29 @@
   border-radius: 12px;
 }
 
+.court-dataset-preview {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid #dce5f2;
+  border-radius: 10px;
+  background: #f8fafd;
+}
+
+.court-dataset-preview .court-case-controls {
+  margin: 0;
+}
+
+.court-dataset-preview .dataset-table-wrap {
+  max-width: 100%;
+  overflow: auto;
+}
+
+.court-dataset-preview table {
+  min-width: 100%;
+}
+
 .court-staff-services h3 {
   margin-top: 0;
 }

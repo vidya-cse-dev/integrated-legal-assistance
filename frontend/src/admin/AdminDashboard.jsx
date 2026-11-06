@@ -185,8 +185,10 @@ export default function AdminDashboard({ onHome }) {
   )
   const visibleDatasets = data.datasets.filter(
     dataset => (filter === 'all' ||
-      dataset.validation_status === filter ||
-      dataset.approval_status === filter) &&
+      (filter === 'archived'
+        ? Boolean(dataset.validation_report?.archived_at)
+        : !dataset.validation_report?.archived_at &&
+          (dataset.validation_status === filter || dataset.approval_status === filter))) &&
       dataset.filename.toLowerCase().includes(datasetSearch.trim().toLowerCase())
   )
   const visibleTickets = data.tickets.filter(
@@ -318,6 +320,37 @@ export default function AdminDashboard({ onHome }) {
       setMessage(error.message)
     } finally {
       setDatasetPreviewLoading(false)
+    }
+  }
+
+  async function archiveDataset(id) {
+    if (!window.confirm(t('admin.archiveDatasetConfirm'))) return
+    try {
+      await api(`/admin/datasets/${id}/archive`, { method: 'PATCH' })
+      setMessage(t('admin.datasetArchived', { id }))
+      await refresh()
+    } catch (error) {
+      setMessage(error.message)
+    }
+  }
+
+  async function downloadDatasetReport(dataset) {
+    try {
+      const response = await fetch(`${API}/admin/datasets/${dataset.id}/report`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (!response.ok) {
+        const result = await response.json().catch(() => null)
+        throw new Error(result?.detail || t('admin.datasetReportDownloadFailed'))
+      }
+      const url = URL.createObjectURL(await response.blob())
+      const link = window.document.createElement('a')
+      link.href = url
+      link.download = `dataset-${dataset.id}-ingestion-report.json`
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch (error) {
+      setMessage(error.message)
     }
   }
 
@@ -532,6 +565,7 @@ export default function AdminDashboard({ onHome }) {
             <option value="pending">{t('admin.pending')}</option>
             <option value="approved">{t('admin.approved')}</option>
             <option value="rejected">{t('admin.rejected')}</option>
+            <option value="archived">{t('admin.archived')}</option>
           </select>
         </label>
         {visibleRequests.length === 0 ? <p className="empty-state">{t('admin.noRegistrations')}</p> : (
@@ -600,12 +634,15 @@ export default function AdminDashboard({ onHome }) {
             {visibleDatasets.map(item => (
               <article className="approval-card" key={item.id}>
                 <div className="approval-card-top">
-                  <div className="approval-icon">CSV</div>
+                  <div className="approval-icon">{item.validation_report?.detected_format?.toUpperCase() || 'DATA'}</div>
                   <div className="approval-title">
                     <h3>{item.filename}</h3>
                     <p>{t('admin.uploadedBy')} {item.uploaded_by} · {t('admin.id')} {item.id}</p>
                   </div>
                   <span className={`status-pill status-${item.approval_status}`}>{t(`admin.${item.approval_status}`)}</span>
+                  {item.validation_report?.archived_at && (
+                    <span className="status-pill">{t('admin.archived')}</span>
+                  )}
                 </div>
                 <div className="approval-meta">
                   <span>{t('admin.validation')}: <strong className={`status-text-${item.validation_status}`}>{t(`admin.${item.validation_status}`)}</strong></span>
@@ -618,6 +655,16 @@ export default function AdminDashboard({ onHome }) {
                 <button className="secondary-button" onClick={() => showDatasetPreview(item.id)} disabled={datasetPreviewLoading}>
                   {datasetPreviewLoading && datasetPreview?.id === item.id ? t('admin.loadingPreview') : t('admin.validationDetails')}
                 </button>
+                <div className="approval-actions">
+                  <button className="secondary-button" onClick={() => downloadDatasetReport(item)}>
+                    {t('admin.downloadIngestionReport')}
+                  </button>
+                  {item.approval_status !== 'pending' && !item.validation_report?.archived_at && (
+                    <button className="danger-button" onClick={() => archiveDataset(item.id)}>
+                      {t('admin.archiveDataset')}
+                    </button>
+                  )}
+                </div>
                 {datasetPreview?.id === item.id && (
                   <div className="dataset-preview-panel">
                     <div className="dataset-preview-heading">

@@ -41,6 +41,7 @@ class LegalQueryKeywordClassificationTests(unittest.TestCase):
             "ನನ್ನ ಸಹೋದರಿಯ ವಿಚ್ಛೇದನಕ್ಕೆ ಸಹಾಯ ಬೇಕು": "Family Law",
             "ನನ್ನ ತಂದೆಯ ಜಮೀನು ವಿವಾದ": "Property Law",
             "ನನ್ನ ಸಂಬಳ ಪಾವತಿಸಿಲ್ಲ": "Employment Law",
+            "ಕಂಪನಿಯು ಯಾವುದೇ ಕಾರಣವಿಲ್ಲದೆ ನನ್ನನ್ನು ಕೆಲಸದಿಂದ ತೆಗೆದುಹಾಕಬಹುದೇ?": "Employment Law",
             "ದೋಷಪೂರಿತ ಉತ್ಪನ್ನಕ್ಕೆ ಮರುಪಾವತಿ ಕೊಡಲಿಲ್ಲ": "Consumer Rights",
             "ಯುಪಿಐ ವಂಚನೆ ಬಗ್ಗೆ ದೂರು": "Cyber Law",
             "ಕೊಲೆ ಬೆದರಿಕೆ ಬಂದಿದೆ": "Criminal Law",
@@ -59,6 +60,14 @@ class LegalQueryKeywordClassificationTests(unittest.TestCase):
         self.assertEqual(result["classification_method"], "keyword_match")
         self.assertEqual(result["matched_keyword"], "ವಿಚ್ಛೇದನ")
         self.assertIsNone(result["confidence"])
+
+    def test_kannada_firing_question_maps_to_employment_law(self):
+        question = "ಕಂಪನಿಯು ಯಾವುದೇ ಕಾರಣವಿಲ್ಲದೆ ನನ್ನನ್ನು ಕೆಲಸದಿಂದ ತೆಗೆದುಹಾಕಬಹುದೇ?"
+        result = classify_question(question)
+
+        self.assertEqual(result["predicted_category"], "Employment Law")
+        self.assertEqual(result["classification_method"], "keyword_match")
+        self.assertEqual(result["matched_keyword"], "ಕೆಲಸದಿಂದ ತೆಗೆದುಹಾಕ")
 
     def test_supported_indic_languages_match_common_employment_terms(self):
         examples = (

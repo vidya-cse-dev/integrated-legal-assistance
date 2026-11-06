@@ -1,0 +1,3 @@
+case_no,title,case_type,court_name,date_filed,decision_date,status,adjournments
+DEMO-CASE-001,DEMO DATA - Sample property matter,Civil,DEMO COURT,2026-01-02,,pending,1
+DEMO-CASE-002,DEMO DATA - Sample consumer matter,Consumer,DEMO COURT,2025-11-10,2026-02-15,disposed,2

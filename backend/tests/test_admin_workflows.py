@@ -209,6 +209,11 @@ class AdminWorkflowTests(unittest.TestCase):
 
     def test_admin_only_dataset_review_and_repeat_guard(self):
         path = f"/admin/datasets/{self.dataset.id}/review"
+        archive_path = f"/admin/datasets/{self.dataset.id}/archive"
+        self.assertEqual(
+            self.client.patch(archive_path, headers=self.admin_headers).status_code,
+            409,
+        )
         self.assertEqual(
             self.client.patch(
                 path,
@@ -227,9 +232,32 @@ class AdminWorkflowTests(unittest.TestCase):
         repeated = self.client.patch(
             path, data={"status": "rejected"}, headers=self.admin_headers
         )
-        self.assertEqual(repeated.status_code, 409)
+        self.assertEqual(repeated.status_code, 409        )
         denied_list = self.client.get("/admin/datasets", headers=self.staff_headers)
         self.assertEqual(denied_list.status_code, 403)
+        self.assertEqual(
+            self.client.patch(archive_path, headers=self.staff_headers).status_code,
+            403,
+        )
+        archived = self.client.patch(archive_path, headers=self.admin_headers)
+        self.assertEqual(archived.status_code, 200)
+        self.assertIsNotNone(archived.json()["validation_report"]["archived_at"])
+        report = self.client.get(
+            f"/admin/datasets/{self.dataset.id}/report",
+            headers=self.admin_headers,
+        )
+        self.assertEqual(report.status_code, 200)
+        self.assertIsNotNone(report.json()["archived_at"])
+        self.assertEqual(
+            self.session.query(AuditLog)
+            .filter_by(action="dataset_archived", record_id=self.dataset.id)
+            .count(),
+            1,
+        )
+        self.assertEqual(
+            self.client.patch(archive_path, headers=self.admin_headers).status_code,
+            409,
+        )
 
         invalid_dataset = DatasetUpload(
             filename="invalid.csv",
@@ -509,6 +537,24 @@ class AdminWorkflowTests(unittest.TestCase):
             headers=self.staff_headers,
         )
         self.assertEqual(selected.status_code, 200)
+        archived = self.client.patch(
+            f"/admin/datasets/{approved_upload.id}/archive",
+            headers=self.admin_headers,
+        )
+        self.assertEqual(archived.status_code, 200)
+        after_archive = self.client.get(
+            "/admin/datasets/analytics/mine",
+            headers=self.staff_headers,
+        )
+        self.assertNotIn(
+            approved_upload.id,
+            {item["id"] for item in after_archive.json()["available_datasets"]},
+        )
+        archived_selection = self.client.get(
+            f"/admin/datasets/analytics/mine?dataset_id={approved_upload.id}",
+            headers=self.staff_headers,
+        )
+        self.assertEqual(archived_selection.status_code, 404)
         hidden_upload = self.client.get(
             f"/admin/datasets/analytics/mine?dataset_id={other_staff_upload.id}",
             headers=self.staff_headers,
@@ -775,10 +821,10 @@ class AdminWorkflowTests(unittest.TestCase):
         self.assertEqual(response.json()["validation_report"]["total_rows"], 1)
         self.assertEqual(response.json()["validation_status"], "valid")
 
-    def test_dataset_upload_rejects_oversize_unsupported_and_malformed_files(self):
+    def test_dataset_upload_rejects_unsupported_binary_oversize_and_malformed_files(self):
         unsupported = self.client.post(
             "/admin/datasets/upload",
-            files={"file": ("cases.txt", b"not a dataset", "text/plain")},
+            files={"file": ("cases.exe", b"\x00\xffnot-text", "application/octet-stream")},
             headers=self.staff_headers,
         )
         self.assertEqual(unsupported.status_code, 400)
@@ -802,10 +848,97 @@ class AdminWorkflowTests(unittest.TestCase):
         self.assertEqual(malformed.status_code, 400)
         malformed_xlsx = self.client.post(
             "/admin/datasets/upload",
-            files={"file": ("broken.xlsx", b"not an XLSX archive", "application/octet-stream")},
+            files={"file": ("broken.xlsx", b"PKbroken", "application/octet-stream")},
             headers=self.staff_headers,
         )
         self.assertEqual(malformed_xlsx.status_code, 400)
+
+    def test_ingestion_preview_mapping_import_and_report_are_owner_scoped(self):
+        content = (
+            b"docket,title,case_type,court_name,date_filed\n"
+            b"MAP-001,Property matter,Civil,North Court,2026-01-02\n"
+        )
+        preview = self.client.post(
+            "/admin/datasets/ingestion/preview",
+            files={"file": ("mapped.csv", content, "text/csv")},
+            data={"dataset_type": "court_cases"},
+            headers=self.staff_headers,
+        )
+        self.assertEqual(preview.status_code, 200)
+        preview_data = preview.json()
+        self.assertEqual(preview_data["detected_format"], "CSV")
+        self.assertEqual(preview_data["source_columns"][0], "docket")
+        self.assertNotIn("case_number", preview_data["field_mappings"])
+        self.assertEqual(preview_data["preview_rows"][0]["docket"], "MAP-001")
+
+        mappings = {
+            "case_number": "docket",
+            "title": "title",
+            "case_type": "case_type",
+            "court_name": "court_name",
+            "filing_date": "date_filed",
+        }
+        checked = self.client.post(
+            "/admin/datasets/ingestion/preview",
+            files={"file": ("mapped.csv", content, "text/csv")},
+            data={
+                "dataset_type": "court_cases",
+                "field_mappings": json.dumps(mappings),
+            },
+            headers=self.staff_headers,
+        )
+        self.assertEqual(checked.status_code, 200)
+        self.assertEqual(checked.json()["report"]["validation_status"], "valid")
+        self.assertEqual(checked.json()["preview_rows"][0]["case_number"], "MAP-001")
+
+        with patch("app.admin.dataset_routes.send_admin_email", return_value=False):
+            imported = self.client.post(
+                "/admin/datasets/ingestion/import",
+                files={"file": ("mapped.csv", content, "text/csv")},
+                data={
+                    "dataset_type": "court_cases",
+                    "field_mappings": json.dumps(mappings),
+                },
+                headers=self.staff_headers,
+            )
+        self.assertEqual(imported.status_code, 200)
+        dataset = imported.json()
+        stored_record = self.session.get(DatasetUpload, dataset["id"])
+        self.assertEqual(dataset["approval_status"], "pending")
+        self.assertEqual(dataset["validation_report"]["field_mappings"], mappings)
+        self.assertEqual(dataset["validation_report"]["detected_format"], "CSV")
+        original_path = dataset_routes.UPLOAD_DIR / stored_record.stored_filename
+        canonical_path = dataset_routes.UPLOAD_DIR / dataset["validation_report"]["canonical_filename"]
+        self.assertEqual(original_path.read_bytes(), content)
+        self.assertIn("case_number", canonical_path.read_text(encoding="utf-8").splitlines()[0])
+
+        report_response = self.client.get(
+            f"/admin/datasets/{dataset['id']}/report",
+            headers=self.staff_headers,
+        )
+        self.assertEqual(report_response.status_code, 200)
+        report = report_response.json()
+        self.assertEqual(report["original_format"], "CSV")
+        self.assertEqual(report["valid_records"], 1)
+        self.assertEqual(report["field_mappings"], mappings)
+        denied = self.client.get(
+            f"/admin/datasets/{dataset['id']}/report",
+            headers=self.other_headers,
+        )
+        self.assertEqual(denied.status_code, 404)
+
+        approved = self.client.patch(
+            f"/admin/datasets/{dataset['id']}/review",
+            data={"status": "approved"},
+            headers=self.admin_headers,
+        )
+        self.assertEqual(approved.status_code, 200)
+        analytics = self.client.get(
+            "/admin/datasets/analytics/mine",
+            headers=self.staff_headers,
+        )
+        self.assertEqual(analytics.status_code, 200)
+        self.assertEqual(analytics.json()["dataset_cases"], 1)
 
     def test_case_submission_requires_approved_staff_and_court_scope(self):
         payload = {

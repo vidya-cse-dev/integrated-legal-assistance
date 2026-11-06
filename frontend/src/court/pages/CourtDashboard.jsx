@@ -10,27 +10,6 @@ import DatasetAnalyticsPage from './DatasetAnalyticsPage'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 
-const historicalClusters = [
-  {
-    name: 'Duration Group 1',
-    cases: 981788,
-    median: 4,
-    range: '1–11 days',
-  },
-  {
-    name: 'Duration Group 2',
-    cases: 1104787,
-    median: 31,
-    range: '12–80 days',
-  },
-  {
-    name: 'Duration Group 3',
-    cases: 1298832,
-    median: 197,
-    range: '81–1,554 days',
-  },
-]
-
 const formatNumber = (value) => value.toLocaleString('en-IN')
 
 function calculateDuration(filingDate, decisionDate) {
@@ -1080,37 +1059,11 @@ function CourtAnalytics({ onHome }) {
       <div className="court-notice">
         <div>
           <h3>{t('court.historicalAnalysis')}</h3>
-          <p>
-            Offline baseline from datasets/court/cleaned/justice_2018_training_candidate.csv,
-            summarized in datasets/court/kmeans_results/cluster_summary.csv.
-            It uses duration alone; source-data provenance is not independently
-            verified. New operational records do not update these counts.
-          </p>
-
-          <div className="court-daily-list">
-            {historicalClusters.map((cluster) => (
-              <div key={cluster.name}>
-                <p>
-                  <strong>{cluster.name}</strong>
-                  {' · '}
-                  {formatNumber(cluster.cases)} {t('court.cases')}
-                </p>
-                <p>
-                  {t('court.medianDuration')} {cluster.median} {t('court.days')}
-                  {' · '}
-                  {t('court.range')} {cluster.range}
-                </p>
-              </div>
-            ))}
-          </div>
+          <p>{t('court.historicalSeparate')}</p>
         </div>
       </div>
 
       {token && <CourtStaffServices token={token} cases={cases} onDatasetUploaded={() => setCaseRefresh(value => value + 1)} />}
-
-      <p className="court-analytics-note">
-        {t('court.historicalSeparate')}
-      </p>
       </>
       )}
     </section>

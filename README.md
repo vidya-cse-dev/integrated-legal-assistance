@@ -169,14 +169,66 @@ unavailable/empty metrics while the dataset column profile remains available.
 The uploaded dataset is not imported into or combined with live operational
 case records.
 
+### Format-independent dataset ingestion
+
+The court workspace's dataset ingestion flow detects and validates CSV, XLS,
+XLSX, JSON, XML, TXT, and PDF content. Detection uses file signatures and
+content parsing; the extension is only a hint. Uploads are limited to 20 MiB,
+200,000 records, 250 columns, and bounded workbook/PDF expansion. XLS uses
+`xlrd`, XLSX uses `openpyxl`, XML parsing rejects unsafe entities, and PDF
+extraction uses `pdfplumber`. Text-only PDFs are supported; scanned-image OCR
+is not performed.
+
+The flow is **Detect format and preview → review or correct field mappings →
+revalidate → import and submit for administrator approval**. The server
+preserves the uploaded bytes and stores a separate canonical CSV representation
+for structured data. Each dataset's existing `validation_report` metadata
+includes the detected schema and format, source SHA-256, field mappings,
+missing-value and duplicate counts, invalid row numbers, warnings,
+transformations, and approval/processing state. The uploader or an
+administrator can download the JSON ingestion report.
+Administrators can archive approved or rejected datasets; archival removes the
+dataset from staff analytics while retaining its original upload, canonical
+representation, report metadata, and audit event. Pending datasets must first
+complete their approval review.
+
+Domain choices are court cases, historical cases, lawyer profiles, public
+legal queries, and legal documents. Case fields such as `case_no`,
+`registration_date`, and `judgment_date` can map to canonical field names.
+Single unambiguous aliases are suggested; ambiguous required fields must be
+selected by the uploader. Court case datasets use the existing validation
+rules and, after administrator approval, the canonical representation feeds
+the existing uploaded-dataset descriptive analytics. Lawyer profiles,
+public queries, and legal documents are stored in their own normalized domain
+schemas, but importing them does not create lawyer accounts, retrain a model,
+or update the live RAG index. Their algorithm-specific preprocessing and
+authorization remain separate. Statistical outliers are warnings, not silent
+row removals; invalid rows remain visible in the report and prevent approval.
+
+Deterministic multi-format demo fixtures are generated with
+`python scripts\create_ingestion_samples.py` from the backend directory. All
+fixture records are marked as DEMO DATA and are not real cases or users.
+
+The Court Dashboard's live filing chart is a database aggregate, not a
+forecast. It does not currently run or display historical K-Means results:
+the referenced `datasets/court/cleaned/justice_2018_training_candidate.csv`
+source is not present in this checkout, so unreproducible cluster counts are
+not shown. Court model scripts and artifacts are not wired into the live
+dashboard.
+
 ## NLP legal-query classification
 
-The user layer includes an authenticated `POST /api/v1/legal-query/classify`
-endpoint. It classifies the question locally with a scikit-learn pipeline made
-of word/bigram TF-IDF features and Logistic Regression probabilities; it does
-not call Ollama. The frontend waits until the question has been idle for 650 ms,
-displays the predicted category and model probability, and lets users change
-the category before requesting the existing Ollama legal response.
+The public user layer exposes `POST /api/v1/legal-query/classify` without
+requiring authentication. Classification first checks curated English and
+selected Indic-language keywords. Otherwise, English questions use a local
+scikit-learn pipeline with word/bigram TF-IDF features and Logistic Regression.
+For selected non-English languages, an unmatched question in its native script
+returns an uncertain `General` result rather than being translated for
+classification. Keyword matches do not include a model confidence score; the
+model's probability is not a measure of real-world accuracy. This endpoint
+does not call Ollama. The frontend waits until the question has been idle for
+650 ms and lets users change the category before requesting the existing
+Ollama legal response.
 
 The starter data is `datasets/legal_query_classification.csv`. All rows are
 synthetic development examples written for this project, not real-world data

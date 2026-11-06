@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiErrorMessage, readApiResponse } from '../../apiErrors'
 
@@ -58,6 +58,10 @@ export default function CourtStaffServices({ token, cases, onDatasetUploaded }) 
   const [documents, setDocuments] = useState([])
   const [datasetFile, setDatasetFile] = useState(null)
   const [datasetResult, setDatasetResult] = useState(null)
+  const [datasetPreview, setDatasetPreview] = useState(null)
+  const [datasetType, setDatasetType] = useState('court_cases')
+  const [fieldMappings, setFieldMappings] = useState({})
+  const datasetInputRef = useRef(null)
   const [datasets, setDatasets] = useState([])
   const [datasetUploading, setDatasetUploading] = useState(false)
   const [datasetsLoading, setDatasetsLoading] = useState(true)
@@ -156,10 +160,9 @@ export default function CourtStaffServices({ token, cases, onDatasetUploaded }) 
     }
   }
 
-  async function uploadDataset(event) {
+  async function previewDataset(event) {
     event.preventDefault()
     if (datasetUploading) return
-    const formElement = event.currentTarget
     if (!datasetFile) {
       setError(t('court.chooseDataset'))
       return
@@ -174,34 +177,89 @@ export default function CourtStaffServices({ token, cases, onDatasetUploaded }) 
     try {
       const form = new FormData()
       form.append('file', datasetFile)
-      const response = await fetch(`${API}/admin/datasets/upload`, {
+      form.append('dataset_type', datasetType)
+      if (datasetPreview) form.append('field_mappings', JSON.stringify(fieldMappings))
+      const response = await fetch(`${API}/admin/datasets/ingestion/preview`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
         body: form,
       })
       const result = await readApiResponse(response)
       if (!response.ok) throw new Error(result?.detail || t('court.datasetUploadFailedWithStatus', { status: response.status }))
-      setDatasetResult(result)
-      setDatasets(current => [result, ...current.filter(item => item.id !== result.id)])
-      onDatasetUploaded?.()
-      setDatasetFile(null)
-      formElement.reset()
-      setMessage(
-        result.validation_status === 'valid'
-          ? t('court.datasetAwaitingReview', { filename: result.filename })
-          : t('court.datasetInvalidAwaitingReview', { filename: result.filename })
-      )
-      try {
-        setDatasets(await fetchMyDatasets(token, t))
-      } catch (refreshError) {
-        setError(t('court.uploadHistoryRefreshFailed', { error: apiErrorMessage(refreshError, t('court.requestFailed')) }))
-      }
+      setDatasetPreview(result)
+      setFieldMappings(result.field_mappings || {})
     } catch (err) {
-      setError(apiErrorMessage(err, t('court.datasetUploadFailed')))
+      setError(apiErrorMessage(err, t('court.datasetPreviewFailed')))
     } finally {
       setDatasetUploading(false)
     }
   }
+
+    async function confirmDatasetImport() {
+      if (!datasetFile || !datasetPreview || datasetUploading) return
+      const requiredFields = datasetPreview.required_fields || []
+      if (!requiredFields.every(field => fieldMappings[field])) {
+        setError(t('court.mapRequiredFields'))
+        return
+      }
+      setDatasetUploading(true)
+      setError('')
+      setMessage('')
+      try {
+        const form = new FormData()
+        form.append('file', datasetFile)
+        form.append('dataset_type', datasetType)
+        form.append('field_mappings', JSON.stringify(fieldMappings))
+        const response = await fetch(`${API}/admin/datasets/ingestion/import`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: form,
+        })
+        const result = await readApiResponse(response)
+        if (!response.ok) throw new Error(result?.detail || t('court.datasetUploadFailed'))
+        setDatasetResult(result)
+        setDatasets(current => [result, ...current.filter(item => item.id !== result.id)])
+        onDatasetUploaded?.()
+        setDatasetFile(null)
+        if (datasetInputRef.current) datasetInputRef.current.value = ''
+        setDatasetPreview(null)
+        setFieldMappings({})
+        setMessage(
+          result.validation_status === 'valid'
+            ? t('court.datasetAwaitingReview', { filename: result.filename })
+            : t('court.datasetInvalidAwaitingReview', { filename: result.filename })
+        )
+        try {
+          setDatasets(await fetchMyDatasets(token, t))
+        } catch (refreshError) {
+          setError(t('court.uploadHistoryRefreshFailed', { error: apiErrorMessage(refreshError, t('court.requestFailed')) }))
+        }
+      } catch (err) {
+        setError(apiErrorMessage(err, t('court.datasetUploadFailed')))
+      } finally {
+        setDatasetUploading(false)
+      }
+    }
+
+    async function downloadIngestionReport(dataset) {
+      try {
+        const response = await fetch(`${API}/admin/datasets/${dataset.id}/report`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (!response.ok) {
+          const result = await readApiResponse(response)
+          throw new Error(result?.detail || t('court.datasetReportDownloadFailed'))
+        }
+        const url = URL.createObjectURL(await response.blob())
+        const link = window.document.createElement('a')
+        link.href = url
+        link.download = `dataset-${dataset.id}-ingestion-report.json`
+        link.click()
+        URL.revokeObjectURL(url)
+      } catch (err) {
+        setError(apiErrorMessage(err, t('court.datasetReportDownloadFailed')))
+      }
+    }
 
   async function downloadDocument(item) {
     try {
@@ -318,20 +376,32 @@ export default function CourtStaffServices({ token, cases, onDatasetUploaded }) 
       <section className="court-dataset-upload" id="court-dataset-upload">
         <h4>{t('court.bulkDatasetUpload')}</h4>
         <p>{t('court.datasetUploadLimit')}</p>
-        <form className="court-case-controls" onSubmit={uploadDataset}>
+        <p>{t('court.supportedDatasetFormats')}</p>
+        <form className="court-case-controls" onSubmit={previewDataset}>
+          <label>{t('court.datasetType')}
+            <select value={datasetType} onChange={event => {
+              setDatasetType(event.target.value)
+              setDatasetPreview(null)
+              setFieldMappings({})
+            }}>
+              <option value="court_cases">{t('court.datasetCourtCases')}</option>
+              <option value="historical_cases">{t('court.datasetHistoricalCases')}</option>
+              <option value="lawyer_profiles">{t('court.datasetLawyerProfiles')}</option>
+              <option value="public_user_queries">{t('court.datasetLegalQueries')}</option>
+              <option value="legal_documents">{t('court.datasetLegalDocuments')}</option>
+            </select>
+          </label>
           <label>{t('court.datasetFile')}
             <input
+              ref={datasetInputRef}
               type="file"
-              accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              accept=".csv,.xls,.xlsx,.json,.xml,.txt,.pdf,text/csv,application/json,application/xml,text/plain,application/pdf"
               onChange={event => {
                 const selectedFile = event.target.files?.[0] || null
                 setDatasetFile(selectedFile)
+                setDatasetPreview(null)
+                setFieldMappings({})
                 setError('')
-                if (selectedFile && !/\.(csv|xlsx)$/i.test(selectedFile.name)) {
-                  setDatasetFile(null)
-                  setError(t('court.csvXlsxOnly'))
-                  return
-                }
                 if (selectedFile && selectedFile.size > MAX_DATASET_BYTES) {
                   setError(t('court.datasetTooLarge'))
                 }
@@ -345,16 +415,72 @@ export default function CourtStaffServices({ token, cases, onDatasetUploaded }) 
             </p>
           )}
           <button className="court-analytics-button" disabled={saving || datasetUploading || !datasetFile || datasetFile.size > MAX_DATASET_BYTES}>
-            {datasetUploading ? t('court.uploadingValidating') : t('court.uploadDataset')}
+            {datasetUploading ? t('court.uploadingValidating') : t('court.previewDataset')}
           </button>
         </form>
         {datasetUploading && <p role="status">{t('court.uploadProcessing')}</p>}
-        {datasetResult && <DatasetReport dataset={datasetResult} />}
+        {datasetPreview && (
+          <div className="court-dataset-preview">
+            <h4>{t('court.ingestionPreview')}</h4>
+            <p>{t('court.detectedFormat')}: <strong>{datasetPreview.detected_format}</strong> · {datasetPreview.report.total_records} {t('analytics.totalRows').toLowerCase()}</p>
+            <p>{t('court.qualityCounts', {
+              valid: datasetPreview.report.valid_records,
+              invalid: datasetPreview.report.invalid_records,
+              duplicates: datasetPreview.report.duplicate_records,
+            })}</p>
+            {datasetPreview.report.errors?.length > 0 && (
+              <ul role="alert">{datasetPreview.report.errors.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul>
+            )}
+            {datasetPreview.report.warnings?.length > 0 && (
+              <ul>{datasetPreview.report.warnings.map((warning, index) => <li key={`${warning}-${index}`}>{warning}</li>)}</ul>
+            )}
+            <h5>{t('court.reviewFieldMappings')}</h5>
+            <div className="court-case-controls">
+              {Object.entries(datasetPreview.mapping_candidates || {})
+                .filter(([field, candidates]) => datasetPreview.required_fields.includes(field) || candidates.length > 0 || fieldMappings[field])
+                .map(([field]) => (
+                  <label key={field}>{field.replaceAll('_', ' ')}{datasetPreview.required_fields.includes(field) ? ' *' : ''}
+                    <select
+                      value={fieldMappings[field] || ''}
+                      onChange={event => setFieldMappings(current => {
+                        const next = { ...current }
+                        if (event.target.value) next[field] = event.target.value
+                        else delete next[field]
+                        return next
+                      })}
+                    >
+                      <option value="">{t('court.unmappedField')}</option>
+                      {datasetPreview.source_columns.map(column => <option key={`${field}-${column}`} value={column}>{column}</option>)}
+                    </select>
+                  </label>
+                ))}
+            </div>
+            <div className="court-case-actions">
+              <button type="button" className="court-analytics-button" disabled={datasetUploading} onClick={previewDataset}>
+                {t('court.validateMapping')}
+              </button>
+              <button type="button" className="court-analytics-button" disabled={datasetUploading || !(datasetPreview.required_fields || []).every(field => fieldMappings[field])} onClick={confirmDatasetImport}>
+                {t('court.submitForApproval')}
+              </button>
+            </div>
+            {datasetPreview.preview_rows?.length > 0 && (
+              <div className="dataset-table-wrap">
+                <table>
+                  <thead><tr>{Object.keys(datasetPreview.preview_rows[0]).map(column => <th key={column}>{column}</th>)}</tr></thead>
+                  <tbody>{datasetPreview.preview_rows.map((row, index) => (
+                    <tr key={index}>{Object.values(row).map((value, cellIndex) => <td key={cellIndex}>{value == null ? '' : String(value).slice(0, 300)}</td>)}</tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+        {datasetResult && <DatasetReport dataset={datasetResult} onDownloadReport={downloadIngestionReport} />}
         <h4>{t('court.myRecentDatasets')}</h4>
         {datasetsLoading ? <p>{t('analytics.loadingHistory')}</p> : datasets.length ? (
           <div className="dataset-history-list">
             {datasets.map(dataset => (
-              <DatasetReport key={dataset.id} dataset={dataset} compact />
+              <DatasetReport key={dataset.id} dataset={dataset} compact onDownloadReport={downloadIngestionReport} />
             ))}
           </div>
         ) : <p>{t('court.noUploadedDatasets')}</p>}
@@ -363,7 +489,7 @@ export default function CourtStaffServices({ token, cases, onDatasetUploaded }) 
   )
 }
 
-function DatasetReport({ dataset, compact = false }) {
+function DatasetReport({ dataset, compact = false, onDownloadReport }) {
   const { t } = useTranslation()
   const report = dataset.validation_report || {}
   return (
@@ -377,10 +503,18 @@ function DatasetReport({ dataset, compact = false }) {
       {report.file_size_bytes != null && (
         <span>{t('court.fileSize')}: {(report.file_size_bytes / (1024 * 1024)).toFixed(2)} MB</span>
       )}
+      {report.detected_format && <span>{t('court.detectedFormat')}: {report.detected_format} · {report.dataset_type}</span>}
       <span>
         {report.total_rows ?? report.row_count ?? '—'} {t('analytics.totalRows').toLowerCase()} · {report.valid_rows ?? '—'} {t('analytics.validRows').toLowerCase()} · {report.invalid_rows ?? '—'} {t('analytics.invalidRows').toLowerCase()} {t('court.rows').toLowerCase()}
       </span>
+      {onDownloadReport && <button type="button" onClick={() => onDownloadReport(dataset)}>{t('court.downloadIngestionReport')}</button>}
       {!compact && <>
+        {report.field_mappings && (
+          <div>
+            <strong>{t('court.reviewFieldMappings')}</strong>
+            <ul>{Object.entries(report.field_mappings).map(([field, source]) => <li key={field}>{field} ← {source}</li>)}</ul>
+          </div>
+        )}
         <span>{t('court.outcome')}: {report.outcome === 'accepted_with_warnings' ? t('court.validatedWithWarnings') : report.outcome === 'awaiting_approval' ? t('court.validAwaitingAdmin') : t('court.invalidForApproval')}</span>
         {report.warnings?.length > 0 && (
           <div><strong>{t('court.warnings')}</strong><ul>{report.warnings.map((warning, index) => <li key={`${warning}-${index}`}>{warning}</li>)}</ul></div>

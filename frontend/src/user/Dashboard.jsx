@@ -183,10 +183,19 @@ export default function Dashboard() {
 
     initialize();
     const statusRefresh = window.setInterval(async () => {
+      if (!getAccessToken()) {
+        window.clearInterval(statusRefresh);
+        return;
+      }
       try {
         const response = await fetch(`${API}/api/v1/consultations/my`, {
           headers: { Authorization: `Bearer ${getAccessToken()}` },
         });
+        if (response.status === 401) {
+          window.clearInterval(statusRefresh);
+          logout();
+          return;
+        }
         if (!response.ok) return;
         const consultationData = await response.json();
         if (active) {

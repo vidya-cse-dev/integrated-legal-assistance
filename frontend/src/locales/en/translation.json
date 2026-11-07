@@ -112,6 +112,8 @@
   "chat": {
     "welcome": "Hello! Welcome to NyayaMarga. How can I help you with your legal questions today?",
     "couldNotConnect": "Could not connect to the backend. Please check that the server is running and try again.",
+    "connectionError": "Cannot reach the legal assistance service. Check the FastAPI connection and try again.",
+    "invalidResponse": "The legal assistance service returned an unreadable response. Please try again.",
     "noResponse": "No response received.",
     "assistantTitle": "NyayaMarga Assistant",
     "assistantSubtitle": "Your Legal Companion",

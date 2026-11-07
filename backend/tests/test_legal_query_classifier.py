@@ -6,7 +6,7 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 os.environ.update(
     {
@@ -207,40 +207,42 @@ class LegalQueryClassifierTests(unittest.TestCase):
             "classify_question",
             wraps=legal_query_classification_routes.classify_question,
         ):
-            response = legal_query_classification_routes.classify_legal_question(
-                request,
+            response = asyncio.run(
+                legal_query_classification_routes.classify_legal_question(request)
             )
 
         self.assertEqual(response["predicted_category"], "Employment Law")
         self.assertEqual(response["classification_method"], "keyword_match")
         self.assertEqual(response["matched_keyword"], "नौकरी से निकाल")
 
-    def test_api_classifies_kannada_terms_without_relying_on_ollama_translation(self):
+    def test_api_classifies_kannada_terms_without_translation(self):
         request = legal_query_classification_routes.LegalQuestionClassificationRequest(
             question="ನನ್ನ ಸಹೋದರಿಯ ವಿಚ್ಛೇದನಕ್ಕೆ ಸಹಾಯ ಬೇಕು",
             language="Kannada",
         )
-        response = legal_query_classification_routes.classify_legal_question(
-            request,
+        response = asyncio.run(
+            legal_query_classification_routes.classify_legal_question(request)
         )
 
         self.assertEqual(response["predicted_category"], "Family Law")
         self.assertEqual(response["classification_method"], "keyword_match")
 
-    def test_unknown_native_language_text_returns_uncertain_instead_of_ollama_error(self):
+    def test_unknown_native_language_text_is_translated_before_classification(self):
         request = legal_query_classification_routes.LegalQuestionClassificationRequest(
             question="ಈ ಪದಗಳಿಗೆ ವರ್ಗ ತಿಳಿದಿಲ್ಲ",
             language="Kannada",
         )
-        response = legal_query_classification_routes.classify_legal_question(request)
+        with patch.object(
+            legal_query_classification_routes,
+            "translate_legal_question_to_english",
+            new=AsyncMock(return_value="My landlord refused to return my deposit."),
+        ) as translate:
+            response = asyncio.run(
+                legal_query_classification_routes.classify_legal_question(request)
+            )
 
-        self.assertEqual(response["predicted_category"], "General")
-        self.assertTrue(response["is_uncertain"])
-        self.assertEqual(
-            response["classification_method"],
-            "multilingual_keyword_fallback",
-        )
-        self.assertIsNone(response["confidence"])
+        translate.assert_awaited_once_with(request.question, "Kannada")
+        self.assertEqual(response["predicted_category"], "Property Law")
 
     def test_legal_chat_accepts_each_language_in_the_public_user_picker(self):
         for language in SUPPORTED_LANGUAGES:
@@ -252,30 +254,10 @@ class LegalQueryClassifierTests(unittest.TestCase):
                 self.assertEqual(request.language, language)
 
     def test_incomplete_kannada_translation_is_rejected_instead_of_misclassified(self):
-        class FakeResponse:
-            def raise_for_status(self):
-                return None
-
-            def json(self):
-                return {"message": {"content": "ನನ್ನ ಸಹೋದರಿಯ ವಿಚ್ಛೇದನ"}}
-
-        class FakeAsyncClient:
-            def __init__(self, timeout):
-                self.timeout = timeout
-
-            async def __aenter__(self):
-                return self
-
-            async def __aexit__(self, *_):
-                return False
-
-            async def post(self, *_args, **_kwargs):
-                return FakeResponse()
-
         with patch.object(
-            legal_language_support.httpx,
-            "AsyncClient",
-            FakeAsyncClient,
+            legal_language_support,
+            "generate_gemini_text",
+            new=AsyncMock(return_value="ನನ್ನ ಸಹೋದರಿಯ ವಿಚ್ಛೇದನ"),
         ):
             with self.assertRaises(HTTPException) as translation_error:
                 asyncio.run(
@@ -286,7 +268,10 @@ class LegalQueryClassifierTests(unittest.TestCase):
                 )
 
         self.assertEqual(translation_error.exception.status_code, 502)
-        self.assertIn("could not be reliably translated", translation_error.exception.detail)
+        self.assertIn(
+            "could not be reliably translated",
+            translation_error.exception.detail,
+        )
 
     def test_api_rejects_empty_and_overlong_questions(self):
         with TestClient(app) as client:
@@ -313,29 +298,7 @@ class LegalQueryClassifierTests(unittest.TestCase):
             credentials="test-token",
         )
 
-        class FakeResponse:
-            def raise_for_status(self):
-                return None
-
-            def json(self):
-                return {"message": {"content": "Review your rental agreement."}}
-
-        class FakeAsyncClient:
-            def __init__(self, timeout):
-                self.timeout = timeout
-                self.payload = None
-
-            async def __aenter__(self):
-                return self
-
-            async def __aexit__(self, *_):
-                return False
-
-            async def post(self, *_args, **kwargs):
-                self.payload = kwargs["json"]
-                return FakeResponse()
-
-        fake_client = FakeAsyncClient(timeout=120.0)
+        generate = AsyncMock(return_value="Review your rental agreement.")
         with (
             patch.object(
                 legalchat_route.jwt,
@@ -354,18 +317,14 @@ class LegalQueryClassifierTests(unittest.TestCase):
                     }
                 ],
             ),
-            patch.object(
-                legalchat_route.httpx,
-                "AsyncClient",
-                return_value=fake_client,
-            ),
+            patch.object(legalchat_route, "generate_gemini_text", generate),
         ):
             response = asyncio.run(
                 legalchat_route.legal_chat(request, credentials, database)
             )
 
         self.assertEqual(response["answer"], "Review your rental agreement.")
-        prompt = fake_client.payload["messages"][1]["content"]
+        prompt = generate.call_args.args[1]
         self.assertIn("A retrieved excerpt.", prompt)
         self.assertIn("Dataset document: Dataset document", prompt)
         self.assertEqual(response["retrieval_status"], "documents_retrieved")
@@ -385,37 +344,8 @@ class LegalQueryClassifierTests(unittest.TestCase):
             language="Hindi",
             category="Property Law",
         )
-        ollama_responses = [
-            {"message": {"content": "My rent was not returned."}},
-            {"message": {"content": "अपने किराये के समझौते की जाँच करें।"}},
-        ]
-        ollama_payloads = []
         retrieval_questions = []
-
-        class FakeResponse:
-            def __init__(self, content):
-                self.content = content
-
-            def raise_for_status(self):
-                return None
-
-            def json(self):
-                return {"message": {"content": self.content}}
-
-        class FakeAsyncClient:
-            def __init__(self, timeout):
-                self.timeout = timeout
-
-            async def __aenter__(self):
-                return self
-
-            async def __aexit__(self, *_):
-                return False
-
-            async def post(self, *_args, **kwargs):
-                ollama_payloads.append(kwargs["json"])
-                response = ollama_responses.pop(0)
-                return FakeResponse(response["message"]["content"])
+        generate = AsyncMock(return_value="Review the rental agreement.")
 
         def fake_retrieve(question):
             retrieval_questions.append(question)
@@ -431,13 +361,23 @@ class LegalQueryClassifierTests(unittest.TestCase):
         with (
             patch.object(
                 legalchat_route,
-                "retrieve_legal_documents",
-                side_effect=fake_retrieve,
+                "translate_legal_question_to_english",
+                new=AsyncMock(return_value="My rent was not returned."),
             ),
             patch.object(
-                legalchat_route.httpx,
-                "AsyncClient",
-                FakeAsyncClient,
+                legalchat_route,
+                "translate_legal_answer_to_language",
+                new=AsyncMock(return_value="अपने किराये के समझौते की जाँच करें।"),
+            ),
+            patch.object(
+                legalchat_route,
+                "generate_gemini_text",
+                generate,
+            ),
+            patch.object(
+                legalchat_route,
+                "retrieve_legal_documents",
+                side_effect=fake_retrieve,
             ),
         ):
             response = asyncio.run(
@@ -449,8 +389,9 @@ class LegalQueryClassifierTests(unittest.TestCase):
             response["answer"],
             "अपने किराये के समझौते की जाँच करें।",
         )
-        self.assertIn("Reply only in Hindi", ollama_payloads[1]["messages"][0]["content"])
-        self.assertIn("A verified test excerpt.", ollama_payloads[1]["messages"][1]["content"])
+        self.assertIn("Write in simple everyday English", generate.call_args.args[0])
+        self.assertIn("application translates", generate.call_args.args[0])
+        self.assertIn("A verified test excerpt.", generate.call_args.args[1])
 
     def test_consultation_submission_still_saves_for_token_user(self):
         database = FakeDatabase()

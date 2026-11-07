@@ -1,0 +1,190 @@
+import asyncio
+import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+import httpx
+from fastapi import HTTPException
+from google.genai import errors
+
+from app.user import gemini_service
+
+
+class FakeClient:
+    def __init__(self, response=None, error=None):
+        self.response = response
+        self.error = error
+        self.closed = False
+        self.interactions = SimpleNamespace(
+            create=Mock(side_effect=self.create_interaction),
+        )
+        self.models = SimpleNamespace(
+            get=Mock(return_value=SimpleNamespace(name=gemini_service.GEMINI_MODEL)),
+        )
+
+    def create_interaction(self, **_kwargs):
+        if self.error:
+            raise self.error
+        return self.response
+
+    def close(self):
+        self.closed = True
+
+
+class GeminiServiceTests(unittest.TestCase):
+    def test_generate_content_uses_configured_model_and_closes_client(self):
+        client = FakeClient(response=SimpleNamespace(output_text="Grounded answer."))
+        create = client.interactions.create
+        with patch.object(gemini_service, "_client", return_value=client):
+            answer = asyncio.run(
+                gemini_service.generate_gemini_text(
+                    "System instructions.",
+                    "User prompt with retrieved sources.",
+                )
+            )
+
+        self.assertEqual(answer, "Grounded answer.")
+        self.assertEqual(create.call_args.kwargs["model"], gemini_service.GEMINI_MODEL)
+        self.assertEqual(create.call_args.kwargs["input"], "User prompt with retrieved sources.")
+        self.assertEqual(
+            create.call_args.kwargs["generation_config"]["thinking_level"],
+            "minimal",
+        )
+        self.assertFalse(create.call_args.kwargs["store"])
+        self.assertEqual(
+            create.call_args.kwargs["timeout"],
+            gemini_service.GEMINI_REQUEST_TIMEOUT_SECONDS,
+        )
+        self.assertTrue(client.closed)
+
+    def test_missing_api_key_returns_configuration_error(self):
+        with patch.object(gemini_service, "GEMINI_API_KEY", ""):
+            with self.assertRaises(HTTPException) as error:
+                asyncio.run(
+                    gemini_service.generate_gemini_text("system", "prompt")
+                )
+
+        self.assertEqual(error.exception.status_code, 503)
+        self.assertIn("GEMINI_API_KEY", error.exception.detail)
+
+    def test_empty_model_response_is_not_reported_as_success(self):
+        client = FakeClient(response=SimpleNamespace(output_text=None))
+        with patch.object(gemini_service, "_client", return_value=client):
+            with self.assertRaises(HTTPException) as error:
+                asyncio.run(
+                    gemini_service.generate_gemini_text("system", "prompt")
+                )
+
+        self.assertEqual(error.exception.status_code, 502)
+        self.assertTrue(client.closed)
+
+    def test_api_errors_are_mapped_to_user_safe_messages(self):
+        cases = (
+            (400, 503, "rejected the API key"),
+            (401, 503, "rejected the API key"),
+            (404, 503, "model is unavailable"),
+            (429, 429, "quota or rate limit"),
+        )
+        for api_code, expected_status, expected_message in cases:
+            with self.subTest(api_code=api_code):
+                message = (
+                    "API key not valid"
+                    if api_code == 400
+                    else "secret provider detail"
+                )
+                client = FakeClient(
+                    error=errors.APIError(
+                        api_code,
+                        {"error": {"message": message}},
+                    )
+                )
+                with patch.object(gemini_service, "_client", return_value=client):
+                    with self.assertRaises(HTTPException) as error:
+                        asyncio.run(
+                            gemini_service.generate_gemini_text("system", "prompt")
+                        )
+
+                self.assertEqual(error.exception.status_code, expected_status)
+                self.assertIn(expected_message, error.exception.detail)
+                self.assertNotIn("provider detail", error.exception.detail)
+                self.assertTrue(client.closed)
+
+    def test_network_and_timeout_errors_are_handled(self):
+        cases = (
+            (httpx.ConnectError("private connection detail"), 503),
+            (httpx.ReadTimeout("private timeout detail"), 504),
+            (TimeoutError("private deadline detail"), 504),
+        )
+        for exception, expected_status in cases:
+            with self.subTest(expected_status=expected_status):
+                client = FakeClient(error=exception)
+                with patch.object(gemini_service, "_client", return_value=client):
+                    with self.assertRaises(HTTPException) as error:
+                        asyncio.run(
+                            gemini_service.generate_gemini_text("system", "prompt")
+                        )
+
+                self.assertEqual(error.exception.status_code, expected_status)
+                self.assertNotIn(str(exception), error.exception.detail)
+                self.assertTrue(client.closed)
+
+    def test_interaction_timeout_is_enforced_by_the_async_service(self):
+        async def unfinished_thread(_function, *_args):
+            await asyncio.sleep(1)
+
+        with (
+            patch.object(gemini_service, "GEMINI_REQUEST_TIMEOUT_SECONDS", 0.01),
+            patch.object(
+                gemini_service.asyncio,
+                "to_thread",
+                side_effect=unfinished_thread,
+            ),
+        ):
+            with self.assertRaises(HTTPException) as error:
+                asyncio.run(
+                    gemini_service.generate_gemini_text("system", "prompt")
+                )
+
+        self.assertEqual(error.exception.status_code, 504)
+
+    def test_health_checks_model_access_without_generating_content(self):
+        client = FakeClient()
+        with patch.object(
+            gemini_service,
+            "_client",
+            return_value=client,
+        ) as create_client:
+            health = asyncio.run(gemini_service.check_gemini_health())
+
+        self.assertEqual(health["status"], "healthy")
+        self.assertTrue(health["model_available"])
+        create_client.assert_called_once_with(
+            timeout_ms=gemini_service.GEMINI_HEALTH_TIMEOUT_MS
+        )
+        client.models.get.assert_called_once_with(model=gemini_service.GEMINI_MODEL)
+        self.assertTrue(client.closed)
+
+    def test_health_reports_timeouts_without_exposing_provider_details(self):
+        with patch.object(
+            gemini_service,
+            "_check_model_access",
+            side_effect=TimeoutError("private timeout detail"),
+        ):
+            health = asyncio.run(gemini_service.check_gemini_health())
+
+        self.assertEqual(health["status"], "unavailable")
+        self.assertFalse(health["model_available"])
+        self.assertIn("timed out", health["message"])
+        self.assertNotIn("private timeout detail", health["message"])
+
+    def test_health_rejects_missing_api_key(self):
+        with patch.object(gemini_service, "GEMINI_API_KEY", ""):
+            health = asyncio.run(gemini_service.check_gemini_health())
+
+        self.assertEqual(health["status"], "unavailable")
+        self.assertFalse(health["model_available"])
+        self.assertIn("GEMINI_API_KEY", health["message"])
+
+
+if __name__ == "__main__":
+    unittest.main()

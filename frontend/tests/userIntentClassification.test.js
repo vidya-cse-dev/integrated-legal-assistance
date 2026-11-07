@@ -19,6 +19,7 @@ test('posts a request to the public intent endpoint without requiring a token', 
       ok: true,
       json: async () => ({
         intent: 'Lawyer Search',
+        is_uncertain: false,
         model_type: 'TF-IDF + Logistic Regression',
         training_data_notice: 'Experimental seed model.',
       }),
@@ -31,6 +32,7 @@ test('posts a request to the public intent endpoint without requiring a token', 
   assert.equal(requestOptions.method, 'POST')
   assert.deepEqual(JSON.parse(requestOptions.body), {
     utterance: 'Find a lawyer near me.',
+    language: 'English',
   })
   assert.equal('Authorization' in requestOptions.headers, false)
   assert.equal(result.intent, 'Lawyer Search')
@@ -48,11 +50,37 @@ test('reports intent endpoint errors to the caller', async () => {
   )
 })
 
+test('sends the selected language to the intent endpoint', async () => {
+  let requestOptions
+  globalThis.fetch = async (_url, options) => {
+    requestOptions = options
+    return {
+      ok: true,
+      json: async () => ({
+        intent: 'Legal Information',
+        is_uncertain: true,
+        model_type: 'TF-IDF + Logistic Regression',
+        training_data_notice: 'Experimental seed model.',
+      }),
+    }
+  }
+
+  await classifyUserIntent('ನನ್ನ ಮನೆ ಮಾಲೀಕರ ಬಗ್ಗೆ ಏನು ಮಾಡಲಿ?', {
+    language: 'Kannada',
+  })
+
+  assert.deepEqual(JSON.parse(requestOptions.body), {
+    utterance: 'ನನ್ನ ಮನೆ ಮಾಲೀಕರ ಬಗ್ಗೆ ಏನು ಮಾಡಲಿ?',
+    language: 'Kannada',
+  })
+})
+
 test('rejects unsupported intent labels', async () => {
   globalThis.fetch = async () => ({
     ok: true,
     json: async () => ({
       intent: 'Unknown',
+      is_uncertain: false,
       model_type: 'TF-IDF + Logistic Regression',
       training_data_notice: 'Experimental seed model.',
     }),

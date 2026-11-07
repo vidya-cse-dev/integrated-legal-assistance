@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env?.VITE_API_BASE_URL ?? (import.meta.env?.DEV ? '' : 'http://127.0.0.1:8000')
+import { API_BASE } from './apiBase.js'
 const SUPPORTED_INTENTS = new Set([
   'Legal Information',
   'Lawyer Search',
@@ -6,11 +6,14 @@ const SUPPORTED_INTENTS = new Set([
   'General Legal Assistance',
 ])
 
-export async function classifyUserIntent(utterance, { signal } = {}) {
+export async function classifyUserIntent(
+  utterance,
+  { signal, language = 'English' } = {}
+) {
   const response = await fetch(`${API_BASE}/api/v1/legal-query/intent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ utterance }),
+    body: JSON.stringify({ utterance, language }),
     signal,
   })
 
@@ -28,6 +31,7 @@ export async function classifyUserIntent(utterance, { signal } = {}) {
   if (
     typeof data.intent !== 'string' ||
     !SUPPORTED_INTENTS.has(data.intent) ||
+    typeof data.is_uncertain !== 'boolean' ||
     typeof data.model_type !== 'string' ||
     typeof data.training_data_notice !== 'string'
   ) {

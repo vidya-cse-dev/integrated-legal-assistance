@@ -1,11 +1,9 @@
-import os
 from typing import Literal
 
-import httpx
 from fastapi import HTTPException
 
-OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "gemma3:4b").strip()
+from app.user.gemini_service import generate_gemini_text
+
 SUPPORTED_LANGUAGES = (
     "English",
     "Kannada",
@@ -49,6 +47,61 @@ def contains_language_script(text: str, language: str) -> bool:
     return script_characters / len(alphabetic_characters) >= 0.3
 
 
+async def _translate_legal_text(
+    text: str,
+    source_language: str,
+    target_language: str,
+) -> str:
+    if source_language == target_language:
+        return text
+
+    translation = await generate_gemini_text(
+        (
+            f"Translate only the following legal text from {source_language} "
+            f"into {target_language}. Translate it faithfully without "
+            "answering, summarizing, or changing the subject. The text may be "
+            "a user's question; if so, translate the question as a question "
+            "and do not answer it. Do not add, omit, or infer facts. If any "
+            "part is unclear, preserve that uncertainty rather than replacing "
+            "it with a different legal issue. Preserve personal and place "
+            "names, official names of Acts and courts, case names, section "
+            "and article numbers, dates, URLs, and text inside backticks or "
+            "markdown links exactly as written. Return only the translation."
+        ),
+        text,
+        max_output_tokens=2048,
+    )
+    if not translation or len(translation) > 5000:
+        raise HTTPException(
+            status_code=502,
+            detail="Gemini did not return a usable translation.",
+        )
+    if (
+        target_language != "English"
+        and not contains_language_script(translation, target_language)
+    ):
+        raise HTTPException(
+            status_code=502,
+            detail=(
+                f"Gemini did not return a reliable {target_language} translation. "
+                "Please try again."
+            ),
+        )
+    if (
+        source_language != "English"
+        and target_language == "English"
+        and contains_language_script(translation, source_language)
+    ):
+        raise HTTPException(
+            status_code=502,
+            detail=(
+                f"The question could not be reliably translated from "
+                f"{source_language}. Please rephrase it or try again."
+            ),
+        )
+    return translation
+
+
 async def translate_legal_question_to_english(
     question: str,
     language: str,
@@ -58,72 +111,16 @@ async def translate_legal_question_to_english(
             status_code=422,
             detail="Please select a supported language.",
         )
-    if language == "English":
-        return question
-    if not OLLAMA_MODEL:
-        raise HTTPException(
-            status_code=503,
-            detail="The Ollama model is not configured. Set OLLAMA_MODEL.",
-        )
+    return await _translate_legal_text(question, language, "English")
 
-    payload = {
-        "model": OLLAMA_MODEL,
-        "stream": False,
-        "messages": [
-            {
-                "role": "system",
-                "content": (
-                    f"Translate the user's legal question from {language} into "
-                    "English for document search. If it is already in English, "
-                    "return it unchanged. Preserve names and legal terms. "
-                    "Translate only; do not answer, classify, or add facts. "
-                    "Return only the translated question."
-                ),
-            },
-            {"role": "user", "content": question},
-        ],
-    }
 
-    try:
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            response = await client.post(OLLAMA_URL, json=payload)
-            response.raise_for_status()
-            result = response.json()
-    except httpx.TimeoutException as exc:
+async def translate_legal_answer_to_language(
+    answer: str,
+    language: str,
+) -> str:
+    if language not in SUPPORTED_LANGUAGES:
         raise HTTPException(
-            status_code=504,
-            detail="Question translation timed out. Please try again.",
-        ) from exc
-    except httpx.HTTPStatusError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail="Ollama returned an error while translating the question.",
-        ) from exc
-    except httpx.RequestError as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="Cannot connect to Ollama to translate the question.",
-        ) from exc
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail="Ollama returned an unreadable translation response.",
-        ) from exc
-
-    message = result.get("message") if isinstance(result, dict) else None
-    content = message.get("content") if isinstance(message, dict) else None
-    translated_question = content.strip() if isinstance(content, str) else ""
-    if not translated_question or len(translated_question) > 5000:
-        raise HTTPException(
-            status_code=502,
-            detail="Ollama did not return a usable English question translation.",
+            status_code=422,
+            detail="Please select a supported language.",
         )
-    if contains_language_script(translated_question, language):
-        raise HTTPException(
-            status_code=502,
-            detail=(
-                f"The question could not be reliably translated from {language}. "
-                "Please rephrase it or try again."
-            ),
-        )
-    return translated_question
+    return await _translate_legal_text(answer, "English", language)

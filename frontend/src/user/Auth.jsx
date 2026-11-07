@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import './Auth.css'
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
+import { API_BASE } from './apiBase.js'
 
 const roles = [
   { value: 'public_user', title: 'publicUser', description: 'publicUserDescription', icon: '♙' },

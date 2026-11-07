@@ -23,6 +23,20 @@ class LegalQueryKeywordClassificationTests(unittest.TestCase):
             with self.subTest(keyword=keyword):
                 self.assertEqual(_match_legal_keyword(keyword)[0], category)
 
+    def test_flat_and_apartment_owner_phrases_map_to_property_law(self):
+        examples = (
+            "I want to case on my flat owner.",
+            "What legal action can I take against my flat owner?",
+            "The owner of my apartment is refusing to return the deposit.",
+            "My house owner changed the locks without notice.",
+        )
+
+        for question in examples:
+            with self.subTest(question=question):
+                matched = _match_legal_keyword(question)
+                self.assertIsNotNone(matched)
+                self.assertEqual(matched[0], "Property Law")
+
     def test_specific_phrase_wins_over_a_generic_keyword(self):
         self.assertEqual(
             _match_legal_keyword("I was targeted by online fraud."),

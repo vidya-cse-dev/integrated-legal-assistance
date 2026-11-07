@@ -8,6 +8,7 @@ from app.core.security import Principal, require_admin
 from app.user.legal_language_support import (
     SupportedLanguage,
     contains_language_script,
+    translate_legal_question_to_english,
 )
 from app.user.legal_query_classifier import (
     MAX_QUESTION_LENGTH,
@@ -44,31 +45,39 @@ class LegalQuestionClassificationRequest(BaseModel):
 
 class UserIntentClassificationRequest(BaseModel):
     utterance: str = Field(min_length=1, max_length=MAX_UTTERANCE_LENGTH)
+    language: SupportedLanguage = "English"
 
 
 @router.post("/classify")
-def classify_legal_question(
+async def classify_legal_question(
     data: LegalQuestionClassificationRequest,
 ):
     if _match_legal_keyword(data.question):
         return classify_question(data.question)
-    if data.language != "English":
-        if contains_language_script(data.question, data.language):
-            return {
-                "predicted_category": "General",
-                "confidence": None,
-                "is_uncertain": True,
-                "model_type": "Multilingual legal-keyword matching",
-                "classification_method": "multilingual_keyword_fallback",
-                "matched_keyword": None,
-            }
-        return classify_question(data.question)
-    return classify_question(data.question)
+    classifier_question = data.question
+    if (
+        data.language != "English"
+        and contains_language_script(data.question, data.language)
+    ):
+        classifier_question = await translate_legal_question_to_english(
+            data.question,
+            data.language,
+        )
+    return classify_question(classifier_question)
 
 
 @router.post("/intent")
-def classify_public_user_intent(data: UserIntentClassificationRequest):
-    return classify_user_intent(data.utterance)
+async def classify_public_user_intent(data: UserIntentClassificationRequest):
+    utterance = data.utterance
+    if (
+        data.language != "English"
+        and contains_language_script(data.utterance, data.language)
+    ):
+        utterance = await translate_legal_question_to_english(
+            data.utterance,
+            data.language,
+        )
+    return classify_user_intent(utterance)
 
 
 @router.get("/evaluation-report")

@@ -1,9 +1,8 @@
 import ReactMarkdown from 'react-markdown'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { submitLegalChat } from './publicLegalChat.js'
 import './LegalChat.css'
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 
 function LegalChat() {
   const { t, i18n } = useTranslation()
@@ -52,31 +51,36 @@ function LegalChat() {
         kn: 'Kannada',
         hi: 'Hindi',
       }[selectedLanguage] || 'English'
-      const response = await fetch(
-        `${API_BASE}/api/v1/legal-chat`,
-        {
-          method: 'POST',
-          headers: {
-  'Content-Type': 'application/json',
-  'Authorization': `Bearer ${sessionStorage.getItem('access_token')}`,
-},
-          body: JSON.stringify({ question, language: answerLanguage }),
-        }
-      )
+      const history = messages
+        .filter(item => (
+          !item.isError &&
+          typeof item.text === 'string' &&
+          ['user', 'assistant'].includes(item.sender)
+        ))
+        .slice(-8)
+        .map(item => ({ role: item.sender, content: item.text }))
+      const response = await submitLegalChat(question, {
+        language: answerLanguage,
+        category: 'General',
+        history,
+      })
 
-      const data = await response.json()
+      const data = await response.json().catch(() => null)
 
       if (!response.ok) {
         throw new Error(
-          data.detail || 'Unable to process your question.'
+          data?.detail || t('chat.invalidResponse')
         )
+      }
+      if (typeof data?.answer !== 'string' || !data.answer.trim()) {
+        throw new Error(t('chat.invalidResponse'))
       }
 
       setMessages((previous) => [
         ...previous,
         {
           sender: 'assistant',
-          text: data.answer || t('chat.noResponse'),
+          text: data.answer,
           retrievalStatus: data.retrieval_status,
           documents: Array.isArray(data.retrieved_documents)
             ? data.retrieved_documents.filter(
@@ -86,13 +90,14 @@ function LegalChat() {
         },
       ])
     } catch (error) {
-      console.error('Legal chat error:', error)
-
       setMessages((previous) => [
         ...previous,
         {
           sender: 'assistant',
-          text: t('chat.couldNotConnect'),
+          text: error instanceof TypeError
+            ? t('chat.connectionError')
+            : error.message || t('chat.couldNotConnect'),
+          isError: true,
         },
       ])
     } finally {
@@ -139,7 +144,15 @@ function LegalChat() {
           <ul>
             {item.documents.map((document, documentIndex) => (
               <li key={`${document.document_id || 'record'}-${documentIndex}`}>
-                {document.document_title || 'Legal document'}
+                <strong>{document.document_title || 'Legal document'}</strong>
+                {document.document_type && <span> · {document.document_type}</span>}
+                {document.document_jurisdiction && (
+                  <span> · {document.document_jurisdiction}</span>
+                )}
+                {document.issuing_authority && (
+                  <span> · {document.issuing_authority}</span>
+                )}
+                {document.issue_date && <span> · {document.issue_date}</span>}
               </li>
             ))}
           </ul>

@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "evaluation_date": "2026-11-07T15:14:14.562845+00:00",
+  "dataset": {
+    "path": "datasets/raw/public_user/intent_classification_seed.csv",
+    "version": "sha256:0fa372eab31d2f5869bbd6010653e2e6e11b8e527794e95d78d2c6efd04e5aa1",
+    "provenance": "Manually authored and labeled synthetic intent seed examples; not real user data.",
+    "size": 80,
+    "training_size": 60,
+    "testing_size": 20,
+    "label_distribution": {
+      "Legal Information": 20,
+      "Lawyer Search": 20,
+      "Consultation Request": 20,
+      "General Legal Assistance": 20
+    }
+  },
+  "evaluation": {
+    "method": "Stratified held-out train/test split",
+    "test_fraction": 0.25,
+    "random_state": 42,
+    "vectorizer_fitted_on_training_data_only": true,
+    "probability_calibration": "Not performed; no confidence is returned."
+  },
+  "model": {
+    "name": "TF-IDF + Logistic Regression",
+    "version": "sha256:a04867796bb2d236dc21cc6f98ae8a820dcf3520681a09af9a311edb22e5c1c1",
+    "accuracy": 0.95,
+    "macro_precision": 0.9583333333333334,
+    "macro_recall": 0.95,
+    "macro_f1": 0.9494949494949495,
+    "classification_report": {
+      "Legal Information": {
+        "precision": 1.0,
+        "recall": 0.8,
+        "f1-score": 0.8888888888888888,
+        "support": 5.0
+      },
+      "Lawyer Search": {
+        "precision": 0.8333333333333334,
+        "recall": 1.0,
+        "f1-score": 0.9090909090909091,
+        "support": 5.0
+      },
+      "Consultation Request": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 5.0
+      },
+      "General Legal Assistance": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 5.0
+      },
+      "accuracy": 0.95,
+      "macro avg": {
+        "precision": 0.9583333333333334,
+        "recall": 0.95,
+        "f1-score": 0.9494949494949495,
+        "support": 20.0
+      },
+      "weighted avg": {
+        "precision": 0.9583333333333334,
+        "recall": 0.95,
+        "f1-score": 0.9494949494949495,
+        "support": 20.0
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "Legal Information",
+        "Lawyer Search",
+        "Consultation Request",
+        "General Legal Assistance"
+      ],
+      "values": [
+        [
+          4,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          5,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          5,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          5
+        ]
+      ]
+    }
+  },
+  "limitations": [
+    "This small manually authored seed set does not establish real-world intent-classification performance.",
+    "The model is experimental and should provide navigation suggestions, not make consequential decisions."
+  ],
+  "pending_evaluations": {
+    "semantic_retrieval": "Pending: no labeled query-to-document relevance set is available.",
+    "rag": "Pending: verified reference answers and a running Ollama evaluation environment are unavailable.",
+    "lawyer_recommendations": "Pending: no labeled or human-reviewed recommendation relevance set is available.",
+    "legal_query_categories": "Pending improvement: the available classification seed data is synthetic and does not establish real-world performance."
+  }
+}

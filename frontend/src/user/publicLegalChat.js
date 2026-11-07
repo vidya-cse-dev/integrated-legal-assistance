@@ -1,18 +1,33 @@
-const API_BASE = import.meta.env?.VITE_API_BASE_URL ?? (import.meta.env?.DEV ? '' : 'http://127.0.0.1:8000')
+import { API_BASE } from './apiBase.js'
 
-export async function submitLegalChat(question, { language, category }) {
-  const request = (includeToken) => {
+export async function submitLegalChat(
+  question,
+  { language, category = 'General', history, signal }
+) {
+  const request = async includeToken => {
     const token = includeToken
       ? sessionStorage.getItem('access_token')
       : null
-    return fetch(`${API_BASE}/api/v1/legal-chat`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({ question, language, category }),
-    })
+    const body = { question, language, category }
+    if (Array.isArray(history) && history.length) body.history = history
+
+    try {
+      return await fetch(`${API_BASE}/api/v1/legal-chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: 'Bearer ' + token } : {}),
+        },
+        body: JSON.stringify(body),
+        signal,
+      })
+    } catch (error) {
+      if (error?.name === 'AbortError') throw error
+      throw new TypeError(
+        'Cannot reach the legal assistance service. Check the FastAPI connection and try again.',
+        { cause: error }
+      )
+    }
   }
 
   let response = await request(true)

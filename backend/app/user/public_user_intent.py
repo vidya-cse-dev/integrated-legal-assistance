@@ -7,7 +7,7 @@ from fastapi import HTTPException
 from sklearn.pipeline import Pipeline
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
-MODEL_PATH = Path(__file__).with_name("public_user_intent_classifier.joblib")
+MODEL_PATH = Path(__file__).with_name("public_user_intent_classifier_v2.joblib")
 SEED_DATASET_PATH = (
     PROJECT_ROOT
     / "datasets"
@@ -22,6 +22,8 @@ SUPPORTED_INTENTS = (
     "General Legal Assistance",
 )
 MAX_UTTERANCE_LENGTH = 5000
+MIN_INTENT_SCORE = 0.55
+MIN_INTENT_MARGIN = 0.15
 
 
 def load_seed_dataset(dataset_path: Path = SEED_DATASET_PATH) -> tuple[list[str], list[str]]:
@@ -78,7 +80,7 @@ def load_intent_classifier() -> Pipeline:
             detail="The public-user intent classifier could not be loaded.",
         ) from exc
 
-    if not isinstance(model, Pipeline) or not hasattr(model, "predict"):
+    if not isinstance(model, Pipeline) or not hasattr(model, "predict_proba"):
         raise HTTPException(
             status_code=503,
             detail="The public-user intent classifier artifact is invalid.",
@@ -92,7 +94,7 @@ def load_intent_classifier() -> Pipeline:
     return model
 
 
-def classify_user_intent(utterance: str) -> dict[str, str]:
+def classify_user_intent(utterance: str) -> dict[str, str | bool]:
     normalized_utterance = utterance.strip()
     if not normalized_utterance:
         raise HTTPException(status_code=422, detail="Request must not be empty.")
@@ -102,12 +104,26 @@ def classify_user_intent(utterance: str) -> dict[str, str]:
             detail=f"Request must be at most {MAX_UTTERANCE_LENGTH} characters.",
         )
 
-    intent = str(load_intent_classifier().predict([normalized_utterance])[0])
+    model = load_intent_classifier()
+    probabilities = model.predict_proba([normalized_utterance])[0]
+    ordered_indices = probabilities.argsort()[::-1]
+    predicted_index = int(ordered_indices[0])
+    score = float(probabilities[predicted_index])
+    margin = (
+        score - float(probabilities[ordered_indices[1]])
+        if len(ordered_indices) > 1
+        else score
+    )
+    intent = str(model.classes_[predicted_index])
     return {
         "intent": intent,
+        "is_uncertain": (
+            score < MIN_INTENT_SCORE or margin < MIN_INTENT_MARGIN
+        ),
         "model_type": "TF-IDF + Logistic Regression",
         "training_data_notice": (
-            "Experimental result from manually labeled seed examples; "
-            "not validated on real user requests."
+            "Experimental result from manually labeled synthetic examples. "
+            "Scores are not calibrated and the model has not been validated "
+            "on real user requests; please review the suggested intent."
         ),
     }

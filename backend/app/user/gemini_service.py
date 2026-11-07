@@ -1,0 +1,227 @@
+import asyncio
+import logging
+import os
+from pathlib import Path
+
+import httpx
+from dotenv import load_dotenv
+from fastapi import HTTPException
+from google import genai
+from google.genai import errors, types
+
+logger = logging.getLogger(__name__)
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+load_dotenv(PROJECT_ROOT / ".env")
+
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+GEMINI_HTTP_TIMEOUT_MS = 120_000
+GEMINI_REQUEST_TIMEOUT_SECONDS = 120
+GEMINI_HEALTH_TIMEOUT_MS = 10_000
+
+
+def _client(*, timeout_ms: int = GEMINI_HTTP_TIMEOUT_MS) -> genai.Client:
+    if not GEMINI_API_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="Gemini is not configured. Set GEMINI_API_KEY in the backend environment.",
+        )
+    if not GEMINI_MODEL:
+        raise HTTPException(
+            status_code=503,
+            detail="Gemini is not configured. Set GEMINI_MODEL in the backend environment.",
+        )
+    return genai.Client(
+        api_key=GEMINI_API_KEY,
+        http_options=types.HttpOptions(
+            timeout=timeout_ms,
+            retry_options=types.HttpRetryOptions(
+                attempts=1,
+                initial_delay=0.5,
+                max_delay=2.0,
+            ),
+        ),
+    )
+
+
+def _api_error_to_http_exception(exc: errors.APIError) -> HTTPException:
+    logger.warning("Gemini API request failed with HTTP status %s.", exc.code)
+    if (
+        exc.code == 400
+        and "api key" in (exc.message or "").casefold()
+    ):
+        return HTTPException(
+            status_code=503,
+            detail="Gemini rejected the API key. Check GEMINI_API_KEY and project access.",
+        )
+    if exc.code in (401, 403):
+        return HTTPException(
+            status_code=503,
+            detail="Gemini rejected the API key or the key lacks access. Check GEMINI_API_KEY and project access.",
+        )
+    if exc.code == 404:
+        return HTTPException(
+            status_code=503,
+            detail="The configured Gemini model is unavailable to this API. Check GEMINI_MODEL and model access.",
+        )
+    if exc.code == 429:
+        return HTTPException(
+            status_code=429,
+            detail="Gemini API quota or rate limit was reached. Please try again later.",
+        )
+    if exc.code in (408, 504):
+        return HTTPException(
+            status_code=504,
+            detail="Gemini did not respond in time. Please try again.",
+        )
+    if exc.code >= 500:
+        return HTTPException(
+            status_code=503,
+            detail="Gemini is temporarily unavailable. Please try again later.",
+        )
+    return HTTPException(
+        status_code=502,
+        detail="Gemini could not process this request. Please try again.",
+    )
+
+
+def _generate_content(
+    system_instruction: str,
+    prompt: str,
+    max_output_tokens: int,
+) -> str:
+    client = _client()
+    try:
+        interaction = client.interactions.create(
+            model=GEMINI_MODEL,
+            input=prompt,
+            system_instruction=system_instruction,
+            generation_config={
+                "thinking_level": "minimal",
+                "temperature": 0.2,
+                "max_output_tokens": max_output_tokens,
+            },
+            store=False,
+            timeout=GEMINI_REQUEST_TIMEOUT_SECONDS,
+        )
+        answer = interaction.output_text
+        if not isinstance(answer, str) or not answer.strip():
+            logger.warning("Gemini returned an empty or non-text response.")
+            raise HTTPException(
+                status_code=502,
+                detail="Gemini returned an unreadable or empty response.",
+            )
+        return answer.strip()
+    finally:
+        client.close()
+
+
+async def generate_gemini_text(
+    system_instruction: str,
+    prompt: str,
+    *,
+    max_output_tokens: int = 1024,
+) -> str:
+    try:
+        return await asyncio.wait_for(
+            asyncio.to_thread(
+                _generate_content,
+                system_instruction,
+                prompt,
+                max_output_tokens,
+            ),
+            timeout=GEMINI_REQUEST_TIMEOUT_SECONDS,
+        )
+    except HTTPException:
+        raise
+    except errors.APIError as exc:
+        raise _api_error_to_http_exception(exc) from exc
+    except httpx.TimeoutException as exc:
+        logger.warning("Gemini request timed out.")
+        raise HTTPException(
+            status_code=504,
+            detail="Gemini did not respond in time. Please try again.",
+        ) from exc
+    except (TimeoutError, errors.ContinuationInterruptedError) as exc:
+        logger.warning("Gemini interaction exceeded its request time budget.")
+        raise HTTPException(
+            status_code=504,
+            detail="Gemini did not respond in time. Please try again.",
+        ) from exc
+    except httpx.RequestError as exc:
+        logger.warning("Gemini could not be reached (%s).", type(exc).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail="Cannot connect to Gemini. Check the backend network connection and try again.",
+        ) from exc
+    except (TypeError, ValueError) as exc:
+        logger.warning("Gemini returned an invalid response (%s).", type(exc).__name__)
+        raise HTTPException(
+            status_code=502,
+            detail="Gemini returned an unreadable response. Please try again.",
+        ) from exc
+
+
+async def check_gemini_health() -> dict[str, str | bool]:
+    if not GEMINI_API_KEY:
+        return {
+            "status": "unavailable",
+            "model": GEMINI_MODEL,
+            "model_available": False,
+            "message": "Gemini API key is not configured. Set GEMINI_API_KEY.",
+        }
+    if not GEMINI_MODEL:
+        return {
+            "status": "unavailable",
+            "model": "",
+            "model_available": False,
+            "message": "Gemini model is not configured. Set GEMINI_MODEL.",
+        }
+
+    try:
+        await asyncio.wait_for(
+            asyncio.to_thread(_check_model_access),
+            timeout=GEMINI_HEALTH_TIMEOUT_MS / 1000,
+        )
+    except HTTPException as exc:
+        return {
+            "status": "unavailable",
+            "model": GEMINI_MODEL,
+            "model_available": False,
+            "message": str(exc.detail),
+        }
+    except (TimeoutError, errors.ContinuationInterruptedError, httpx.TimeoutException):
+        return {
+            "status": "unavailable",
+            "model": GEMINI_MODEL,
+            "model_available": False,
+            "message": "Gemini health check timed out. Please try again.",
+        }
+
+    return {
+        "status": "healthy",
+        "model": GEMINI_MODEL,
+        "model_available": True,
+        "message": "Gemini API is reachable and the configured model is available.",
+    }
+
+
+def _check_model_access() -> None:
+    client = _client(timeout_ms=GEMINI_HEALTH_TIMEOUT_MS)
+    try:
+        client.models.get(model=GEMINI_MODEL)
+    except errors.APIError as exc:
+        raise _api_error_to_http_exception(exc) from exc
+    except httpx.TimeoutException as exc:
+        raise HTTPException(
+            status_code=504,
+            detail="Gemini did not respond in time during the health check.",
+        ) from exc
+    except httpx.RequestError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Cannot connect to Gemini from the FastAPI host.",
+        ) from exc
+    finally:
+        client.close()

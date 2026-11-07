@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import './Lawyers.css'
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
+import { API_BASE } from './apiBase.js'
 const avatarColors = ['blue', 'green', 'orange', 'pink', 'teal', 'purple']
 
 const budgetOptions = [

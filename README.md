@@ -134,6 +134,8 @@ never use this shortcut in production.
 Configure database settings and `AUTH_TOKEN_SECRET` in the project-root `.env`.
 Create `frontend/.env.local` from `frontend/.env.example`, and adjust
 `VITE_API_BASE_URL` if the backend is not at `http://127.0.0.1:8000`.
+For legal chat, set `GEMINI_API_KEY` in the project-root `.env`. The API key is
+used only by FastAPI and must never be added to frontend environment variables:
 
 ```powershell
 # Terminal 1
@@ -144,6 +146,10 @@ python -m uvicorn app.main:app --reload
 Set-Location C:\Projects\integrated-legal-assistance\frontend
 npm run dev
 ```
+
+Verify Gemini configuration and model access from the FastAPI host with
+`http://127.0.0.1:8000/api/v1/legal-chat/health`; the endpoint must report
+`"status":"healthy"` before testing legal chat.
 
 Email-and-password login does not require Google OAuth. Existing
 `google_subject` columns and any `google_login_nonces` table are left untouched;
@@ -222,13 +228,13 @@ The public user layer exposes `POST /api/v1/legal-query/classify` without
 requiring authentication. Classification first checks curated English and
 selected Indic-language keywords. Otherwise, English questions use a local
 scikit-learn pipeline with word/bigram TF-IDF features and Logistic Regression.
-For selected non-English languages, an unmatched question in its native script
-returns an uncertain `General` result rather than being translated for
-classification. Keyword matches do not include a model confidence score; the
-model's probability is not a measure of real-world accuracy. This endpoint
-does not call Ollama. The frontend waits until the question has been idle for
+For selected non-English languages, curated keyword matches are handled
+locally; otherwise, native-script questions are translated to English with
+the configured Gemini model before classification. Keyword matches do not
+include a model confidence score; the model's probability is not a measure of
+real-world accuracy. The frontend waits until the question has been idle for
 650 ms and lets users change the category before requesting the existing
-Ollama legal response.
+Gemini legal response.
 
 The starter data is `datasets/legal_query_classification.csv`. All rows are
 synthetic development examples written for this project, not real-world data
@@ -298,10 +304,61 @@ Example response from the checked-in starter model:
 `confidence` is the Logistic Regression model's `predict_proba` value, not a
 calibrated real-world certainty. `is_uncertain` flags low top-class probability
 or a small difference between the two most likely class probabilities. The
-existing authenticated `/api/v1/legal-chat` route still calls Ollama and saves
+existing authenticated `/api/v1/legal-chat` route calls Gemini and saves
 one `legal_queries` row after a successful answer, using the authenticated
-user ID and the final category chosen in the UI. Classification does not write
-query records; the existing schema is reused.
+user ID and the final category chosen in the UI. Unauthenticated legal chat
+requests remain supported and do not write query records; the existing schema
+is reused.
+
+The intent classifier is also an experimental TF-IDF + Logistic Regression
+pipeline. Its manually authored synthetic seed set contains 80 examples
+(20 per intent); it is not representative of actual user requests. The current
+intent artifact flags low or closely scored predictions for user review, and
+the interface lets users choose legal information, lawyer search, consultation,
+or general assistance rather than silently routing an uncertain prediction.
+Selected non-English intent requests are translated to English through the
+configured Gemini model before classification. Translation and model
+scores are not calibrated or guaranteed to preserve every nuance; collect
+human-labeled, consented examples and evaluate them separately before relying
+on these predictions.
+The current fixed-seed held-out split scored 19/20 (95%) on these synthetic
+examples; that small result is not a real-user accuracy estimate. The run is
+recorded in `backend/reports/public_user/intent/`.
+
+### Gemini and browser-to-backend configuration
+
+The legal chat and text translation services make requests from FastAPI, not
+from the browser. Configure the Gemini API key and model in the project-root
+backend environment:
+
+```text
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+`gemini-3.5-flash-lite` is listed in Google's public Gemini API model catalog
+and is the configured low-latency model for legal chat and translations.
+`GET /api/v1/legal-chat/health` checks the configured key and model access from
+the FastAPI host. Access can still depend on the API key's project, region and
+quota. Keep the key out of source control and frontend settings; restart
+FastAPI after changing backend environment variables. A local model server is
+not required.
+
+The frontend reads `VITE_API_BASE_URL` through the public-user API helper. If
+the frontend and API are reverse-proxied at the same origin, leave it unset.
+For separate hosts, set it at frontend build time to a browser-reachable
+FastAPI URL and configure backend `CORS_ORIGINS` for the frontend origin. Do
+not set the browser API URL to `127.0.0.1` when users open the site from other
+devices, because that address would refer to each user's own device.
+
+For non-English legal chat, the selected language question is translated to
+English for the existing local English sentence-embedding retrieval. The
+retrieved context is sent to Gemini for an English draft, which is then
+translated to the selected language. Retrieved source records and their
+provenance metadata remain separate and unchanged. The floating assistant
+uses the same chat endpoint, retains the conversation in the browser, and
+sends at most its eight most recent plain-text turns as context. No chat
+history is persisted by this workflow.
 
 For the starter dataset (140 synthetic examples, 105 training and 35 held-out
 test examples, stratified by category, random seed 42), measured held-out

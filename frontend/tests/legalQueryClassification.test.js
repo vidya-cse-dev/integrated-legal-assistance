@@ -108,6 +108,37 @@ test('retries public legal chat anonymously when the saved token has expired', a
     category: 'Criminal Law',
   })
 
+  test('includes conversation history with a legal chat request', async () => {
+    let requestOptions
+    globalThis.sessionStorage = { getItem: () => null }
+    globalThis.fetch = async (_url, options) => {
+      requestOptions = options
+      return { status: 200 }
+    }
+
+    await submitLegalChat('What if the landlord refuses?', {
+      language: 'English',
+      category: 'Property Law',
+      history: [{ role: 'user', content: 'My landlord kept my deposit.' }],
+    })
+
+    assert.deepEqual(JSON.parse(requestOptions.body).history, [
+      { role: 'user', content: 'My landlord kept my deposit.' },
+    ])
+  })
+
+  test('reports backend network failures in a user-friendly way', async () => {
+    globalThis.sessionStorage = { getItem: () => null }
+    globalThis.fetch = async () => {
+      throw new TypeError('Failed to fetch')
+    }
+
+    await assert.rejects(
+      submitLegalChat('What can I do?', { language: 'English' }),
+      /Cannot reach the legal assistance service/
+    )
+  })
+
   assert.equal(response.status, 200)
   assert.equal(requests.length, 2)
   assert.equal(requests[0].options.headers.Authorization, 'Bearer expired-token')
@@ -208,11 +239,17 @@ test('uses the prediction by default and preserves a manual category correction'
   )
 })
 
-test('fetches category-matched lawyer recommendations with authentication', async () => {
+test('fetches ranked lawyer recommendations with authenticated GET and preferences', async () => {
   let requestUrl
   let requestOptions
   globalThis.sessionStorage = { getItem: () => 'test-token' }
   globalThis.fetch = async (url, options) => {
+    if (url.endsWith('/api/v1/auth/profile')) {
+      return {
+        ok: true,
+        json: async () => ({ city: 'Bengaluru' }),
+      }
+    }
     requestUrl = url
     requestOptions = options
     return {
@@ -226,8 +263,11 @@ test('fetches category-matched lawyer recommendations with authentication', asyn
             specialization: 'Property Law',
             experience: 8,
             city: 'Bengaluru',
+            languages: 'English, Kannada',
             is_verified: null,
             is_available: null,
+            priority_score: 85,
+            matching_reasons: ['Specialization matches Property Law'],
           },
         ],
         message: null,
@@ -235,35 +275,76 @@ test('fetches category-matched lawyer recommendations with authentication', asyn
     }
   }
 
-  const result = await fetchLawyerRecommendations('Property Law')
+  const result = await fetchLawyerRecommendations('Property Law', {
+    question: 'Find a property lawyer in Bengaluru who speaks Kannada.',
+    language: 'Kannada',
+  })
 
-  assert.match(requestUrl, /\/api\/v1\/lawyers\/recommendations\?category=Property\+Law$/)
+  const recommendationUrl = new URL(requestUrl, 'http://localhost')
+  assert.equal(
+    recommendationUrl.pathname,
+    '/api/v1/lawyers/recommendations'
+  )
+  assert.equal(requestOptions.method, undefined)
+  assert.deepEqual(Object.fromEntries(recommendationUrl.searchParams), {
+    category: 'Property Law',
+    language: 'Kannada',
+    location: 'Bengaluru',
+  })
+  assert.equal(requestOptions.body, undefined)
   assert.equal(requestOptions.headers.Authorization, 'Bearer test-token')
   assert.equal(result.lawyers[0].id, 12)
 })
 
 test('reports recommendation API errors without fabricating lawyer data', async () => {
-  globalThis.sessionStorage = { getItem: () => null }
-  globalThis.fetch = async () => ({
-    ok: true,
-    json: async () => ({
-      category: 'Property Law',
-      lawyers: [],
-      message: 'No lawyers specializing in Property Law are currently listed.',
-    }),
-  })
+  globalThis.sessionStorage = { getItem: () => 'test-token' }
+  globalThis.fetch = async (url) => {
+    if (url.endsWith('/api/v1/auth/profile')) {
+      return { ok: true, json: async () => ({ city: null }) }
+    }
+    return {
+      ok: true,
+      json: async () => ({
+        category: 'Property Law',
+        lawyers: [],
+        message: 'No suitable Property Law lawyers are currently listed.',
+      }),
+    }
+  }
 
   const result = await fetchLawyerRecommendations('Property Law')
   assert.deepEqual(result.lawyers, [])
+  assert.match(result.message, /No suitable Property Law lawyers/)
 
-  globalThis.fetch = async () => ({
-    ok: false,
-    json: async () => ({ detail: 'Database unavailable.' }),
-  })
+  globalThis.fetch = async (url) => {
+    if (url.endsWith('/api/v1/auth/profile')) {
+      return { ok: true, json: async () => ({ city: null }) }
+    }
+    return {
+      ok: false,
+      status: 503,
+      json: async () => ({ detail: 'Database unavailable.' }),
+    }
+  }
   await assert.rejects(
     fetchLawyerRecommendations('Property Law'),
     /Database unavailable/
   )
+})
+
+test('does not request lawyer recommendations without authentication', async () => {
+  let fetchCalled = false
+  globalThis.sessionStorage = { getItem: () => null }
+  globalThis.fetch = async () => {
+    fetchCalled = true
+    throw new Error('Recommendations must not be fetched without a token.')
+  }
+
+  await assert.rejects(
+    fetchLawyerRecommendations('Property Law'),
+    /Sign in to view personalized lawyer recommendations/
+  )
+  assert.equal(fetchCalled, false)
 })
 
 test('passes the selected recommendation ID into the consultation workflow', () => {

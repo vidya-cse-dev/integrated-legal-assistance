@@ -10,19 +10,8 @@ import {
   fetchLawyerRecommendations,
 } from './lawyerRecommendations.js'
 import { classifyUserIntent } from './userIntentClassification.js'
+import { API_BASE } from './apiBase.js'
 import './LegalQuery.css'
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
-
-function recommendationReason(lawyer, category) {
-  const reasons = [`Specialization matches ${category}`]
-  if (lawyer.is_verified === true) reasons.push('profile is marked verified')
-  if (lawyer.is_available === true) reasons.push('listed as available')
-  if (Number.isFinite(Number(lawyer.experience)) && Number(lawyer.experience) > 0) {
-    reasons.push(`${lawyer.experience} years of listed experience`)
-  }
-  return reasons.join('; ')
-}
 
 function LegalQuery() {
   const [question, setQuestion] = useState(
@@ -32,12 +21,13 @@ function LegalQuery() {
     const [language, setLanguage] = useState('')
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState("");
-  const [responseModel, setResponseModel] = useState('')
   const [error, setError] = useState("");
+  const [historyWarning, setHistoryWarning] = useState('')
   const [classification, setClassification] = useState(null)
   const [classificationError, setClassificationError] = useState('')
   const [classificationLoading, setClassificationLoading] = useState(false)
   const [recommendations, setRecommendations] = useState([])
+  const [recommendationsMessage, setRecommendationsMessage] = useState('')
   const [recommendationCategory, setRecommendationCategory] = useState('')
   const [recommendationsLoading, setRecommendationsLoading] = useState(false)
   const [recommendationsError, setRecommendationsError] = useState('')
@@ -45,6 +35,8 @@ function LegalQuery() {
   const [submittedCategory, setSubmittedCategory] = useState('')
   const [detectedIntent, setDetectedIntent] = useState('')
   const [intentAction, setIntentAction] = useState('')
+  const [intentSelection, setIntentSelection] = useState('')
+  const [intentUncertain, setIntentUncertain] = useState(false)
   const [intentError, setIntentError] = useState('')
   const [retrievedDocuments, setRetrievedDocuments] = useState([])
   const [retrievalStatus, setRetrievalStatus] = useState('')
@@ -140,17 +132,20 @@ function LegalQuery() {
   setLoading(true);
   setError("");
   setResult("");
-  setResponseModel('')
+  setHistoryWarning('')
   setSubmittedQuestion('')
   setSubmittedCategory('')
   setDetectedIntent('')
   setIntentAction('')
+  setIntentSelection('')
+  setIntentUncertain(false)
   setIntentError('')
   setRetrievedDocuments([])
   setRetrievalStatus('')
   recommendationsRequest.current?.abort()
   recommendationsRequest.current = null
   setRecommendations([])
+  setRecommendationsMessage('')
   setRecommendationCategory('')
   setRecommendationsError('')
   setRecommendationsLoading(false)
@@ -160,12 +155,17 @@ function LegalQuery() {
     setSubmittedQuestion(normalizedQuestion)
     if (!intentBypass.current) {
       try {
-        const intentPrediction = await classifyUserIntent(normalizedQuestion)
+        const intentPrediction = await classifyUserIntent(normalizedQuestion, {
+          language,
+        })
         setDetectedIntent(intentPrediction.intent)
+        setIntentSelection(intentPrediction.intent)
+        setIntentUncertain(intentPrediction.is_uncertain)
         setIntentError('')
         if (
-          intentPrediction.intent === 'Lawyer Search' ||
-          intentPrediction.intent === 'Consultation Request'
+          !intentPrediction.is_uncertain &&
+          (intentPrediction.intent === 'Lawyer Search' ||
+            intentPrediction.intent === 'Consultation Request')
         ) {
           setIntentAction(intentPrediction.intent)
           return
@@ -227,16 +227,25 @@ function LegalQuery() {
       language,
       category: finalCategory,
     })
-    const data = await response.json();
+    const data = await response.json().catch(() => null);
 
     if (!response.ok) {
       throw new Error(
-        data.detail || "Unable to process your legal question."
+        data?.detail || "Unable to process your legal question."
       );
     }
 
-    setResult(data.answer || "No response received from the AI.");
-    setResponseModel(data.model || 'configured Ollama model')
+    if (typeof data?.answer !== 'string' || !data.answer.trim()) {
+      throw new Error('The legal assistance service returned an invalid response.')
+    }
+
+    setResult(data.answer);
+    if (data.authenticated && data.history_saved === false) {
+      setHistoryWarning(
+        data.history_message ||
+          'Your answer is ready, but it could not be saved to your account history.'
+      )
+    }
     const returnedDocuments = Array.isArray(data.retrieved_documents)
       ? data.retrieved_documents.filter(
         document => document && typeof document === 'object'
@@ -252,11 +261,14 @@ function LegalQuery() {
     const recommendationController = new AbortController()
     recommendationsRequest.current = recommendationController
     fetchLawyerRecommendations(finalCategory, {
+      question: normalizedQuestion,
+      language,
       signal: recommendationController.signal,
     })
       .then((recommendationData) => {
         if (recommendationController.signal.aborted) return
         setRecommendations(recommendationData.lawyers)
+        setRecommendationsMessage(recommendationData.message || '')
       })
       .catch((recommendationFailure) => {
         if (recommendationController.signal.aborted) return
@@ -348,6 +360,8 @@ function LegalQuery() {
                   intentBypass.current = false
                   setDetectedIntent('')
                   setIntentAction('')
+                  setIntentSelection('')
+                  setIntentUncertain(false)
                   setIntentError('')
                   setClassification(null)
                   setClassificationError('')
@@ -429,7 +443,7 @@ function LegalQuery() {
           </aside>
         </div>
 
-        {(result || error || loading || intentAction || intentError) && (
+        {(result || error || loading || intentAction || intentError || historyWarning) && (
   <section className="query-results" aria-live="polite">
     <span className="legal-eyebrow">YOUR LEGAL GUIDANCE</span>
     <h2>Guidance for your concern</h2>
@@ -437,6 +451,7 @@ function LegalQuery() {
     {loading && <p>Analysing your question...</p>}
 
     {error && <p role="alert">{error}</p>}
+    {historyWarning && <p role="status">{historyWarning}</p>}
     {intentError && (
       <p role="status">
         Request intent could not be detected. You can continue with legal
@@ -447,40 +462,55 @@ function LegalQuery() {
     {intentAction && (
       <div className="intent-routing" role="status">
         <p><strong>Original submitted question:</strong> {submittedQuestion}</p>
-        <p><strong>Detected user intent:</strong> {intentAction}</p>
+        <p><strong>Suggested user intent:</strong> {detectedIntent || intentAction}</p>
         <h3>
-          {intentAction === 'Lawyer Search'
+          {intentUncertain
+            ? 'Please review the suggested request type.'
+            : intentAction === 'Lawyer Search'
             ? 'It sounds like you want to find a lawyer.'
             : 'It sounds like you want to request a consultation.'}
         </h3>
         <p>
-          This is an experimental suggestion based on manually labeled seed
-          examples, not real user requests.
+          {intentUncertain
+            ? 'This model is experimental and its scores are not calibrated. Choose the option that best matches what you want.'
+            : 'This is an experimental suggestion based on manually labeled synthetic examples, not real user requests.'}
         </p>
+        <label htmlFor="intent-review">Choose what you want to do</label>
+        <select
+          id="intent-review"
+          value={intentSelection}
+          onChange={event => setIntentSelection(event.target.value)}
+        >
+          <option value="Legal Information">Legal information</option>
+          <option value="Lawyer Search">Search for a lawyer</option>
+          <option value="Consultation Request">Request a consultation</option>
+          <option value="General Legal Assistance">General legal assistance</option>
+        </select>
         <div className="intent-routing-actions">
-          <a
-            className="submit-question"
-            href={
-              intentAction === 'Lawyer Search'
-                ? '/lawyers.html'
-                : '/consultation.html'
-            }
-          >
-            {intentAction === 'Lawyer Search'
-              ? 'Continue to lawyer search'
-              : 'Continue to consultation'}
-          </a>
-          <button
-            type="button"
-            className="intent-continue-button"
-            onClick={() => {
-              intentBypass.current = true
-              setIntentAction('')
-              queryForm.current?.requestSubmit()
-            }}
-          >
-            Continue with legal information
-          </button>
+          {intentSelection === 'Lawyer Search' && (
+            <a className="submit-question" href="/lawyers.html">
+              Continue to lawyer search
+            </a>
+          )}
+          {intentSelection === 'Consultation Request' && (
+            <a className="submit-question" href="/consultation.html">
+              Continue to consultation
+            </a>
+          )}
+          {(intentSelection === 'Legal Information' ||
+            intentSelection === 'General Legal Assistance') && (
+            <button
+              type="button"
+              className="intent-continue-button"
+              onClick={() => {
+                intentBypass.current = true
+                setIntentAction('')
+                queryForm.current?.requestSubmit()
+              }}
+            >
+              Continue with legal information
+            </button>
+          )}
         </div>
       </div>
     )}
@@ -495,13 +525,103 @@ function LegalQuery() {
         </p>
         <p><strong>Language:</strong> {language}</p>
         <p><strong>Category used for guidance:</strong> {recommendationCategory}</p>
+        <h3>AI-generated response</h3>
+        <div className="ai-guidance-answer">
+           <ReactMarkdown>{result}</ReactMarkdown>
+        </div>
+        <section className="recommended-lawyers" aria-live="polite">
+          <h2>Recommended Lawyers for Your Legal Issue</h2>
+          <p>
+            Recommendations for <strong>{recommendationCategory}</strong>,
+            ranked by relevance to your preferences.
+          </p>
+          {recommendationsLoading && (
+            <p role="status">Loading recommended lawyers...</p>
+          )}
+          {recommendationsError && (
+            <p role="status">
+              {recommendationsError}
+              {(recommendationsError.startsWith('Sign in') ||
+                recommendationsError.startsWith('Your session has expired')) && (
+                <> <a href="/auth.html">Sign in</a></>
+              )}
+            </p>
+          )}
+          {!recommendationsLoading && !recommendationsError &&
+            recommendations.length === 0 && (
+              <p role="status">
+                {recommendationsMessage ||
+                  `No suitable ${recommendationCategory} lawyers are currently listed.`}
+              </p>
+            )}
+          {recommendations.length > 0 && (
+            <div className="recommended-lawyer-list">
+              {recommendations.map((lawyer) => (
+                <article className="recommended-lawyer-card" key={lawyer.id}>
+                  <div className="recommended-lawyer-identity">
+                    {lawyer.photo_url ? (
+                      <img
+                        src={`${API_BASE}${lawyer.photo_url}`}
+                        alt={`${lawyer.name} profile`}
+                        onError={(event) => { event.currentTarget.hidden = true }}
+                      />
+                    ) : (
+                      <span aria-hidden="true">
+                        {lawyer.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()}
+                      </span>
+                    )}
+                    <h3>{lawyer.name}</h3>
+                  </div>
+                  <p><strong>Specialization:</strong> {lawyer.specialization}</p>
+                  <p><strong>Priority match:</strong> {lawyer.priority_score}%</p>
+                  <p>
+                    <strong>Why recommended:</strong>{' '}
+                    {lawyer.matching_reasons.join('; ')}
+                  </p>
+                  {lawyer.experience !== null &&
+                    lawyer.experience !== undefined && (
+                      <p><strong>Experience:</strong> {lawyer.experience} years</p>
+                    )}
+                  {lawyer.city && <p><strong>City:</strong> {lawyer.city}</p>}
+                  {lawyer.languages && (
+                    <p><strong>Languages:</strong> {lawyer.languages}</p>
+                  )}
+                  <p>
+                    <strong>Verification:</strong>{' '}
+                    {lawyer.is_verified === null
+                      ? 'Not listed'
+                      : lawyer.is_verified
+                        ? 'Verified'
+                        : 'Not verified'}
+                  </p>
+                  <p>
+                    <strong>Availability:</strong>{' '}
+                    {lawyer.availability ||
+                    (lawyer.is_available === null
+                      ? 'Not listed'
+                      : lawyer.is_available
+                        ? 'Available'
+                        : 'Currently unavailable')}
+                  </p>
+                  <button
+                    type="button"
+                    className="submit-question"
+                    onClick={() => chooseRecommendedLawyer(lawyer)}
+                  >
+                    Request Consultation
+                  </button>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
         <section className="retrieved-legal-sources" aria-live="polite">
           <h3>Retrieved legal-document records</h3>
           <p className="retrieval-provenance-note">
             These excerpts come from the KanoonGPT dataset. It does not provide
             original official source URLs, so these records are not verified
-            legal citations.             Non-English questions are translated to English for retrieval,
-            while the generated guidance follows your selected language.
+            legal citations. Non-English questions are translated to English for
+            retrieval, while the generated guidance follows your selected language.
           </p>
           {retrievalStatus === 'insufficient_information' && (
             <p className="retrieval-provenance-note" role="status">
@@ -551,85 +671,6 @@ function LegalQuery() {
             </p>
           )}
         </section>
-        <h3>AI-generated response (Ollama {responseModel})</h3>
-        <div className="ai-guidance-answer">
-           <ReactMarkdown>{result}</ReactMarkdown>
-        </div>
-        <section className="recommended-lawyers" aria-live="polite">
-          <h2>Recommended Lawyers for Your Legal Issue</h2>
-          <p>
-            Recommendations for <strong>{recommendationCategory}</strong>,
-            ranked by verification, availability, and experience.
-          </p>
-          {recommendationsLoading && (
-            <p role="status">Loading recommended lawyers...</p>
-          )}
-          {recommendationsError && (
-            <p role="status">
-              Recommendations could not be loaded. Your legal guidance is still
-              available. {recommendationsError}
-            </p>
-          )}
-          {!recommendationsLoading && !recommendationsError &&
-            recommendations.length === 0 && (
-              <p>
-                No matching lawyers are currently listed for this category.
-              </p>
-            )}
-          {recommendations.length > 0 && (
-            <div className="recommended-lawyer-list">
-              {recommendations.map((lawyer) => (
-                <article className="recommended-lawyer-card" key={lawyer.id}>
-                  <div className="recommended-lawyer-identity">
-                    {lawyer.photo_url ? (
-                      <img
-                        src={`${API_BASE}${lawyer.photo_url}`}
-                        alt={`${lawyer.name} profile`}
-                        onError={(event) => { event.currentTarget.hidden = true }}
-                      />
-                    ) : (
-                      <span aria-hidden="true">
-                        {lawyer.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()}
-                      </span>
-                    )}
-                    <h3>{lawyer.name}</h3>
-                  </div>
-                  <p><strong>Specialization:</strong> {lawyer.specialization}</p>
-                  <p><strong>Why recommended:</strong> {recommendationReason(lawyer, recommendationCategory)}</p>
-                  {lawyer.experience !== null &&
-                    lawyer.experience !== undefined && (
-                      <p><strong>Experience:</strong> {lawyer.experience} years</p>
-                    )}
-                  {lawyer.city && <p><strong>City:</strong> {lawyer.city}</p>}
-                  <p>
-                    <strong>Verification:</strong>{' '}
-                    {lawyer.is_verified === null
-                      ? 'Not listed'
-                      : lawyer.is_verified
-                        ? 'Verified'
-                        : 'Not verified'}
-                  </p>
-                  <p>
-                    <strong>Availability:</strong>{' '}
-                    {lawyer.is_available === null
-                      ? 'Not listed'
-                      : lawyer.is_available
-                        ? 'Available'
-                        : 'Currently unavailable'}
-                  </p>
-                  <button
-                    type="button"
-                    className="submit-question"
-                    onClick={() => chooseRecommendedLawyer(lawyer)}
-                  >
-                    Request Consultation
-                  </button>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-        <a href="/lawyers.html">Find a Lawyer →</a>
       </>
     )}
   </section>

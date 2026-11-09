@@ -93,6 +93,23 @@ saving their professional profile after registration. Photo files are stored und
 lawyer-photo endpoint. The public directory and legal-query
 recommendations return the photo URL when a profile has one.
 
+Dataset uploader ownership and approval metadata use the additive
+`database/migrations/007_dataset_ownership.sql` migration. Back up the database
+and inspect `information_schema.columns` for `uploaded_by_id`, `uploaded_at`,
+`source_type`, and `processing_status` on `dataset_uploads` before applying it
+once. This migration backfills uploader IDs by matching existing dataset
+uploader emails to `auth_users`; unresolved legacy uploader IDs remain null.
+The migration is not run by the application or tests. Admin dataset approvals
+and notifications require these columns.
+
+Uploaded dataset case status and explicit User/Lawyer links use the additive
+`database/migrations/008_uploaded_case_statuses.sql` migration. Back up the
+database, confirm `uploaded_case_statuses` does not already exist, and apply it
+once after migration 007 and after `dataset_uploads` and `auth_users` exist.
+The migration is not run by the application or tests. Until it is applied,
+uploaded-case linking, completion, and linked-account status views are
+unavailable.
+
 Set `AUTH_TOKEN_SECRET` in the backend environment to a cryptographically
 random value of at least 32 bytes. This secret signs both staff and public-user
 tokens. Create the first administrator from the backend directory with

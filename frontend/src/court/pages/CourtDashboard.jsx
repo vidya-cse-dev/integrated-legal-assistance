@@ -10,8 +10,6 @@ import DatasetAnalyticsPage from './DatasetAnalyticsPage'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 
-const formatNumber = (value) => value.toLocaleString('en-IN')
-
 function calculateDuration(filingDate, decisionDate) {
   if (!filingDate || !decisionDate) return null
 
@@ -21,80 +19,11 @@ function calculateDuration(filingDate, decisionDate) {
   return Math.round((end - start) / 86400000)
 }
 
-function CourtFilingTrend({
-  months,
-  t,
-  locale = 'en',
-  seriesName,
-  ariaLabel,
-  emptyMessage,
-}) {
-  const chartSeries = seriesName || t('court.monthlyFilings')
-  if (!months.length) return <p>{emptyMessage || t('court.noFilingDates')}</p>
-
-  const chart = { left: 48, right: 652, top: 18, bottom: 204 }
-  const maximum = Math.max(1, ...months.map(([, count]) => count))
-  const axisTicks = maximum <= 4
-    ? Array.from({ length: maximum + 1 }, (_, tick) => tick)
-    : Array.from({ length: 5 }, (_, tick) => Math.round(maximum * tick / 4))
-  const xForIndex = index => (
-    months.length === 1
-      ? (chart.left + chart.right) / 2
-      : chart.left + index * ((chart.right - chart.left) / (months.length - 1))
-  )
-  const yForValue = value => chart.bottom - (value / maximum) * (chart.bottom - chart.top)
-  const points = months.map(([, count], index) => `${xForIndex(index)},${yForValue(count)}`).join(' ')
-  const monthLabel = month => new Date(`${month}-01T00:00:00`).toLocaleDateString(
-    locale,
-    { month: 'short', year: '2-digit' },
-  )
-
-  return (
-    <div className="court-trend-chart">
-      <svg viewBox="0 0 700 250" role="img" aria-label={ariaLabel || t('court.monthlyCaseFilings')}>
-        {axisTicks.map(value => {
-          const y = yForValue(value)
-          return (
-            <g key={value}>
-              <line x1={chart.left} y1={y} x2={chart.right} y2={y} className="court-trend-gridline" />
-              <text x="38" y={y + 4} textAnchor="end" className="court-trend-axis-label">{value}</text>
-            </g>
-          )
-        })}
-        <polyline points={points} className="court-trend-line" />
-        {months.map(([month, count], index) => {
-          const x = xForIndex(index)
-          const y = yForValue(count)
-          return (
-            <g key={month}>
-              <circle cx={x} cy={y} r="4" className="court-trend-point">
-                <title>{monthLabel(month)}: {count} filings</title>
-              </circle>
-              {index % 2 === 0 && (
-                <text x={x} y="226" textAnchor="middle" className="court-trend-axis-label">
-                  {monthLabel(month)}
-                </text>
-              )}
-            </g>
-          )
-        })}
-        <text x="14" y="112" textAnchor="middle" transform="rotate(-90 14 112)" className="court-trend-axis-label">
-          {t('court.casesFiled')}
-        </text>
-      </svg>
-      <div className="court-trend-legend">
-        <span><i /> {chartSeries}</span>
-      </div>
-    </div>
-  )
-}
-
-function CourtAnalytics({ onHome }) {
+function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
   const { t, i18n } = useTranslation()
   const [cases, setCases] = useState([])
   const [caseRefresh, setCaseRefresh] = useState(0)
   const [caseResult, setCaseResult] = useState({ key: '', error: '' })
-  const [caseLastUpdated, setCaseLastUpdated] = useState(null)
   const [datasetAnalyticsResult, setDatasetAnalyticsResult] = useState({
     key: '',
     data: null,
@@ -137,6 +66,7 @@ function CourtAnalytics({ onHome }) {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [closingCaseId, setClosingCaseId] = useState(null)
   const [filterStatus, setFilterStatus] = useState('all')
   const [caseSearch, setCaseSearch] = useState('')
   const [filterCaseType, setFilterCaseType] = useState('all')
@@ -174,7 +104,6 @@ function CourtAnalytics({ onHome }) {
         if (active) {
           setCases(result)
           setCaseResult({ key: caseRequestKey, error: '' })
-          setCaseLastUpdated(new Date())
           setSelectedCaseId(current => current ?? result[0]?.id ?? null)
         }
       })
@@ -225,66 +154,6 @@ function CourtAnalytics({ onHome }) {
     }, 60_000)
     return () => window.clearInterval(interval)
   }, [token, activePage])
-
-  const caseAnalytics = useMemo(() => {
-    const currentDate = new Date()
-    const today = [
-      currentDate.getFullYear(),
-      String(currentDate.getMonth() + 1).padStart(2, '0'),
-      String(currentDate.getDate()).padStart(2, '0'),
-    ].join('-')
-    const pending = cases.filter(
-      (item) => item.status.toLowerCase() === 'pending',
-    ).length
-
-    const disposedCases = cases.filter(
-      (item) => item.status.toLowerCase() === 'disposed',
-    )
-
-    const durations = disposedCases
-      .map((item) =>
-        calculateDuration(item.filing_date, item.decision_date),
-      )
-      .filter((duration) => duration !== null && duration >= 0)
-
-    const averageDuration = durations.length
-      ? durations.reduce((sum, value) => sum + value, 0) /
-        durations.length
-      : null
-
-    const upcomingHearings = cases.filter(
-      item => item.next_hearing_date && item.next_hearing_date >= today,
-    ).length
-    const byType = Object.entries(cases.reduce((counts, item) => {
-      counts[item.case_type] = (counts[item.case_type] || 0) + 1
-      return counts
-    }, {})).sort((left, right) => right[1] - left[1])
-    const filingCounts = cases.reduce((counts, item) => {
-      const month = item.filing_date?.slice(0, 7)
-      if (month) counts[month] = (counts[month] || 0) + 1
-      return counts
-    }, {})
-    const hasFilingDates = Object.keys(filingCounts).length > 0
-    const byMonth = []
-    if (hasFilingDates) {
-      for (let offset = 11; offset >= 0; offset -= 1) {
-        const month = new Date(currentDate.getFullYear(), currentDate.getMonth() - offset, 1)
-        const key = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`
-        byMonth.push([key, filingCounts[key] || 0])
-      }
-    }
-
-    return {
-      total: cases.length,
-      pending,
-      disposed: disposedCases.length,
-      averageDuration,
-      upcomingHearings,
-      byType,
-      byMonth,
-      hasFilingDates,
-    }
-  }, [cases])
 
   const filteredCases = useMemo(() => {
     const query = caseSearch.trim().toLowerCase()
@@ -521,6 +390,32 @@ function CourtAnalytics({ onHome }) {
     }
   }
 
+  async function handleCloseCase(caseItem) {
+    if (!window.confirm(t('court.confirmCloseCase', { caseNumber: caseItem.case_number }))) {
+      return
+    }
+    setError('')
+    setMessage('')
+    setClosingCaseId(caseItem.id)
+    try {
+      const response = await fetch(`${API_BASE_URL}/court/cases/${caseItem.id}/close`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const result = await readApiResponse(response)
+      if (!response.ok) {
+        throw new Error(result?.detail || t('court.closeCaseFailed'))
+      }
+      setCases(current => current.map(item => item.id === result.id ? result : item))
+      setMessage(t('court.caseClosed', { caseNumber: result.case_number }))
+      setCaseRefresh(value => value + 1)
+    } catch (err) {
+      setError(apiErrorMessage(err, t('court.closeCaseFailed')))
+    } finally {
+      setClosingCaseId(null)
+    }
+  }
+
   if (token && activePage === 'dataset-analytics') {
     return (
       <div className="court-app-shell">
@@ -676,7 +571,7 @@ function CourtAnalytics({ onHome }) {
               onChange={(event) => setStatus(event.target.value)}
             >
               <option value="pending">{t('court.pending')}</option>
-              <option value="disposed">{t('court.disposed')}</option>
+              <option value="disposed">{t('court.closed')}</option>
             </select>
 
             <textarea
@@ -859,42 +754,6 @@ function CourtAnalytics({ onHome }) {
 
       {token && (
       <>
-      <div className="court-service-grid">
-        <article className="court-service-card">
-          <p>{t('court.totalCases')}</p>
-          <h3>{formatNumber(caseAnalytics.total)}</h3>
-          <small>{t('court.liveCourtRecords')}</small>
-        </article>
-
-        <article className="court-service-card">
-          <p>{t('court.pendingCases')}</p>
-          <h3>{formatNumber(caseAnalytics.pending)}</h3>
-          <small>{caseAnalytics.total ? t('court.casePercentage', { percent: Math.round((caseAnalytics.pending / caseAnalytics.total) * 100) }) : t('court.noCaseRecords')}</small>
-        </article>
-
-        <article className="court-service-card">
-          <p>{t('court.disposedCases')}</p>
-          <h3>{formatNumber(caseAnalytics.disposed)}</h3>
-          <small>{caseAnalytics.total ? t('court.casePercentage', { percent: Math.round((caseAnalytics.disposed / caseAnalytics.total) * 100) }) : t('court.noCaseRecords')}</small>
-        </article>
-
-        <article className="court-service-card">
-          <p>{t('court.upcomingHearings')}</p>
-          <h3>{formatNumber(caseAnalytics.upcomingHearings)}</h3>
-          <small>{t('court.futureHearingCases')}</small>
-        </article>
-
-        <article className="court-service-card">
-          <p>{t('court.averageDuration')}</p>
-          <h3>
-            {caseAnalytics.averageDuration === null
-              ? '—'
-              : `${caseAnalytics.averageDuration.toFixed(1)} ${t('court.days')}`}
-          </h3>
-          <small>{t('court.disposedValidDates')}</small>
-        </article>
-      </div>
-
       <div className="court-notice">
         <div>
           <div className="court-section-heading">
@@ -967,7 +826,9 @@ function CourtAnalytics({ onHome }) {
                         item.status,
                       ).toLowerCase()}`}
                     >
-                      {item.status}
+                      {t(item.status === 'disposed' ? 'court.closed' : `court.${item.status}`, {
+                        defaultValue: item.status,
+                      })}
                     </span>
                   </div>
 
@@ -994,13 +855,19 @@ function CourtAnalytics({ onHome }) {
                   <p>{selectedCase.case_number} · {selectedCase.case_type}</p>
                 </div>
                 <span className={`court-case-status status-${selectedCase.status.toLowerCase()}`}>
-                  {selectedCase.status}
+                  {t(selectedCase.status === 'disposed' ? 'court.closed' : `court.${selectedCase.status}`, {
+                    defaultValue: selectedCase.status,
+                  })}
                 </span>
               </div>
               <dl className="court-case-detail-grid">
                 <div><dt>{t('court.courtName')}</dt><dd>{selectedCase.court_name}</dd></div>
                 <div><dt>{t('court.filingDate')}</dt><dd>{selectedCase.filing_date}</dd></div>
-                <div><dt>{t('court.caseStatus')}</dt><dd>{selectedCase.status}</dd></div>
+                <div><dt>{t('court.caseStatus')}</dt><dd>
+                  {t(selectedCase.status === 'disposed' ? 'court.closed' : `court.${selectedCase.status}`, {
+                    defaultValue: selectedCase.status,
+                  })}
+                </dd></div>
                 <div><dt>{t('court.nextHearing')}</dt><dd>{selectedCase.next_hearing_date || t('court.notScheduled')}</dd></div>
                 <div><dt>{t('court.decisionDate')}</dt><dd>{selectedCase.decision_date || t('court.notDecided')}</dd></div>
                 <div><dt>{t('court.recordedDuration')}</dt><dd>
@@ -1014,56 +881,31 @@ function CourtAnalytics({ onHome }) {
                 <strong>{t('court.description')}</strong>
                 <p>{selectedCase.description || t('court.noDescription')}</p>
               </div>
+              {selectedCase.status !== 'disposed' && (
+                <button
+                  type="button"
+                  className="court-analytics-button court-close-case-button"
+                  onClick={() => handleCloseCase(selectedCase)}
+                  disabled={closingCaseId === selectedCase.id}
+                >
+                  {closingCaseId === selectedCase.id
+                    ? t('court.closingCase')
+                    : t('court.completeCase')}
+                </button>
+              )}
             </section>
           )}
         </div>
       </div>
 
-      <div className="court-case-chart-grid">
-        <section className="court-notice">
-          <div>
-            <h3>{t('court.casesByType')}</h3>
-            {caseAnalytics.byType.length ? (
-              <div className="court-live-chart">
-                {caseAnalytics.byType.map(([type, count]) => (
-                  <div className="court-live-chart-row" key={type}>
-                    <span>{type}</span>
-                    <div className="court-live-chart-track" role="img" aria-label={`${type}: ${count} cases`}>
-                      <i style={{ width: `${(count / Math.max(...caseAnalytics.byType.map(([, value]) => value))) * 100}%` }} />
-                    </div>
-                    <strong>{count}</strong>
-                  </div>
-                ))}
-              </div>
-            ) : <p>{t('court.noLiveTypes')}</p>}
-          </div>
-        </section>
-        <section className="court-notice">
-          <div>
-            <h3>{t('court.filingsOverTime')}</h3>
-            <p>{t('court.monthlyFilingExplanation')}</p>
-            <p className="court-chart-updated">
-              {caseLastUpdated
-                ? t('court.lastRefreshed', { date: caseLastUpdated.toLocaleString(i18n.language) })
-                : casesLoading
-                  ? t('court.liveStatsLoading')
-                  : t('court.liveStatsNotLoaded')}
-            </p>
-            {caseLoadError && !caseLastUpdated
-              ? <p role="alert">{t('court.liveRefreshFailed')}</p>
-              : <CourtFilingTrend months={caseAnalytics.byMonth} t={t} locale={i18n.language} />}
-          </div>
-        </section>
-      </div>
-
-      <div className="court-notice">
-        <div>
-          <h3>{t('court.historicalAnalysis')}</h3>
-          <p>{t('court.historicalSeparate')}</p>
-        </div>
-      </div>
-
-      {token && <CourtStaffServices token={token} cases={cases} onDatasetUploaded={() => setCaseRefresh(value => value + 1)} />}
+      {token && (
+        <CourtStaffServices
+          token={token}
+          cases={cases}
+          onDatasetUploaded={() => setCaseRefresh(value => value + 1)}
+          onOpenAdminDatasetApprovals={onOpenAdminDatasetApprovals}
+        />
+      )}
       </>
       )}
     </section>

@@ -12,6 +12,8 @@ from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
+from app.models.dataset_upload import DatasetUpload
+from app.models.uploaded_case_status import UploadedCaseStatus
 from app.user.auth_routes import JWT_ALGORITHM, bearer_scheme, get_jwt_secret
 
 router = APIRouter(prefix="/api/v1/lawyer", tags=["Lawyer Profile"])
@@ -106,6 +108,40 @@ def get_lawyer_profile(
     )
     data.pop("profile_photo_filename")
     return data
+
+
+@router.get("/cases")
+def get_linked_uploaded_cases(
+    identity: dict = Depends(get_linked_lawyer),
+    db: Session = Depends(get_db),
+):
+    rows = (
+        db.query(UploadedCaseStatus, DatasetUpload.filename)
+        .join(DatasetUpload, DatasetUpload.id == UploadedCaseStatus.dataset_id)
+        .filter(
+            UploadedCaseStatus.lawyer_user_id == identity["user_id"],
+            DatasetUpload.approval_status == "approved",
+            DatasetUpload.validation_status == "valid",
+        )
+        .order_by(UploadedCaseStatus.updated_at.desc())
+        .all()
+    )
+    return {
+        "cases": [
+            {
+                "case_number": case.case_number,
+                "title": case.title,
+                "case_type": case.case_type,
+                "court_name": case.court_name,
+                "filing_date": case.filing_date.isoformat() if case.filing_date else None,
+                "status": case.status,
+                "decision_date": case.decision_date.isoformat() if case.decision_date else None,
+                "dataset_filename": filename,
+                "updated_at": case.updated_at.isoformat(),
+            }
+            for case, filename in rows
+        ]
+    }
 
 
 @router.put("/profile")

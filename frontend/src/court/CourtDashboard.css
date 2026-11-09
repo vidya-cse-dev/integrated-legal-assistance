@@ -446,6 +446,210 @@
   min-width: 0;
 }
 
+.dataset-model-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dataset-model-grid article {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--court-border);
+  border-radius: 10px;
+  background: #f9fbfd;
+}
+
+.dataset-model-grid article > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dataset-model-grid h3 {
+  margin: 0;
+  color: var(--court-navy);
+  font-size: 14px;
+}
+
+.dataset-model-grid p,
+.dataset-document-status p {
+  margin: 0;
+  color: var(--court-muted);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.dataset-model-grid small {
+  color: var(--court-muted);
+  font-size: 11px;
+}
+
+.dataset-model-controls {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.dataset-model-controls label {
+  display: grid;
+  gap: 6px;
+  min-width: min(260px, 100%);
+  color: var(--court-navy);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dataset-uploaded-case-management {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--court-border);
+}
+
+.dataset-uploaded-case-management h3 {
+  margin: 0;
+  color: var(--court-navy);
+}
+
+.dataset-uploaded-case-list {
+  display: grid;
+  gap: 10px;
+}
+
+.dataset-uploaded-case-list article {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--court-border);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.dataset-uploaded-case-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dataset-uploaded-case-heading > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dataset-uploaded-case-heading strong,
+.dataset-uploaded-case-list small {
+  overflow-wrap: anywhere;
+}
+
+.dataset-uploaded-case-heading small,
+.dataset-uploaded-case-list article > small {
+  color: var(--court-muted);
+  font-size: 12px;
+}
+
+.dataset-uploaded-case-links {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dataset-uploaded-case-links label {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 5px;
+  color: var(--court-navy);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dataset-uploaded-case-links select {
+  min-width: 0;
+  width: 100%;
+}
+
+.dataset-uploaded-case-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+
+.dataset-model-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.dataset-model-metrics > div {
+  min-width: 0;
+  padding: 8px;
+  border-radius: 7px;
+  background: #eef3f8;
+}
+
+.dataset-model-metrics dt {
+  color: var(--court-muted);
+  font-size: 10px;
+  text-transform: capitalize;
+}
+
+.dataset-model-metrics dd {
+  margin: 3px 0 0;
+  color: var(--court-navy);
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.dataset-model-output {
+  max-height: 220px;
+  overflow: auto;
+  padding: 10px;
+  border-radius: 7px;
+  background: #eef3f8;
+  color: var(--court-navy);
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.dataset-model-limitations {
+  margin: 14px 0 0;
+  padding-left: 20px;
+  color: var(--court-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.dataset-status-badge.status-ran {
+  background: #e6f4ec;
+  color: #28643d;
+}
+
+.dataset-status-badge.status-not_run {
+  background: #fff5df;
+  color: #87631e;
+}
+
+.dataset-status-badge.status-blocked {
+  background: #fdecec;
+  color: #963d3d;
+}
+
 .dataset-analytics-grid .dataset-column-profile-card {
   grid-column: 1 / -1;
 }
@@ -506,7 +710,7 @@
 
 .dataset-court-kpis {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -1406,6 +1610,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .dataset-model-grid {
+    grid-template-columns: 1fr;
+  }
+
   .dataset-information-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1663,6 +1871,11 @@
   color: #176b43;
 }
 
+.court-case-status.status-disposed {
+  background: #e3f7ec;
+  color: #176b43;
+}
+
 .court-case-status.status-rejected {
   background: #fde8e8;
   color: #9a3030;
@@ -1830,6 +2043,10 @@
 .court-case-description {
   margin-top: 16px;
   color: #687a92;
+}
+
+.court-close-case-button {
+  margin-top: 18px;
 }
 
 @media (max-width: 600px) {

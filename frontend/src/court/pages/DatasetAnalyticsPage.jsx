@@ -6,6 +6,8 @@ import {
   CartesianGrid,
   Cell,
   Legend,
+  Line,
+  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -110,6 +112,34 @@ function MonthlyFilingsChart({ items, available, t }) {
   )
 }
 
+function MonthlyActivityChart({ items, t }) {
+  if (!items.length) {
+    return <p className="dataset-analytics-empty">{t('analytics.noValidFilingDates')}</p>
+  }
+  const chartItems = items.map(item => ({
+    ...item,
+    month_label: new Date(`${item.month}-01T00:00:00`).toLocaleDateString(document.documentElement.lang || undefined, {
+      month: 'short',
+      year: '2-digit',
+    }),
+  }))
+  return (
+    <div className="dataset-rechart-bars dataset-monthly-rechart">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={chartItems} margin={{ top: 10, right: 16, bottom: 5, left: 0 }}>
+          <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
+          <XAxis dataKey="month_label" tick={{ fill: 'var(--chart-text)', fontSize: 11 }} />
+          <YAxis allowDecimals={false} tick={{ fill: 'var(--chart-text)', fontSize: 11 }} />
+          <Tooltip formatter={value => [formatNumber(value), t('analytics.records')]} />
+          <Legend />
+          <Line type="monotone" dataKey="filed" name={t('analytics.filedCases')} stroke="#244c78" strokeWidth={2} dot={{ r: 3 }} />
+          <Line type="monotone" dataKey="disposed" name={t('analytics.disposedCases')} stroke="#66836f" strokeWidth={2} dot={{ r: 3 }} />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}
+
 function DataQualityChart({ validRows, invalidRows, t }) {
   const qualityItems = [
     { label: t('analytics.validRows'), count: Number(validRows || 0) },
@@ -175,18 +205,37 @@ function DatasetStatus({ value, t }) {
 export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
   const { t } = useTranslation()
   const [datasets, setDatasets] = useState([])
-  const [selectedDatasetId, setSelectedDatasetId] = useState('')
+  const [selectedDatasetId, setSelectedDatasetId] = useState('all')
   const [filters, setFilters] = useState({
     caseType: '',
     status: '',
     court: '',
     dateFrom: '',
     dateTo: '',
+    dataSource: 'all',
   })
   const [datasetListState, setDatasetListState] = useState({ loading: true, error: '' })
   const [listRefresh, setListRefresh] = useState(0)
   const [analyticsRefresh, setAnalyticsRefresh] = useState(0)
   const [analyticsState, setAnalyticsState] = useState({ loading: false, data: null, error: '' })
+  const [modelMode, setModelMode] = useState('demo')
+  const [modelDatasetId, setModelDatasetId] = useState('')
+  const [modelRunState, setModelRunState] = useState({
+    loading: false,
+    data: null,
+    error: '',
+  })
+  const [uploadedCasesState, setUploadedCasesState] = useState({
+    requestKey: '',
+    cases: [],
+    total: 0,
+    error: '',
+  })
+  const [caseAccounts, setCaseAccounts] = useState({ public_users: [], lawyers: [] })
+  const [caseAccountsError, setCaseAccountsError] = useState('')
+  const [caseAssignments, setCaseAssignments] = useState({})
+  const [caseAction, setCaseAction] = useState({ rowIndex: null, error: '', busy: false })
+  const [uploadedCaseOffset, setUploadedCaseOffset] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -200,9 +249,9 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
         if (!active) return
         setDatasets(result)
         setSelectedDatasetId(current => (
-          result.some(dataset => String(dataset.id) === current)
+          current === 'all' || result.some(dataset => String(dataset.id) === current)
             ? current
-            : result[0] ? String(result[0].id) : ''
+            : 'all'
         ))
         setDatasetListState({ loading: false, error: '' })
       })
@@ -217,24 +266,105 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
     return () => { active = false }
   }, [token, listRefresh])
 
+  useEffect(() => {
+    if (!token) return undefined
+    let active = true
+    fetch(`${API_BASE_URL}/admin/datasets/case-accounts`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async response => {
+        const result = await readApiResponse(response)
+        if (!response.ok) throw new Error(result?.detail || 'Could not load User and Lawyer accounts.')
+        if (active) {
+          setCaseAccounts(result)
+          setCaseAccountsError('')
+        }
+      })
+      .catch(error => {
+        if (active) setCaseAccountsError(apiErrorMessage(error, 'Could not load account links.'))
+      })
+    return () => { active = false }
+  }, [token])
+
   const selectedDataset = datasets.find(item => String(item.id) === selectedDatasetId) || null
+  const modelDatasets = datasets.filter(dataset => (
+    dataset.approval_status === 'approved' &&
+    dataset.validation_status === 'valid' &&
+    Number(dataset.validation_report?.invalid_rows || 0) === 0 &&
+    !dataset.validation_report?.archived_at &&
+    ['court_cases', 'historical_cases'].includes(
+      dataset.validation_report?.dataset_type || dataset.source_type || 'court_cases'
+    )
+  ))
+  const allSourcesSelected = selectedDatasetId === 'all'
   const validationReport = selectedDataset?.validation_report || {}
-  const analyticsAllowed = selectedDataset?.approval_status === 'approved' &&
+  const analyticsAllowed = allSourcesSelected || (selectedDataset?.approval_status === 'approved' &&
     selectedDataset?.validation_status === 'valid' &&
-    Number(validationReport.invalid_rows || 0) === 0
+    Number(validationReport.invalid_rows || 0) === 0)
+  const uploadedCasesRequestKey = token && modelMode === 'upload' && modelDatasetId
+    ? `${modelDatasetId}:${uploadedCaseOffset}`
+    : ''
+  const uploadedCasesLoading = Boolean(
+    uploadedCasesRequestKey && uploadedCasesState.requestKey !== uploadedCasesRequestKey
+  )
+
+  useEffect(() => {
+    if (!token || modelMode !== 'upload' || !modelDatasetId) {
+      return undefined
+    }
+    let active = true
+    const requestKey = `${modelDatasetId}:${uploadedCaseOffset}`
+    fetch(
+      `${API_BASE_URL}/admin/datasets/${modelDatasetId}/cases?offset=${uploadedCaseOffset}&limit=50`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    )
+      .then(async response => {
+        const result = await readApiResponse(response)
+        if (!response.ok) throw new Error(result?.detail || 'Could not load uploaded cases.')
+        if (!active) return
+        setUploadedCasesState({
+          requestKey,
+          cases: result.cases || [],
+          total: Number(result.total) || 0,
+          error: '',
+        })
+        setCaseAssignments(Object.fromEntries(
+          (result.cases || []).map(item => [item.row_index, {
+            public_user_id: item.public_user_id ? String(item.public_user_id) : '',
+            lawyer_user_id: item.lawyer_user_id ? String(item.lawyer_user_id) : '',
+          }]),
+        ))
+      })
+      .catch(error => {
+        if (active) {
+          setUploadedCasesState(current => ({
+            ...current,
+            requestKey,
+            error: apiErrorMessage(error, 'Could not load uploaded cases.'),
+          }))
+        }
+      })
+    return () => { active = false }
+  }, [token, modelMode, modelDatasetId, uploadedCaseOffset])
 
   const queryKey = useMemo(() => {
-    const params = new URLSearchParams({ dataset_id: selectedDatasetId })
+    const params = new URLSearchParams()
+    if (allSourcesSelected) {
+      params.set('scope', 'all')
+      params.set('data_source', filters.dataSource)
+    } else {
+      params.set('dataset_id', selectedDatasetId)
+    }
     if (filters.caseType) params.set('case_type', filters.caseType)
     if (filters.status) params.set('status', filters.status)
     if (filters.court) params.set('court_name', filters.court)
     if (filters.dateFrom) params.set('date_from', filters.dateFrom)
     if (filters.dateTo) params.set('date_to', filters.dateTo)
     return params.toString()
-  }, [selectedDatasetId, filters])
+  }, [selectedDatasetId, filters, allSourcesSelected])
 
   useEffect(() => {
-    if (!token || !selectedDatasetId || !analyticsAllowed) {
+    if (!token || (!allSourcesSelected && !selectedDatasetId) || !analyticsAllowed) {
       return undefined
     }
     let active = true
@@ -260,7 +390,7 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
         }
       })
     return () => { active = false }
-  }, [token, selectedDatasetId, queryKey, analyticsAllowed, analyticsRefresh])
+  }, [token, selectedDatasetId, queryKey, analyticsAllowed, analyticsRefresh, allSourcesSelected])
 
   function updateFilter(name, value) {
     setFilters(current => ({ ...current, [name]: value }))
@@ -268,8 +398,87 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
   }
 
   function clearFilters() {
-    setFilters({ caseType: '', status: '', court: '', dateFrom: '', dateTo: '' })
+    setFilters({ caseType: '', status: '', court: '', dateFrom: '', dateTo: '', dataSource: 'all' })
     setAnalyticsState({ loading: true, data: null, error: '' })
+  }
+
+  async function runCourtModels() {
+    setModelRunState({ loading: true, data: null, error: '' })
+    try {
+      const activeToken = (
+        sessionStorage.getItem('courtToken') ||
+        sessionStorage.getItem('access_token') ||
+        token ||
+        ''
+      ).replace(/^Bearer\s+/i, '').trim()
+      if (!activeToken) {
+        throw new Error('Your Court Staff session is missing. Please sign in again.')
+      }
+      const response = await fetch(`${API_BASE_URL}/admin/datasets/analytics/models/run`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${activeToken}`,
+        },
+        body: JSON.stringify({
+          mode: modelMode,
+          dataset_id: modelMode === 'upload' ? Number(modelDatasetId) : null,
+        }),
+      })
+      const result = await readApiResponse(response)
+      if (!response.ok) {
+        throw new Error(result?.detail || `Could not run Court analyses (${response.status}).`)
+      }
+      setModelRunState({ loading: false, data: result, error: '' })
+    } catch (error) {
+      setModelRunState({
+        loading: false,
+        data: null,
+        error: apiErrorMessage(error, t('analytics.modelRunFailed')),
+      })
+    }
+  }
+
+  async function saveUploadedCase(item, status) {
+    const assignment = caseAssignments[item.row_index] || {}
+    if (status === 'closed' && !window.confirm(
+      t('court.confirmCloseCase', { caseNumber: item.case_number }),
+    )) {
+      return
+    }
+    setCaseAction({ rowIndex: item.row_index, error: '', busy: true })
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/admin/datasets/${modelDatasetId}/case-status`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            row_index: item.row_index,
+            case_number: item.case_number,
+            status,
+            public_user_id: assignment.public_user_id ? Number(assignment.public_user_id) : null,
+            lawyer_user_id: assignment.lawyer_user_id ? Number(assignment.lawyer_user_id) : null,
+          }),
+        },
+      )
+      const result = await readApiResponse(response)
+      if (!response.ok) throw new Error(result?.detail || t('court.closeCaseFailed'))
+      setUploadedCasesState(current => ({
+        ...current,
+        cases: current.cases.map(row => row.row_index === item.row_index ? result : row),
+      }))
+      setCaseAction({ rowIndex: null, error: '', busy: false })
+    } catch (error) {
+      setCaseAction({
+        rowIndex: item.row_index,
+        error: apiErrorMessage(error, t('court.closeCaseFailed')),
+        busy: false,
+      })
+    }
   }
 
   const data = analyticsState.data
@@ -282,6 +491,18 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
   const courtItems = datasetAnalytics?.by_court || []
   const columnProfile = data?.column_profile || []
   const meta = data?.selected_dataset?.validation_report || validationReport
+  const sourceItems = data?.source_breakdown || []
+  const datasetSourceItems = data?.dataset_breakdown || []
+  const durationItems = Object.entries(datasetAnalytics?.duration_distribution || {}).map(([label, count]) => ({
+    label,
+    count,
+  }))
+  const sourceChartItems = sourceItems.map(item => ({
+    label: item.source === 'manual'
+      ? t('analytics.manualCases')
+      : t('analytics.uploadedCases'),
+    count: item.count,
+  }))
   const localizedStatus = value => value === 'pending'
     ? t('court.pending')
     : value === 'disposed'
@@ -326,12 +547,6 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
 
       {datasetListState.loading ? (
         <section className="dataset-analytics-card" role="status">{t('analytics.loadingHistory')}</section>
-      ) : datasets.length === 0 ? (
-        <section className="dataset-analytics-card dataset-analytics-empty-state">
-          <h2>{t('analytics.noDatasets')}</h2>
-          <p>{t('analytics.uploadPrompt')}</p>
-          <button type="button" className="court-analytics-button" onClick={onUploadDataset}>{t('analytics.goToUpload')}</button>
-        </section>
       ) : (
         <>
           <section className="dataset-selection-panel">
@@ -341,10 +556,11 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
               value={selectedDatasetId}
               onChange={event => {
                 setSelectedDatasetId(event.target.value)
-                setFilters({ caseType: '', status: '', court: '', dateFrom: '', dateTo: '' })
+                setFilters({ caseType: '', status: '', court: '', dateFrom: '', dateTo: '', dataSource: 'all' })
                 setAnalyticsState({ loading: true, data: null, error: '' })
               }}
             >
+              <option value="all">{t('analytics.allDataSources')}</option>
               {datasets.map(dataset => (
                 <option key={dataset.id} value={dataset.id}>
                   {dataset.filename} · {t(`court.${dataset.approval_status}`, { defaultValue: dataset.approval_status })} · {t(`court.${dataset.validation_status}`, { defaultValue: dataset.validation_status })}
@@ -352,6 +568,14 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
               ))}
             </select>
           </section>
+
+          {allSourcesSelected && datasets.length === 0 && (
+            <section className="dataset-analytics-card dataset-analytics-empty-state">
+              <h2>{t('analytics.noDatasets')}</h2>
+              <p>{t('analytics.manualCasesStillIncluded')}</p>
+              <button type="button" className="court-analytics-button" onClick={onUploadDataset}>{t('analytics.goToUpload')}</button>
+            </section>
+          )}
 
           {selectedDataset && (
             <section className="dataset-information-card" aria-labelledby="dataset-information-heading">
@@ -386,6 +610,15 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
           {analyticsAllowed && (
             <>
               <section className="dataset-filters" aria-label={t('analytics.filters')}>
+                {allSourcesSelected && (
+                  <label>{t('analytics.dataSource')}
+                    <select value={filters.dataSource} onChange={event => updateFilter('dataSource', event.target.value)}>
+                      <option value="all">{t('analytics.allDataSources')}</option>
+                      <option value="manual">{t('analytics.manualCases')}</option>
+                      <option value="uploaded">{t('analytics.uploadedCases')}</option>
+                    </select>
+                  </label>
+                )}
                 <label>{t('analytics.caseType')}
                   <select value={filters.caseType} onChange={event => updateFilter('caseType', event.target.value)} disabled={!data?.filters?.case_type_available}>
                     <option value="">{t('analytics.allTypes')}</option>
@@ -429,16 +662,25 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
                   <div className="dataset-scope-heading">
                     <div>
                       <p className="court-eyebrow">{t('analytics.datasetWide')}</p>
-                      <h2>{t('analytics.selectedFileAnalytics')}</h2>
+                      <h2>{allSourcesSelected ? t('analytics.centralAnalytics') : t('analytics.selectedFileAnalytics')}</h2>
                     </div>
-                    <span>{t('analytics.independentFromLive')}</span>
+                    <span>{allSourcesSelected ? t('analytics.deduplicatedSourceNote') : t('analytics.independentFromLive')}</span>
                   </div>
-                  <div className="dataset-kpi-grid">
-                    <article><span>{t('analytics.totalUploadedRows')}</span><strong>{formatNumber(data.total_rows)}</strong></article>
-                    <article><span>{t('analytics.validRows')}</span><strong>{formatNumber(data.valid_rows)}</strong></article>
-                    <article><span>{t('analytics.invalidRows')}</span><strong>{formatNumber(data.invalid_rows)}</strong></article>
-                    <article><span>{t('analytics.casesInFilters')}</span><strong>{formatNumber(datasetAnalytics?.total_cases)}</strong></article>
-                  </div>
+                  {allSourcesSelected ? (
+                    <div className="dataset-kpi-grid">
+                      <article><span>{t('analytics.uniqueCases')}</span><strong>{formatNumber(datasetAnalytics?.total_cases)}</strong></article>
+                      <article><span>{t('analytics.manualCases')}</span><strong>{formatNumber(sourceItems.find(item => item.source === 'manual')?.count)}</strong></article>
+                      <article><span>{t('analytics.uploadedCases')}</span><strong>{formatNumber(sourceItems.find(item => item.source === 'uploaded')?.count)}</strong></article>
+                      <article><span>{t('analytics.duplicatesRemoved')}</span><strong>{formatNumber(data.duplicate_records_removed)}</strong></article>
+                    </div>
+                  ) : (
+                    <div className="dataset-kpi-grid">
+                      <article><span>{t('analytics.totalUploadedRows')}</span><strong>{formatNumber(data.total_rows)}</strong></article>
+                      <article><span>{t('analytics.validRows')}</span><strong>{formatNumber(data.valid_rows)}</strong></article>
+                      <article><span>{t('analytics.invalidRows')}</span><strong>{formatNumber(data.invalid_rows)}</strong></article>
+                      <article><span>{t('analytics.casesInFilters')}</span><strong>{formatNumber(datasetAnalytics?.total_cases)}</strong></article>
+                    </div>
+                  )}
 
                   <div className="dataset-analytics-grid">
                     <DatasetDonut
@@ -458,13 +700,46 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
                       description={t('analytics.pendingDisposed')}
                     />
                     <section className="dataset-analytics-card dataset-filings-card">
-                      <h2>{t('analytics.filingsOverTime')}</h2>
-                      <MonthlyFilingsChart
-                        items={datasetAnalytics?.by_month || []}
-                        available={datasetAnalytics?.filing_dates_available || data.filters.filing_date_available}
-                        t={t}
-                      />
+                      <h2>{allSourcesSelected ? t('analytics.filingsAndDisposals') : t('analytics.filingsOverTime')}</h2>
+                      {allSourcesSelected ? (
+                        <MonthlyActivityChart items={datasetAnalytics?.by_month || []} t={t} />
+                      ) : (
+                        <MonthlyFilingsChart
+                          items={datasetAnalytics?.by_month || []}
+                          available={datasetAnalytics?.filing_dates_available || data.filters.filing_date_available}
+                          t={t}
+                        />
+                      )}
                     </section>
+                    {allSourcesSelected && (
+                      <>
+                        <section className="dataset-analytics-card">
+                          <h2>{t('analytics.durationDistribution')}</h2>
+                          <DatasetBarChart
+                            items={durationItems}
+                            emptyMessage={t('analytics.noDurationRecords')}
+                            recordsLabel={t('analytics.records')}
+                            color="#66836f"
+                          />
+                        </section>
+                        <section className="dataset-analytics-card">
+                          <h2>{t('analytics.recordsBySource')}</h2>
+                          <DatasetBarChart
+                            items={sourceChartItems}
+                            emptyMessage={t('analytics.noSourceRecords')}
+                            recordsLabel={t('analytics.records')}
+                          />
+                        </section>
+                        <section className="dataset-analytics-card">
+                          <h2>{t('analytics.recordsByDataset')}</h2>
+                          <DatasetBarChart
+                            items={datasetSourceItems.map(item => ({ label: item.label, count: item.count }))}
+                            emptyMessage={t('analytics.noDatasetRecords')}
+                            recordsLabel={t('analytics.records')}
+                          />
+                        </section>
+                      </>
+                    )}
                     <section className="dataset-analytics-card">
                       <h2>{t('analytics.courtDistribution')}</h2>
                       {data.filters.court_available ? (
@@ -488,12 +763,16 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
                         </table>
                       </div>
                     </section>
-                    <DataQualityChart validRows={data.valid_rows} invalidRows={data.invalid_rows} t={t} />
-                    <section className="dataset-analytics-card dataset-column-profile-card">
-                      <h2>{t('analytics.columnProfile')}</h2>
-                      <p className="dataset-chart-description">{t('analytics.profileDescription')}</p>
-                      <ColumnProfile profile={columnProfile} totalRows={data.total_rows} t={t} />
-                    </section>
+                    {!allSourcesSelected && (
+                      <>
+                        <DataQualityChart validRows={data.valid_rows} invalidRows={data.invalid_rows} t={t} />
+                        <section className="dataset-analytics-card dataset-column-profile-card">
+                          <h2>{t('analytics.columnProfile')}</h2>
+                          <p className="dataset-chart-description">{t('analytics.profileDescription')}</p>
+                          <ColumnProfile profile={columnProfile} totalRows={data.total_rows} t={t} />
+                        </section>
+                      </>
+                    )}
                   </div>
 
                   <section className="dataset-court-summary" aria-label={t('analytics.approvedCourtAnalytics')}>
@@ -509,8 +788,238 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
                       <div><span>{t('analytics.pending')}</span><strong>{courtAnalytics?.status_available ? formatNumber(courtAnalytics.pending_cases) : t('analytics.unavailable')}</strong></div>
                       <div><span>{t('analytics.disposed')}</span><strong>{courtAnalytics?.status_available ? formatNumber(courtAnalytics.disposed_cases) : t('analytics.unavailable')}</strong></div>
                       <div><span>{t('analytics.upcomingHearings')}</span><strong>{courtAnalytics?.hearing_dates_available ? formatNumber(courtAnalytics.upcoming_hearings) : t('analytics.unavailable')}</strong></div>
+                      <div><span>{t('court.averageDuration')}</span><strong>{courtAnalytics?.average_duration_days == null ? t('analytics.unavailable') : `${formatNumber(courtAnalytics.average_duration_days)} ${t('court.days')}`}</strong></div>
                     </div>
                   </section>
+                  <section className="dataset-analytics-card dataset-model-inventory">
+                      <h2>{t('analytics.modelStatusTitle')}</h2>
+                      <p className="dataset-chart-description">{t('analytics.modelStatusNote')}</p>
+                      <div className="dataset-model-controls">
+                        <label>{t('analytics.modelDataSource')}
+                          <select
+                            value={modelMode}
+                            onChange={event => {
+                              setModelMode(event.target.value)
+                              setModelDatasetId('')
+                              setUploadedCaseOffset(0)
+                              setModelRunState({ loading: false, data: null, error: '' })
+                            }}
+                          >
+                            <option value="demo">{t('analytics.modelHistoricalDemo')}</option>
+                            <option value="upload" disabled={!modelDatasets.length}>
+                              {t('analytics.modelApprovedUpload')}
+                            </option>
+                          </select>
+                        </label>
+                        {modelMode === 'upload' && (
+                          <label>{t('analytics.modelSelectDataset')}
+                            <select
+                              value={modelDatasetId}
+                              onChange={event => {
+                                setModelDatasetId(event.target.value)
+                                setUploadedCaseOffset(0)
+                                setModelRunState({ loading: false, data: null, error: '' })
+                              }}
+                            >
+                              <option value="">{t('analytics.modelChooseDataset')}</option>
+                              {modelDatasets.map(dataset => (
+                                <option key={dataset.id} value={dataset.id}>{dataset.filename}</option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
+                        <button
+                          type="button"
+                          className="court-analytics-button"
+                          onClick={runCourtModels}
+                          disabled={modelRunState.loading || (modelMode === 'upload' && !modelDatasetId)}
+                        >
+                          {modelRunState.loading ? t('analytics.modelRunning') : t('analytics.modelRun')}
+                        </button>
+                      </div>
+                      {modelMode === 'upload' && modelDatasets.length === 0 && (
+                        <p className="dataset-analytics-empty">{t('analytics.modelNoApprovedUploads')}</p>
+                      )}
+                      {modelMode === 'upload' && modelDatasetId && (
+                        <section className="dataset-uploaded-case-management">
+                          <h3>{t('court.uploadedCaseManagement')}</h3>
+                          <p className="dataset-chart-description">
+                            {t('court.uploadedCaseLinkPrivacy')}
+                          </p>
+                          {caseAccountsError && (
+                            <p className="dataset-analytics-alert" role="alert">{caseAccountsError}</p>
+                          )}
+                          {uploadedCasesState.error && (
+                            <p className="dataset-analytics-alert" role="alert">{uploadedCasesState.error}</p>
+                          )}
+                          {caseAction.error && (
+                            <p className="dataset-analytics-alert" role="alert">{caseAction.error}</p>
+                          )}
+                          {uploadedCasesLoading ? (
+                            <p role="status">{t('court.loadingCourtCases')}</p>
+                          ) : uploadedCasesState.cases.length === 0 ? (
+                            <p className="dataset-analytics-empty">{t('court.noCourtCases')}</p>
+                          ) : (
+                            <div className="dataset-uploaded-case-list">
+                              {uploadedCasesState.cases.map(item => {
+                                const assignment = caseAssignments[item.row_index] || {}
+                                return (
+                                  <article key={`${item.row_index}:${item.case_number}`}>
+                                    <div className="dataset-uploaded-case-heading">
+                                      <div>
+                                        <strong>{item.case_number} · {item.title}</strong>
+                                        <small>{item.court_name} · {item.case_type}</small>
+                                      </div>
+                                      <span className={`dataset-status-badge status-${item.status}`}>
+                                        {t(item.status === 'closed' ? 'court.closed' : `court.${item.status}`, { defaultValue: item.status })}
+                                      </span>
+                                    </div>
+                                    <div className="dataset-uploaded-case-links">
+                                      <label>{t('court.linkPublicUser')}
+                                        <select
+                                          value={assignment.public_user_id || ''}
+                                          onChange={event => setCaseAssignments(current => ({
+                                            ...current,
+                                            [item.row_index]: {
+                                              ...current[item.row_index],
+                                              public_user_id: event.target.value,
+                                            },
+                                          }))}
+                                        >
+                                          <option value="">{t('court.noLinkedAccount')}</option>
+                                          {caseAccounts.public_users.map(account => (
+                                            <option key={account.id} value={account.id}>
+                                              {account.name || account.email} · {account.email}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </label>
+                                      <label>{t('court.linkLawyer')}
+                                        <select
+                                          value={assignment.lawyer_user_id || ''}
+                                          onChange={event => setCaseAssignments(current => ({
+                                            ...current,
+                                            [item.row_index]: {
+                                              ...current[item.row_index],
+                                              lawyer_user_id: event.target.value,
+                                            },
+                                          }))}
+                                        >
+                                          <option value="">{t('court.noLinkedAccount')}</option>
+                                          {caseAccounts.lawyers.map(account => (
+                                            <option key={account.id} value={account.id}>
+                                              {account.name || account.email} · {account.email}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </label>
+                                      <button
+                                        type="button"
+                                        className="court-analytics-button"
+                                        disabled={caseAction.busy}
+                                        onClick={() => saveUploadedCase(item, item.status)}
+                                      >
+                                        {t('court.saveCaseLinks')}
+                                      </button>
+                                      {item.status !== 'closed' && (
+                                        <button
+                                          type="button"
+                                          className="court-analytics-button"
+                                          disabled={caseAction.busy}
+                                          onClick={() => saveUploadedCase(item, 'closed')}
+                                        >
+                                          {caseAction.busy && caseAction.rowIndex === item.row_index
+                                            ? t('court.closingCase')
+                                            : t('court.completeCase')}
+                                        </button>
+                                      )}
+                                    </div>
+                                    {item.decision_date && (
+                                      <small>{t('court.decisionDate')}: {item.decision_date}</small>
+                                    )}
+                                  </article>
+                                )
+                              })}
+                            </div>
+                          )}
+                          {uploadedCasesState.total > 50 && (
+                            <div className="dataset-uploaded-case-pagination">
+                              <button
+                                type="button"
+                                disabled={uploadedCaseOffset === 0 || uploadedCasesLoading}
+                                onClick={() => setUploadedCaseOffset(value => Math.max(0, value - 50))}
+                              >
+                                {t('court.previousPage')}
+                              </button>
+                              <span>
+                                {uploadedCaseOffset + 1}–{Math.min(uploadedCaseOffset + 50, uploadedCasesState.total)}
+                                {' / '}{uploadedCasesState.total}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={uploadedCaseOffset + 50 >= uploadedCasesState.total || uploadedCasesLoading}
+                                onClick={() => setUploadedCaseOffset(value => value + 50)}
+                              >
+                                {t('court.nextPage')}
+                              </button>
+                            </div>
+                          )}
+                        </section>
+                      )}
+                      {modelRunState.error && (
+                        <div className="dataset-analytics-alert" role="alert">{modelRunState.error}</div>
+                      )}
+                      {modelRunState.data && (
+                        <>
+                          <p className="dataset-chart-description">
+                            {t('analytics.modelResultsFor', {
+                              filename: modelRunState.data.source.filename,
+                            })}
+                          </p>
+                          <div className="dataset-model-grid">
+                            {modelRunState.data.results.map(result => (
+                              <article key={result.key}>
+                                <div>
+                                  <h3>{t(`analytics.models.${result.key}`)}</h3>
+                                  <span className={`dataset-status-badge status-${result.status}`}>
+                                    {t(`analytics.modelStates.${result.status}`)}
+                                  </span>
+                                </div>
+                                <p>{result.message}</p>
+                                {Object.keys(result.metrics).length > 0 && (
+                                  <dl className="dataset-model-metrics">
+                                    {Object.entries(result.metrics).map(([name, value]) => (
+                                      <div key={name}>
+                                        <dt>{name.replaceAll('_', ' ')}</dt>
+                                        <dd>{typeof value === 'number' ? value.toLocaleString(document.documentElement.lang || undefined) : value}</dd>
+                                      </div>
+                                    ))}
+                                  </dl>
+                                )}
+                                {result.data.length > 0 && (
+                                  <details>
+                                    <summary>{t('analytics.modelViewResults')}</summary>
+                                    <pre className="dataset-model-output">
+                                      {JSON.stringify(result.data, null, 2)}
+                                    </pre>
+                                  </details>
+                                )}
+                                <small>{t('analytics.modelRecordsUsed', { count: result.records })}</small>
+                              </article>
+                            ))}
+                          </div>
+                          <ul className="dataset-model-limitations">
+                            {modelRunState.data.limitations.map(item => <li key={item}>{item}</li>)}
+                          </ul>
+                        </>
+                      )}
+                    </section>
+                  {allSourcesSelected && data.document_analytics?.available === false && (
+                    <section className="dataset-analytics-card dataset-document-status">
+                      <h2>{t('analytics.documentAnalytics')}</h2>
+                      <p>{t('analytics.documentMetadataOnly')}</p>
+                    </section>
+                  )}
                   <p className="dataset-analytics-note">
                     {t('analytics.chartNote')}
                   </p>

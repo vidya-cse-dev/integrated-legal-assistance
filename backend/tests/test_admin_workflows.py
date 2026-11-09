@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from openpyxl import Workbook
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -24,6 +24,7 @@ from app.models.dataset_upload import DatasetUpload
 from app.court import document_routes
 from app.admin import dataset_routes
 from app.auth import routes as auth_routes
+from app.user import auth_routes as user_auth_routes
 from app.scripts import create_admin, provision_dev_staff
 
 
@@ -151,6 +152,7 @@ class AdminWorkflowTests(unittest.TestCase):
             filename="valid.csv",
             stored_filename="valid.csv",
             uploaded_by="staff@example.com",
+            uploaded_by_id=self.staff.id,
             validation_status="valid",
             approval_status="pending",
             validation_report='{"row_count":1,"columns":["case_number"],"errors":[]}',
@@ -263,6 +265,7 @@ class AdminWorkflowTests(unittest.TestCase):
             filename="invalid.csv",
             stored_filename="invalid.csv",
             uploaded_by="staff@example.com",
+            uploaded_by_id=self.staff.id,
             validation_status="invalid",
             approval_status="pending",
             validation_report='{"row_count":0,"columns":[],"errors":["empty"]}',
@@ -323,13 +326,141 @@ class AdminWorkflowTests(unittest.TestCase):
         response = self.client.post(
             "/admin/datasets/upload",
             files=file,
-            data={"uploaded_by": "forged@example.test"},
+            data={
+                "uploaded_by": "forged@example.test",
+                "uploaded_by_id": str(self.other_staff.id),
+            },
             headers=self.staff_headers,
         )
         self.assertEqual(response.status_code, 200)
         record = self.session.query(DatasetUpload).filter_by(id=response.json()["id"]).one()
         self.assertEqual(record.uploaded_by, "staff@example.com")
+        self.assertEqual(record.uploaded_by_id, self.staff.id)
+        self.assertEqual(response.json()["dataset_id"], record.id)
+        self.assertEqual(response.json()["uploaded_by_id"], self.staff.id)
+        self.assertEqual(response.json()["source_type"], "court_cases")
+        self.assertEqual(response.json()["processing_status"], "awaiting_approval")
         self.assertEqual(record.validation_status, "valid")
+
+    def test_dataset_deletion_enforces_authenticated_uploader_ownership(self):
+        stored_filename = "owned-upload.csv"
+        canonical_filename = "owned-upload.canonical.csv"
+        dataset_dir = dataset_routes.UPLOAD_DIR
+        dataset_dir.mkdir(parents=True, exist_ok=True)
+        (dataset_dir / stored_filename).write_text("original upload", encoding="utf-8")
+        (dataset_dir / canonical_filename).write_text(
+            "case_number,title,case_type,court_name,filing_date,status\n"
+            "N-001,Uploaded duplicate,Civil,North Court,2026-01-01,pending\n",
+            encoding="utf-8",
+        )
+        owned_dataset = DatasetUpload(
+            filename=stored_filename,
+            stored_filename=stored_filename,
+            uploaded_by=self.staff.email,
+            uploaded_by_id=self.staff.id,
+            source_type="court_cases",
+            processing_status="approved",
+            validation_status="valid",
+            approval_status="approved",
+            validation_report=json.dumps({
+                "invalid_rows": 0,
+                "dataset_type": "court_cases",
+                "canonical_filename": canonical_filename,
+            }),
+        )
+        other_dataset = DatasetUpload(
+            filename="other-owner.csv",
+            stored_filename="other-owner.csv",
+            uploaded_by=self.other_staff.email,
+            uploaded_by_id=self.other_staff.id,
+            source_type="court_cases",
+            processing_status="approved",
+            validation_status="valid",
+            approval_status="approved",
+            validation_report='{"invalid_rows":0,"dataset_type":"court_cases"}',
+        )
+        (dataset_dir / "other-owner.csv").write_text(
+            "case_number,title,case_type,court_name,filing_date,status\n"
+            "S-101,Other uploader case,Civil,South Court,2026-03-01,pending\n",
+            encoding="utf-8",
+        )
+        self.session.add_all([owned_dataset, other_dataset])
+        self.session.commit()
+        dataset_id = owned_dataset.id
+
+        self.assertEqual(
+            self.client.delete(f"/admin/datasets/{dataset_id}").status_code,
+            401,
+        )
+        self.assertEqual(
+            self.client.delete(
+                f"/admin/datasets/{dataset_id}",
+                headers=self.other_headers,
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.delete(
+                f"/admin/datasets/{dataset_id}",
+                headers=self.admin_headers,
+            ).status_code,
+            403,
+        )
+        public_user = AuthUser(
+            email="public@example.com",
+            password_hash=hash_password("public-password-long"),
+            role="public_user",
+            is_active=True,
+        )
+        self.session.add(public_user)
+        self.session.commit()
+        public_headers = {
+            "Authorization": f"Bearer {create_access_token(public_user)}"
+        }
+        self.assertEqual(
+            self.client.delete(
+                f"/admin/datasets/{dataset_id}",
+                headers=public_headers,
+            ).status_code,
+            403,
+        )
+        self.assertIsNotNone(self.session.get(DatasetUpload, dataset_id))
+
+        removed = self.client.delete(
+            f"/admin/datasets/{dataset_id}",
+            headers=self.staff_headers,
+        )
+        self.assertEqual(removed.status_code, 204)
+        self.session.expire_all()
+        self.assertIsNone(self.session.get(DatasetUpload, dataset_id))
+        self.assertFalse((dataset_dir / stored_filename).exists())
+        self.assertFalse((dataset_dir / canonical_filename).exists())
+        self.assertIsNotNone(self.session.get(DatasetUpload, other_dataset.id))
+        self.assertIsNotNone(self.session.get(CourtCase, self.north_case.id))
+        audit = self.session.query(AuditLog).filter_by(
+            action="dataset_deleted",
+            record_id=str(dataset_id),
+        ).one()
+        self.assertEqual(audit.actor_id, self.staff.id)
+
+        listed = self.client.get("/admin/datasets/mine", headers=self.staff_headers)
+        self.assertNotIn(dataset_id, {item["id"] for item in listed.json()})
+        other_listed = self.client.get("/admin/datasets/mine", headers=self.other_headers)
+        self.assertIn(other_dataset.id, {item["id"] for item in other_listed.json()})
+        other_analytics = self.client.get(
+            "/admin/datasets/analytics/mine?scope=all",
+            headers=self.other_headers,
+        )
+        self.assertEqual(other_analytics.status_code, 200)
+        self.assertEqual(other_analytics.json()["dataset_wide"]["total_cases"], 2)
+
+        analytics = self.client.get(
+            "/admin/datasets/analytics/mine?scope=all",
+            headers=self.staff_headers,
+        )
+        self.assertEqual(analytics.status_code, 200)
+        self.assertEqual(analytics.json()["dataset_wide"]["total_cases"], 2)
+        self.assertEqual(analytics.json()["source_breakdown"], [{"source": "manual", "count": 2}])
 
     def test_five_row_dataset_report_persists_and_admin_can_preview(self):
         content = (
@@ -397,6 +528,239 @@ class AdminWorkflowTests(unittest.TestCase):
         )
         self.assertEqual(live_analytics.json()["total_cases"], 3)
 
+    def test_court_model_run_is_authenticated_and_uploads_are_owner_scoped(self):
+        endpoint = "/admin/datasets/analytics/models/run"
+        self.assertEqual(self.client.post(endpoint, json={"mode": "demo"}).status_code, 401)
+
+        demo_response = self.client.post(
+            endpoint,
+            json={"mode": "demo"},
+            headers=self.staff_headers,
+        )
+        self.assertEqual(demo_response.status_code, 200)
+        demo_payload = demo_response.json()
+        self.assertEqual(demo_payload["source"]["mode"], "demo")
+        self.assertTrue(demo_payload["executed_at"])
+        self.assertEqual(len(demo_payload["results"]), 6)
+        self.assertTrue(all(result["status"] == "ran" for result in demo_payload["results"]))
+
+        dataset_dir = dataset_routes.UPLOAD_DIR
+        dataset_dir.mkdir(parents=True, exist_ok=True)
+        stored_filename = "approved-model-input.csv"
+        (dataset_dir / stored_filename).write_bytes(
+            dataset_routes.DEMO_COURT_DATASET.read_bytes()
+        )
+        uploaded = DatasetUpload(
+            filename="approved-model-input.csv",
+            stored_filename=stored_filename,
+            uploaded_by="staff@example.com",
+            uploaded_by_id=self.staff.id,
+            validation_status="valid",
+            approval_status="approved",
+            validation_report='{"dataset_type":"court_cases","invalid_rows":0}',
+        )
+        self.session.add(uploaded)
+        self.session.commit()
+
+        own_response = self.client.post(
+            endpoint,
+            json={"mode": "upload", "dataset_id": uploaded.id},
+            headers=self.staff_headers,
+        )
+        self.assertEqual(own_response.status_code, 200)
+        own_payload = own_response.json()
+        self.assertEqual(own_payload["source"]["dataset_id"], uploaded.id)
+        self.assertTrue(all(result["status"] == "ran" for result in own_payload["results"]))
+
+        other_response = self.client.post(
+            endpoint,
+            json={"mode": "upload", "dataset_id": uploaded.id},
+            headers=self.other_headers,
+        )
+        self.assertEqual(other_response.status_code, 404)
+
+    def test_approved_staff_can_close_only_cases_at_their_approved_court(self):
+        endpoint = f"/court/cases/{self.north_case.id}/close"
+        self.assertEqual(self.client.post(endpoint).status_code, 401)
+
+        foreign_case_response = self.client.post(
+            f"/court/cases/{self.north_case.id}/close",
+            headers=self.other_headers,
+        )
+        self.assertEqual(foreign_case_response.status_code, 404)
+
+        closed = self.client.post(endpoint, headers=self.staff_headers)
+        self.assertEqual(closed.status_code, 200)
+        payload = closed.json()
+        self.assertEqual(payload["status"], "disposed")
+        self.assertEqual(payload["decision_date"], date.today().isoformat())
+        self.assertIsNone(payload["next_hearing_date"])
+
+        audit = self.session.query(AuditLog).filter_by(
+            action="court_case_closed",
+            record_id=str(self.north_case.id),
+        ).one()
+        self.assertEqual(audit.actor_id, self.staff.id)
+        self.assertIn('"new_status":"disposed"', audit.details)
+
+        self.assertEqual(
+            self.client.post(endpoint, headers=self.staff_headers).status_code,
+            409,
+        )
+
+    def test_uploaded_case_closure_is_shared_only_with_linked_accounts(self):
+        public_user = AuthUser(
+            email="client@example.com",
+            full_name="Linked Client",
+            password_hash=hash_password("client-password-long"),
+            role="public_user",
+            is_active=True,
+        )
+        other_user = AuthUser(
+            email="unlinked@example.com",
+            password_hash=hash_password("unlinked-password-long"),
+            role="public_user",
+            is_active=True,
+        )
+        lawyer = AuthUser(
+            email="linked-lawyer@example.com",
+            full_name="Linked Lawyer",
+            password_hash=hash_password("lawyer-password-long"),
+            role="lawyer",
+            is_active=True,
+        )
+        other_lawyer = AuthUser(
+            email="unlinked-lawyer@example.com",
+            password_hash=hash_password("unlinked-lawyer-password-long"),
+            role="lawyer",
+            is_active=True,
+        )
+        self.session.add_all([public_user, other_user, lawyer, other_lawyer])
+        self.session.flush()
+        self.session.execute(text(
+            "CREATE TABLE lawyers (id INTEGER PRIMARY KEY, auth_user_id INTEGER)"
+        ))
+        self.session.execute(
+            text("INSERT INTO lawyers (id, auth_user_id) VALUES (1, :user_id)"),
+            {"user_id": lawyer.id},
+        )
+
+        dataset_dir = dataset_routes.UPLOAD_DIR
+        dataset_dir.mkdir(parents=True, exist_ok=True)
+        stored_filename = "linked-cases.csv"
+        (dataset_dir / stored_filename).write_text(
+            "case_number,title,case_type,court_name,status,filing_date,decision_date,next_hearing_date\n"
+            "UP-001,Uploaded matter,Civil,North Court,pending,2026-01-01,,2026-12-01\n",
+            encoding="utf-8",
+        )
+        dataset = DatasetUpload(
+            filename=stored_filename,
+            stored_filename=stored_filename,
+            uploaded_by="staff@example.com",
+            uploaded_by_id=self.staff.id,
+            source_type="court_cases",
+            validation_status="valid",
+            approval_status="approved",
+            validation_report=json.dumps({
+                "dataset_type": "court_cases",
+                "invalid_rows": 0,
+                "columns": [
+                    "case_number",
+                    "title",
+                    "case_type",
+                    "court_name",
+                    "status",
+                    "filing_date",
+                    "decision_date",
+                    "next_hearing_date",
+                ],
+            }),
+        )
+        self.session.add(dataset)
+        self.session.commit()
+
+        dataset_cases = self.client.get(
+            f"/admin/datasets/{dataset.id}/cases",
+            headers=self.staff_headers,
+        )
+        self.assertEqual(dataset_cases.status_code, 200)
+        self.assertEqual(dataset_cases.json()["cases"][0]["status"], "pending")
+        self.assertEqual(
+            self.client.get(
+                f"/admin/datasets/{dataset.id}/cases",
+                headers=self.other_headers,
+            ).status_code,
+            404,
+        )
+
+        updated = self.client.patch(
+            f"/admin/datasets/{dataset.id}/case-status",
+            json={
+                "row_index": 0,
+                "case_number": "UP-001",
+                "status": "closed",
+                "public_user_id": public_user.id,
+                "lawyer_user_id": lawyer.id,
+            },
+            headers=self.staff_headers,
+        )
+        self.assertEqual(updated.status_code, 200, updated.text)
+        self.assertEqual(updated.json()["status"], "closed")
+        self.assertEqual(updated.json()["decision_date"], date.today().isoformat())
+        uploaded_analytics = self.client.get(
+            "/admin/datasets/analytics/mine?scope=all&data_source=uploaded",
+            headers=self.staff_headers,
+        )
+        self.assertEqual(uploaded_analytics.status_code, 200, uploaded_analytics.text)
+        self.assertEqual(uploaded_analytics.json()["dataset_wide"]["disposed_cases"], 1)
+
+        token_patch = patch.object(
+            user_auth_routes,
+            "JWT_SECRET",
+            "workflow-test-secret-longer-than-32-bytes",
+        )
+        token_patch.start()
+        self.addCleanup(token_patch.stop)
+        public_headers = {
+            "Authorization": f"Bearer {user_auth_routes.create_token(public_user.id, 'public_user', 'auth_users')}"
+        }
+        other_user_headers = {
+            "Authorization": f"Bearer {user_auth_routes.create_token(other_user.id, 'public_user', 'auth_users')}"
+        }
+        lawyer_headers = {
+            "Authorization": f"Bearer {user_auth_routes.create_token(lawyer.id, 'lawyer', 'auth_users')}"
+        }
+        other_lawyer_headers = {
+            "Authorization": f"Bearer {user_auth_routes.create_token(other_lawyer.id, 'lawyer', 'auth_users')}"
+        }
+        self.assertEqual(
+            self.client.get("/api/v1/cases/my-uploaded", headers=public_headers)
+            .json()["cases"][0]["status"],
+            "closed",
+        )
+        self.assertEqual(
+            self.client.get("/api/v1/cases/my-uploaded", headers=other_user_headers)
+            .json()["cases"],
+            [],
+        )
+        self.assertEqual(
+            self.client.get("/api/v1/lawyer/cases", headers=lawyer_headers)
+            .json()["cases"][0]["status"],
+            "closed",
+        )
+        self.assertEqual(
+            self.client.get("/api/v1/lawyer/cases", headers=other_lawyer_headers)
+            .json()["cases"],
+            [],
+        )
+
+        admin_statuses = self.client.get(
+            "/admin/datasets/case-statuses",
+            headers=self.admin_headers,
+        )
+        self.assertEqual(admin_statuses.status_code, 200)
+        self.assertEqual(admin_statuses.json()["cases"][0]["status"], "closed")
+
     def test_staff_dataset_analytics_use_approved_valid_court_scoped_uploads(self):
         temporary_uploads = tempfile.TemporaryDirectory()
         self.addCleanup(temporary_uploads.cleanup)
@@ -421,6 +785,7 @@ class AdminWorkflowTests(unittest.TestCase):
             filename="approved-north.csv",
             stored_filename=stored_filename,
             uploaded_by="staff@example.com",
+            uploaded_by_id=self.staff.id,
             validation_status="valid",
             approval_status="approved",
             validation_report=json.dumps(
@@ -444,6 +809,7 @@ class AdminWorkflowTests(unittest.TestCase):
             filename="other-staff.csv",
             stored_filename="other-staff.csv",
             uploaded_by="other@example.com",
+            uploaded_by_id=self.other_staff.id,
             validation_status="valid",
             approval_status="approved",
             validation_report='{"invalid_rows":0}',
@@ -452,6 +818,7 @@ class AdminWorkflowTests(unittest.TestCase):
             filename="pending.csv",
             stored_filename="pending.csv",
             uploaded_by="staff@example.com",
+            uploaded_by_id=self.staff.id,
             validation_status="valid",
             approval_status="pending",
             validation_report='{"invalid_rows":0}',
@@ -571,6 +938,7 @@ class AdminWorkflowTests(unittest.TestCase):
             filename=mismatch_filename,
             stored_filename=mismatch_filename,
             uploaded_by="staff@example.com",
+            uploaded_by_id=self.staff.id,
             validation_status="valid",
             approval_status="approved",
             validation_report=json.dumps(
@@ -609,6 +977,7 @@ class AdminWorkflowTests(unittest.TestCase):
             filename=legacy_filename,
             stored_filename=legacy_filename,
             uploaded_by="staff@example.com",
+            uploaded_by_id=self.staff.id,
             validation_status="valid",
             approval_status="approved",
             validation_report=json.dumps(
@@ -639,6 +1008,131 @@ class AdminWorkflowTests(unittest.TestCase):
         self.assertIsNone(legacy.json()["disposed_cases"])
         self.assertIsNone(legacy.json()["upcoming_hearings"])
 
+    def test_central_analytics_combines_manual_and_approved_uploads_without_duplicates(self):
+        temporary_uploads = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary_uploads.cleanup)
+        upload_dir_patch = patch.object(
+            dataset_routes,
+            "UPLOAD_DIR",
+            Path(temporary_uploads.name),
+        )
+        upload_dir_patch.start()
+        self.addCleanup(upload_dir_patch.stop)
+
+        filename = "combined.canonical.csv"
+        (dataset_routes.UPLOAD_DIR / filename).write_text(
+            "case_number,title,case_type,court_name,filing_date,decision_date,status,next_hearing_date\n"
+            "N-001,Duplicate manual case,Civil,North Court,2026-01-01,,pending,\n"
+            "N-003,Uploaded criminal case,Criminal,North Court,2026-03-01,2026-04-15,disposed,\n"
+            "S-101,Uploaded other court case,Civil,South Court,2026-05-01,,pending,2026-12-01\n",
+            encoding="utf-8",
+        )
+        dataset = DatasetUpload(
+            filename="combined.csv",
+            stored_filename="combined.csv",
+            uploaded_by="staff@example.com",
+            uploaded_by_id=self.staff.id,
+            validation_status="valid",
+            approval_status="approved",
+            validation_report=json.dumps(
+                {
+                    "total_rows": 3,
+                    "valid_rows": 3,
+                    "invalid_rows": 0,
+                    "columns": [
+                        "case_number",
+                        "title",
+                        "case_type",
+                        "court_name",
+                        "filing_date",
+                        "decision_date",
+                        "status",
+                        "next_hearing_date",
+                    ],
+                    "canonical_filename": filename,
+                }
+            ),
+        )
+        self.session.add(dataset)
+        self.session.commit()
+
+        response = self.client.get(
+            "/admin/datasets/analytics/mine?scope=all",
+            headers=self.staff_headers,
+        )
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["scope"], "all_sources")
+        self.assertEqual(payload["dataset_wide"]["total_cases"], 4)
+        self.assertEqual(payload["duplicate_records_removed"], 1)
+        self.assertEqual(payload["source_breakdown"], [
+            {"source": "manual", "count": 2},
+            {"source": "uploaded", "count": 2},
+        ])
+        self.assertEqual(payload["court_specific"]["total_cases"], 3)
+        self.assertEqual(payload["court_specific"]["pending_cases"], 1)
+        self.assertEqual(payload["court_specific"]["disposed_cases"], 2)
+        self.assertFalse(payload["document_analytics"]["available"])
+        self.assertIn("metadata only", payload["document_analytics"]["reason"])
+        self.assertIn(
+            "duration_random_forest",
+            {model["key"] for model in payload["model_inventory"]},
+        )
+        self.assertEqual(
+            payload["model_inventory"][0]["execution_status"],
+            "not_run",
+        )
+        self.assertIn("duration_distribution", payload["dataset_wide"])
+        self.assertIn("average_duration_days", payload["court_specific"])
+
+        self.session.execute(text("DROP TABLE uploaded_case_statuses"))
+        self.session.commit()
+        analytics_without_status_migration = self.client.get(
+            "/admin/datasets/analytics/mine?scope=all",
+            headers=self.staff_headers,
+        )
+        self.assertEqual(
+            analytics_without_status_migration.status_code,
+            200,
+            analytics_without_status_migration.text,
+        )
+        self.assertEqual(
+            analytics_without_status_migration.json()["dataset_wide"]["total_cases"],
+            4,
+        )
+
+        manual_only = self.client.get(
+            "/admin/datasets/analytics/mine?scope=all&data_source=manual",
+            headers=self.staff_headers,
+        )
+        self.assertEqual(manual_only.status_code, 200)
+        self.assertEqual(manual_only.json()["dataset_wide"]["total_cases"], 2)
+
+        uploaded_only = self.client.get(
+            "/admin/datasets/analytics/mine?scope=all&data_source=uploaded",
+            headers=self.staff_headers,
+        )
+        self.assertEqual(uploaded_only.status_code, 200)
+        self.assertEqual(uploaded_only.json()["dataset_wide"]["total_cases"], 3)
+
+        filtered = self.client.get(
+            "/admin/datasets/analytics/mine?scope=all&case_type=Criminal&date_from=2026-03-01&date_to=2026-03-31",
+            headers=self.staff_headers,
+        )
+        self.assertEqual(filtered.status_code, 200)
+        self.assertEqual(filtered.json()["dataset_wide"]["total_cases"], 1)
+
+        other_court = self.client.get(
+            "/admin/datasets/analytics/mine?scope=all&data_source=manual",
+            headers=self.other_headers,
+        )
+        self.assertEqual(other_court.status_code, 200)
+        self.assertEqual(other_court.json()["dataset_wide"]["total_cases"], 1)
+        self.assertEqual(
+            other_court.json()["dataset_wide"]["by_court"][0]["label"],
+            "South Court",
+        )
+
     def test_dataset_analytics_profile_and_metrics_work_without_optional_columns(self):
         temporary_uploads = tempfile.TemporaryDirectory()
         self.addCleanup(temporary_uploads.cleanup)
@@ -659,6 +1153,7 @@ class AdminWorkflowTests(unittest.TestCase):
             filename=filename,
             stored_filename=filename,
             uploaded_by="staff@example.com",
+            uploaded_by_id=self.staff.id,
             validation_status="valid",
             approval_status="approved",
             validation_report=json.dumps(

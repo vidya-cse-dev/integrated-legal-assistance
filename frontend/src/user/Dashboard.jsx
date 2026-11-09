@@ -124,6 +124,8 @@ export default function Dashboard() {
   const [queries, setQueries] = useState([]);
   const [consultationCount, setConsultationCount] = useState(0);
   const [consultationRequests, setConsultationRequests] = useState([]);
+  const [courtCases, setCourtCases] = useState([]);
+  const [courtCasesError, setCourtCasesError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [profileOpen, setProfileOpen] = useState(false);
@@ -211,6 +213,41 @@ export default function Dashboard() {
       window.clearInterval(statusRefresh);
     };
   }, []);
+
+  useEffect(() => {
+    if (!user) return undefined;
+    let active = true;
+    async function refreshCourtCases() {
+      const token = getAccessToken();
+      if (!token) return;
+      try {
+        const response = await fetch(`${API}/api/v1/cases/my-uploaded`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (response.status === 401) {
+          logout();
+          return;
+        }
+        const body = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(body?.detail || "Unable to load your court case updates.");
+        }
+        if (active) {
+          setCourtCases(body?.cases || []);
+          setCourtCasesError("");
+        }
+      } catch (failure) {
+        if (active) setCourtCasesError(failure.message || "Unable to load your court case updates.");
+      }
+    }
+
+    refreshCourtCases();
+    const intervalId = window.setInterval(refreshCourtCases, 15000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, [user]);
 
   async function refreshQueries() {
     try {
@@ -426,6 +463,32 @@ export default function Dashboard() {
                   </div>
                   <span className={`consultation-update-status status-${request.status.toLowerCase()}`}>
                     {request.status}
+                  </span>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="consultation-updates" aria-labelledby="court-case-updates-title">
+          <div className="section-heading-row">
+            <h2 id="court-case-updates-title">Court case updates</h2>
+          </div>
+          {courtCasesError ? (
+            <p className="dashboard-error" role="alert">{courtCasesError}</p>
+          ) : courtCases.length === 0 ? (
+            <p className="consultation-updates-empty">Court cases explicitly linked to your account will appear here.</p>
+          ) : (
+            <div className="consultation-update-list">
+              {courtCases.map((caseItem) => (
+                <article className="consultation-update-row" key={`${caseItem.dataset_filename}:${caseItem.case_number}`}>
+                  <div>
+                    <strong>{caseItem.title}</strong>
+                    <p>{caseItem.case_number} · {caseItem.case_type} · {caseItem.court_name}</p>
+                    <small>{caseItem.decision_date ? `Decision date: ${caseItem.decision_date}` : `Dataset: ${caseItem.dataset_filename}`}</small>
+                  </div>
+                  <span className={`consultation-update-status status-${caseItem.status}`}>
+                    {caseItem.status === 'closed' ? 'Closed' : caseItem.status.replaceAll('_', ' ')}
                   </span>
                 </article>
               ))}

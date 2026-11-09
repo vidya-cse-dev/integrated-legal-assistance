@@ -29,6 +29,7 @@ const EMPTY_DATA = {
   tickets: [],
   administrators: [],
   analytics: null,
+  uploadedCaseStatuses: { cases: [] },
   mlPerformance: null,
   lawyerProfiles: { lawyers: [], lawyer_accounts: [] },
 }
@@ -44,6 +45,7 @@ const REQUESTS = [
   ['/helpdesk/tickets', 'tickets'],
   ['/admin/users', 'administrators'],
   ['/admin/analytics/cases', 'analytics'],
+  ['/admin/datasets/case-statuses', 'uploadedCaseStatuses'],
   ['/api/v1/legal-query/evaluation-report', 'mlPerformance'],
 ]
 
@@ -149,10 +151,10 @@ function DoughnutChart({ entries, t }) {
   )
 }
 
-export default function AdminDashboard({ onHome }) {
+export default function AdminDashboard({ onHome, initialTab = 'overview' }) {
   const { t } = useTranslation()
   const [token, setToken] = useState(() => sessionStorage.getItem('adminToken') || '')
-  const [tab, setTab] = useState('overview')
+  const [tab, setTab] = useState(initialTab)
   const [data, setData] = useState(EMPTY_DATA)
   const [dataErrors, setDataErrors] = useState({})
   const [loading, setLoading] = useState(Boolean(token))
@@ -195,6 +197,7 @@ export default function AdminDashboard({ onHome }) {
     ticket => ticketFilter === 'all' || ticket.status === ticketFilter
   )
   const monthly = data.analytics?.monthly || []
+  const uploadedLinkedCases = data.uploadedCaseStatuses?.cases || []
   const maximum = Math.max(1, ...monthly.flatMap(item => [item.filed, item.disposed]))
 
   useEffect(() => {
@@ -900,6 +903,39 @@ export default function AdminDashboard({ onHome }) {
         <section className="admin-subsection">
           <h3>{t('admin.liveCaseStatusDistribution')}</h3>
           {statuses.length ? <DoughnutChart entries={statuses} t={t} /> : <p className="empty-state">{t('admin.noLiveStatus')}</p>}
+        </section>
+        <section className="admin-subsection">
+          <h3>{t('admin.uploadedLinkedCaseStatuses')}</h3>
+          {uploadedLinkedCases.length ? (
+            <div className="dataset-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{t('court.caseNumber')}</th>
+                    <th>{t('court.caseTitle')}</th>
+                    <th>{t('admin.court')}</th>
+                    <th>{t('admin.status')}</th>
+                    <th>{t('admin.uploadedCaseUser')}</th>
+                    <th>{t('admin.uploadedCaseLawyer')}</th>
+                    <th>{t('admin.datasetFile')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {uploadedLinkedCases.map(item => (
+                    <tr key={`${item.dataset_filename}:${item.case_number}`}>
+                      <td>{item.case_number}</td>
+                      <td>{item.title}</td>
+                      <td>{item.court_name}</td>
+                      <td>{t(`court.${item.status === 'closed' ? 'closed' : item.status}`, { defaultValue: item.status })}</td>
+                      <td>{item.public_user_email || '—'}</td>
+                      <td>{item.lawyer_email || '—'}</td>
+                      <td>{item.dataset_filename}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p className="empty-state">{t('admin.noUploadedLinkedCases')}</p>}
         </section>
         <section className="admin-subsection">
           <h3>{t('admin.durationDistribution')}</h3>

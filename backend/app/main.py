@@ -34,6 +34,7 @@ from app.models.admin_services import (
 from app.models.auth_user import AuthUser, StaffInvite
 from app.models.dataset_upload import DatasetUpload
 from app.models.court_case import CourtCase
+from app.models.uploaded_case_status import UploadedCaseStatus
 
 from app.user.auth_routes import router as user_auth_router
 from app.user.routes import router as user_router

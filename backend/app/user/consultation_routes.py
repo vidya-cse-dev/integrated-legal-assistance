@@ -16,6 +16,8 @@ from app.user.auth_routes import (
     is_active_public_user,
 )
 from app.lawyer.profile_routes import get_linked_lawyer
+from app.models.dataset_upload import DatasetUpload
+from app.models.uploaded_case_status import UploadedCaseStatus
 
 router = APIRouter(prefix="/api/v1", tags=["Consultations"])
 bearer_scheme = HTTPBearer()
@@ -219,6 +221,52 @@ def get_my_consultation_count(
     return {
         "count": count,
         "consultations": [dict(consultation) for consultation in consultations],
+    }
+
+
+@router.get("/cases/my-uploaded")
+def get_my_uploaded_cases(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+):
+    try:
+        payload = jwt.decode(
+            credentials.credentials,
+            get_jwt_secret(),
+            algorithms=[JWT_ALGORITHM],
+        )
+        user_id = int(payload["sub"])
+    except (jwt.InvalidTokenError, KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(status_code=401, detail="Invalid or expired token.") from exc
+    if not is_active_public_user(db, user_id):
+        raise HTTPException(status_code=401, detail="User not found or inactive.")
+
+    rows = (
+        db.query(UploadedCaseStatus, DatasetUpload.filename)
+        .join(DatasetUpload, DatasetUpload.id == UploadedCaseStatus.dataset_id)
+        .filter(
+            UploadedCaseStatus.public_user_id == user_id,
+            DatasetUpload.approval_status == "approved",
+            DatasetUpload.validation_status == "valid",
+        )
+        .order_by(UploadedCaseStatus.updated_at.desc())
+        .all()
+    )
+    return {
+        "cases": [
+            {
+                "case_number": case.case_number,
+                "title": case.title,
+                "case_type": case.case_type,
+                "court_name": case.court_name,
+                "filing_date": case.filing_date.isoformat() if case.filing_date else None,
+                "status": case.status,
+                "decision_date": case.decision_date.isoformat() if case.decision_date else None,
+                "dataset_filename": filename,
+                "updated_at": case.updated_at.isoformat(),
+            }
+            for case, filename in rows
+        ]
     }
 
 

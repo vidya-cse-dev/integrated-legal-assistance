@@ -34,6 +34,7 @@ function App() {
     if (hasAdminToken && !hasCourtToken) return 'admin'
     return 'welcome'
   })
+  const [adminInitialTab, setAdminInitialTab] = useState('overview')
   const { t } = useTranslation()
   const { theme, setTheme } = useAppTheme()
 
@@ -65,8 +66,16 @@ if (path === '/staff.html') {
     return renderPage(
       <>
         {staffView === 'court'
-          ? <CourtDashboard onHome={() => setStaffView('welcome')} />
-          : <AdminDashboard onHome={() => setStaffView('welcome')} />}
+          ? (
+            <CourtDashboard
+              onHome={() => setStaffView('welcome')}
+              onOpenAdminDatasetApprovals={() => {
+                setAdminInitialTab('datasets')
+                setStaffView('admin')
+              }}
+            />
+          )
+          : <AdminDashboard onHome={() => setStaffView('welcome')} initialTab={adminInitialTab} />}
       </>
     )
   }

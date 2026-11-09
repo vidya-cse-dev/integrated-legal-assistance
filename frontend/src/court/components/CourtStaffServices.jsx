@@ -43,7 +43,12 @@ async function fetchMyDatasets(token, t) {
   return result
 }
 
-export default function CourtStaffServices({ token, cases, onDatasetUploaded }) {
+export default function CourtStaffServices({
+  token,
+  cases,
+  onDatasetUploaded,
+  onOpenAdminDatasetApprovals,
+}) {
   const { t } = useTranslation()
   const [tickets, setTickets] = useState([])
   const [ticket, setTicket] = useState({
@@ -58,12 +63,14 @@ export default function CourtStaffServices({ token, cases, onDatasetUploaded }) 
   const [documents, setDocuments] = useState([])
   const [datasetFile, setDatasetFile] = useState(null)
   const [datasetResult, setDatasetResult] = useState(null)
+  const [datasetReviewPending, setDatasetReviewPending] = useState(false)
   const [datasetPreview, setDatasetPreview] = useState(null)
   const [datasetType, setDatasetType] = useState('court_cases')
   const [fieldMappings, setFieldMappings] = useState({})
   const datasetInputRef = useRef(null)
   const [datasets, setDatasets] = useState([])
   const [datasetUploading, setDatasetUploading] = useState(false)
+  const [deletingDatasetId, setDeletingDatasetId] = useState(null)
   const [datasetsLoading, setDatasetsLoading] = useState(true)
   const [ticketDetails, setTicketDetails] = useState(null)
   const [message, setMessage] = useState('')
@@ -203,6 +210,7 @@ export default function CourtStaffServices({ token, cases, onDatasetUploaded }) 
         return
       }
       setDatasetUploading(true)
+      setDatasetReviewPending(false)
       setError('')
       setMessage('')
       try {
@@ -218,6 +226,7 @@ export default function CourtStaffServices({ token, cases, onDatasetUploaded }) 
         const result = await readApiResponse(response)
         if (!response.ok) throw new Error(result?.detail || t('court.datasetUploadFailed'))
         setDatasetResult(result)
+        setDatasetReviewPending(true)
         setDatasets(current => [result, ...current.filter(item => item.id !== result.id)])
         onDatasetUploaded?.()
         setDatasetFile(null)
@@ -261,6 +270,31 @@ export default function CourtStaffServices({ token, cases, onDatasetUploaded }) 
       }
     }
 
+    async function deleteDataset(dataset) {
+      if (!window.confirm(t('court.confirmDatasetDeletion', { filename: dataset.filename }))) return
+      setDeletingDatasetId(dataset.id)
+      setError('')
+      setMessage('')
+      try {
+        const response = await fetch(`${API}/admin/datasets/${encodeURIComponent(dataset.id)}`, {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer ' + token },
+        })
+        if (!response.ok) {
+          const result = await readApiResponse(response)
+          throw new Error(result?.detail || t('court.datasetDeleteFailed'))
+        }
+        setDatasets(current => current.filter(item => item.id !== dataset.id))
+        setDatasetResult(current => current?.id === dataset.id ? null : current)
+        setMessage(t('court.datasetDeleted', { filename: dataset.filename }))
+        onDatasetUploaded?.()
+      } catch (err) {
+        setError(apiErrorMessage(err, t('court.datasetDeleteFailed')))
+      } finally {
+        setDeletingDatasetId(null)
+      }
+    }
+
   async function downloadDocument(item) {
     try {
       const response = await fetch(`${API}/court/documents/${item.id}/download`, {
@@ -299,6 +333,14 @@ export default function CourtStaffServices({ token, cases, onDatasetUploaded }) 
       <h3>{t('court.helpdeskDocuments')}</h3>
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
+      {datasetReviewPending && onOpenAdminDatasetApprovals && (
+        <div className="court-case-actions">
+          <p>{t('court.datasetReviewNextStep')}</p>
+          <button type="button" className="court-analytics-button" onClick={onOpenAdminDatasetApprovals}>
+            {t('court.openAdminDatasetReview')}
+          </button>
+        </div>
+      )}
       <div className="court-staff-service-grid">
         <section>
           <h4>{t('court.createTicket')}</h4>
@@ -399,6 +441,7 @@ export default function CourtStaffServices({ token, cases, onDatasetUploaded }) 
               onChange={event => {
                 const selectedFile = event.target.files?.[0] || null
                 setDatasetFile(selectedFile)
+                setDatasetReviewPending(false)
                 setDatasetPreview(null)
                 setFieldMappings({})
                 setError('')
@@ -475,12 +518,26 @@ export default function CourtStaffServices({ token, cases, onDatasetUploaded }) 
             )}
           </div>
         )}
-        {datasetResult && <DatasetReport dataset={datasetResult} onDownloadReport={downloadIngestionReport} />}
+        {datasetResult && (
+          <DatasetReport
+            dataset={datasetResult}
+            onDownloadReport={downloadIngestionReport}
+            onDelete={deleteDataset}
+            deleting={deletingDatasetId === datasetResult.id}
+          />
+        )}
         <h4>{t('court.myRecentDatasets')}</h4>
         {datasetsLoading ? <p>{t('analytics.loadingHistory')}</p> : datasets.length ? (
           <div className="dataset-history-list">
             {datasets.map(dataset => (
-              <DatasetReport key={dataset.id} dataset={dataset} compact onDownloadReport={downloadIngestionReport} />
+              <DatasetReport
+                key={dataset.id}
+                dataset={dataset}
+                compact
+                onDownloadReport={downloadIngestionReport}
+                onDelete={deleteDataset}
+                deleting={deletingDatasetId === dataset.id}
+              />
             ))}
           </div>
         ) : <p>{t('court.noUploadedDatasets')}</p>}
@@ -489,7 +546,7 @@ export default function CourtStaffServices({ token, cases, onDatasetUploaded }) 
   )
 }
 
-function DatasetReport({ dataset, compact = false, onDownloadReport }) {
+function DatasetReport({ dataset, compact = false, onDownloadReport, onDelete, deleting = false }) {
   const { t } = useTranslation()
   const report = dataset.validation_report || {}
   return (
@@ -499,7 +556,10 @@ function DatasetReport({ dataset, compact = false, onDownloadReport }) {
         <span className={`status-pill status-${dataset.validation_status}`}>{t(`court.${dataset.validation_status}`)}</span>
         <span className={`status-pill status-${dataset.approval_status}`}>{t(`court.${dataset.approval_status}`)}</span>
       </div>
-      <span>{t('analytics.uploaded')}: {dataset.created_at ? new Date(dataset.created_at).toLocaleString(document.documentElement.lang || undefined) : t('court.justNow')}</span>
+      <span>{t('court.datasetId')}: {dataset.dataset_id ?? dataset.id}</span>
+      <span>{t('analytics.uploaded')}: {(dataset.uploaded_at || dataset.created_at) ? new Date(dataset.uploaded_at || dataset.created_at).toLocaleString(document.documentElement.lang || undefined) : t('court.justNow')}</span>
+      {dataset.uploaded_by && <span>{t('court.datasetUploader')}: {dataset.uploaded_by}</span>}
+      <span>{t('court.datasetSourceType')}: {dataset.source_type || report.dataset_type || 'unknown'} · {t('court.datasetProcessingStatus')}: {dataset.processing_status || report.processing_status || 'unknown'}</span>
       {report.file_size_bytes != null && (
         <span>{t('court.fileSize')}: {(report.file_size_bytes / (1024 * 1024)).toFixed(2)} MB</span>
       )}
@@ -508,6 +568,11 @@ function DatasetReport({ dataset, compact = false, onDownloadReport }) {
         {report.total_rows ?? report.row_count ?? '—'} {t('analytics.totalRows').toLowerCase()} · {report.valid_rows ?? '—'} {t('analytics.validRows').toLowerCase()} · {report.invalid_rows ?? '—'} {t('analytics.invalidRows').toLowerCase()} {t('court.rows').toLowerCase()}
       </span>
       {onDownloadReport && <button type="button" onClick={() => onDownloadReport(dataset)}>{t('court.downloadIngestionReport')}</button>}
+      {onDelete && (
+        <button type="button" onClick={() => onDelete(dataset)} disabled={deleting}>
+          {deleting ? t('court.deletingDataset') : t('court.deleteDataset')}
+        </button>
+      )}
       {!compact && <>
         {report.field_mappings && (
           <div>

@@ -1,3 +1,5 @@
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -70,6 +72,57 @@ def create_case(
     db.refresh(new_case)
 
     return new_case
+
+
+@router.post("/{case_id}/close", response_model=CourtCaseResponse)
+def close_case(
+    case_id: int,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require_approved_staff),
+):
+    query = db.query(CourtCase).filter(CourtCase.id == case_id)
+    if principal.access_request is not None:
+        query = query.filter(
+            CourtCase.court_name == principal.access_request.court_name
+        )
+    case = query.first()
+    if case is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Case not found.",
+        )
+    if case.status == "disposed":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This case is already closed.",
+        )
+    decision_date = date.today()
+    if decision_date < case.filing_date:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A case cannot be closed before its filing date.",
+        )
+
+    previous_status = case.status
+    case.status = "disposed"
+    case.decision_date = decision_date
+    case.next_hearing_date = None
+    record_audit(
+        db,
+        actor_id=principal.user.id,
+        action="court_case_closed",
+        record_type="court_case",
+        record_id=case.id,
+        details={
+            "case_number": case.case_number,
+            "previous_status": previous_status,
+            "new_status": case.status,
+            "decision_date": case.decision_date.isoformat(),
+        },
+    )
+    db.commit()
+    db.refresh(case)
+    return case
 
 
 @router.get("", response_model=list[CourtCaseResponse])

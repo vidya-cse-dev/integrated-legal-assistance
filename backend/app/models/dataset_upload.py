@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, Integer, String, Text
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.database import Base
@@ -25,6 +25,18 @@ class DatasetUpload(Base):
         String(255), nullable=False
     )
 
+    uploaded_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("auth_users.id"), nullable=True, index=True
+    )
+
+    source_type: Mapped[str] = mapped_column(
+        String(80), nullable=False, default="unknown"
+    )
+
+    processing_status: Mapped[str] = mapped_column(
+        String(40), nullable=False, default="unknown"
+    )
+
     validation_status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="pending"
     )
@@ -42,6 +54,10 @@ class DatasetUpload(Base):
     )
 
     created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=datetime.utcnow
+    )
+
+    uploaded_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=datetime.utcnow
     )
 

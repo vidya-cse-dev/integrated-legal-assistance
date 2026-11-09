@@ -1,25 +1,78 @@
 import ReactMarkdown from 'react-markdown'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import {
+  chooseRecommendedLawyer,
+  fetchAssistantLawyerRecommendations,
+} from './lawyerRecommendations.js'
+import {
+  getLegalChatStorageKey,
+  readLegalChatHistory,
+  writeLegalChatHistory,
+} from './legalChatHistory.js'
 import { submitLegalChat } from './publicLegalChat.js'
 import './LegalChat.css'
+
+const quickQuestionGroups = [
+  {
+    title: 'Getting Started',
+    questions: [
+      { text: 'What is NyayaMarga?', popular: true },
+      { text: 'How does NyayaMarga work?' },
+      { text: 'What services are available?' },
+      { text: 'How do I create an account?' },
+    ],
+  },
+  {
+    title: 'Legal Assistance',
+    questions: [
+      { text: 'How can I ask a legal question?', popular: true },
+      { text: 'How can I find a lawyer?', popular: true },
+      { text: 'How do I book a consultation?', popular: true },
+      { text: 'How can I check my legal rights?' },
+    ],
+  },
+  {
+    title: 'Account and Support',
+    questions: [
+      { text: 'How can I view my previous questions?', popular: true },
+      { text: 'How do I update my profile?' },
+      { text: 'Is my personal information secure?' },
+      { text: 'Can I use NyayaMarga for free?' },
+    ],
+  },
+]
 
 function LegalChat() {
   const { t, i18n } = useTranslation()
   const [isOpen, setIsOpen] = useState(false)
   const [message, setMessage] = useState('')
   const [isLoading, setIsLoading] = useState(false)
-
-  const [messages, setMessages] = useState([
-    {
-      sender: 'assistant',
-      textKey: 'chat.welcome',
-    },
-  ])
+  const [storageKey] = useState(() => getLegalChatStorageKey(
+    sessionStorage.getItem('access_token'),
+    sessionStorage
+  ))
+  const welcomeMessage = { sender: 'assistant', textKey: 'chat.welcome' }
+  const initialHistory = useRef(null)
+  if (initialHistory.current === null) {
+    initialHistory.current = readLegalChatHistory(
+      window.localStorage,
+      storageKey,
+      welcomeMessage
+    )
+  }
+  const [messages, setMessages] = useState(initialHistory.current.messages)
+  const [showQuickQuestionList, setShowQuickQuestionList] = useState(
+    () => !initialHistory.current.messages.some(item => item.sender === 'user')
+  )
+  const [showAllQuickQuestions, setShowAllQuickQuestions] = useState(false)
+  const [historyWarning, setHistoryWarning] = useState(
+    initialHistory.current.failed ? t('chat.historyLoadError') : ''
+  )
+  const initialLoadFailed = useRef(initialHistory.current.failed)
 
   const messagesEndRef = useRef(null)
 
-  // Automatically scroll to the latest message
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
       behavior: 'smooth',
@@ -27,13 +80,37 @@ function LegalChat() {
     })
   }, [messages, isLoading])
 
-  const handleSend = async (event) => {
-    event.preventDefault()
+  useEffect(() => {
+    try {
+      writeLegalChatHistory(window.localStorage, storageKey, messages)
+      if (!initialLoadFailed.current) setHistoryWarning('')
+    } catch {
+      setHistoryWarning(t('chat.historySaveError'))
+    }
+  }, [messages, storageKey, t])
 
-    const question = message.trim()
+  const clearChat = () => {
+    try {
+      window.localStorage.removeItem(storageKey)
+      initialLoadFailed.current = false
+      setHistoryWarning('')
+      setMessages([welcomeMessage])
+      setShowQuickQuestionList(true)
+      setShowAllQuickQuestions(false)
+    } catch {
+      setHistoryWarning(t('chat.historySaveError'))
+    }
+  }
+
+  const handleSend = async (event, submittedQuestion = message) => {
+    event?.preventDefault()
+
+    const question = submittedQuestion.trim()
 
     if (!question || isLoading) return
 
+    setShowQuickQuestionList(false)
+    setShowAllQuickQuestions(false)
     setMessages((previous) => [
       ...previous,
       { sender: 'user', text: question },
@@ -63,6 +140,7 @@ function LegalChat() {
         language: answerLanguage,
         category: 'General',
         history,
+        applicationAssistant: true,
       })
 
       const data = await response.json().catch(() => null)
@@ -76,18 +154,37 @@ function LegalChat() {
         throw new Error(t('chat.invalidResponse'))
       }
 
+      const assistantMessage = {
+        sender: 'assistant',
+        text: data.answer,
+        retrievalStatus: data.retrieval_status,
+        documents: Array.isArray(data.retrieved_documents)
+          ? data.retrieved_documents.filter(
+            document => document && typeof document === 'object'
+          )
+          : [],
+      }
+      if (
+        data.application_action?.type === 'lawyer_recommendation' &&
+        typeof data.application_action.category === 'string'
+      ) {
+        try {
+          const recommendations = await fetchAssistantLawyerRecommendations(
+            data.application_action.category,
+            { question, language: answerLanguage }
+          )
+          assistantMessage.lawyers = recommendations.lawyers
+          assistantMessage.recommendationMessage = recommendations.message
+        } catch (recommendationError) {
+          assistantMessage.recommendationError =
+            recommendationError.message ||
+            'Unable to load current lawyer profiles.'
+        }
+      }
+
       setMessages((previous) => [
         ...previous,
-        {
-          sender: 'assistant',
-          text: data.answer,
-          retrievalStatus: data.retrieval_status,
-          documents: Array.isArray(data.retrieved_documents)
-            ? data.retrieved_documents.filter(
-              document => document && typeof document === 'object'
-            )
-            : [],
-        },
+        assistantMessage,
       ])
     } catch (error) {
       setMessages((previous) => [
@@ -115,15 +212,30 @@ function LegalChat() {
               <span>{t('chat.assistantSubtitle')}</span>
             </div>
 
-            <button
-              type="button"
-              className="chat-close"
-              onClick={() => setIsOpen(false)}
-              aria-label={t('chat.close')}
-            >
-              ×
-            </button>
+            <div className="chat-header-actions">
+              <button
+                type="button"
+                className="chat-clear"
+                onClick={clearChat}
+              >
+                {t('chat.clear')}
+              </button>
+              <button
+                type="button"
+                className="chat-close"
+                onClick={() => setIsOpen(false)}
+                aria-label={t('chat.close')}
+              >
+                ×
+              </button>
+            </div>
           </div>
+
+          {historyWarning && (
+            <p className="chat-history-warning" role="status">
+              {historyWarning}
+            </p>
+          )}
 
           <div
             className="legal-chat-messages"
@@ -142,28 +254,86 @@ function LegalChat() {
         <div className="chat-retrieved-documents">
           <p>{t('chat.retrievedRecords')}</p>
           <ul>
-            {item.documents.map((document, documentIndex) => (
-              <li key={`${document.document_id || 'record'}-${documentIndex}`}>
-                <strong>{document.document_title || 'Legal document'}</strong>
-                {document.document_type && <span> · {document.document_type}</span>}
-                {document.document_jurisdiction && (
-                  <span> · {document.document_jurisdiction}</span>
-                )}
-                {document.issuing_authority && (
-                  <span> · {document.issuing_authority}</span>
-                )}
-                {document.issue_date && <span> · {document.issue_date}</span>}
-              </li>
-            ))}
+            {item.documents.map((document, documentIndex) => {
+              const hasVerifiedSource = document.source_verified === true &&
+                typeof document.source_url === 'string' &&
+                /^https?:\/\//i.test(document.source_url)
+              return (
+                <li key={`${document.document_id || 'record'}-${documentIndex}`}>
+                  <strong>{document.act_name || document.document_title || 'Legal document'}</strong>
+                  {document.section_reference && (
+                    <span>
+                      {' · '}
+                      {hasVerifiedSource
+                        ? 'Section'
+                        : 'Unverified dataset section reference'}
+                      : {document.section_reference}
+                    </span>
+                  )}
+                  <span>
+                    {' · '}
+                    {hasVerifiedSource
+                      ? 'Verified official source'
+                      : 'Unverified dataset record'}
+                  </span>
+                  {hasVerifiedSource && (
+                    <a href={document.source_url} target="_blank" rel="noreferrer">
+                      {' '}View verified official source
+                    </a>
+                  )}
+                </li>
+              )
+            })}
           </ul>
-          <a
-            href="https://huggingface.co/datasets/KanoonGPT/indian-legal-documents"
-            target="_blank"
-            rel="noreferrer"
-          >
-            {t('chat.datasetProvenance')}
-          </a>
         </div>
+      )}
+      {item.lawyers?.length > 0 && (
+        <div className="chat-lawyer-recommendations">
+          <p>Matching NyayaMarga lawyer profiles</p>
+          {item.lawyers.map((lawyer) => (
+            <article key={lawyer.id} className="chat-lawyer-profile">
+              <strong>{lawyer.name}</strong>
+              <span>{lawyer.specialization}</span>
+              {lawyer.experience !== null &&
+                lawyer.experience !== undefined && (
+                  <span>{lawyer.experience} years of experience</span>
+                )}
+              {(lawyer.city || lawyer.location) && (
+                <span>{lawyer.city || lawyer.location}</span>
+              )}
+              {lawyer.languages && <span>{lawyer.languages}</span>}
+              {lawyer.availability && <span>{lawyer.availability}</span>}
+              {typeof lawyer.priority_score === 'number' && (
+                <span>Priority match: {lawyer.priority_score}%</span>
+              )}
+              {Array.isArray(lawyer.matching_reasons) &&
+                lawyer.matching_reasons.length > 0 && (
+                  <span>{lawyer.matching_reasons.join('; ')}</span>
+                )}
+              {sessionStorage.getItem('access_token') ? (
+                <button
+                  type="button"
+                  onClick={() => chooseRecommendedLawyer(lawyer)}
+                >
+                  Request Consultation
+                </button>
+              ) : (
+                <a href="/auth.html">Sign in to request a consultation</a>
+              )}
+            </article>
+          ))}
+          <a href="/lawyers.html">Browse all lawyer profiles</a>
+        </div>
+      )}
+      {item.recommendationMessage && (
+        <p className="chat-recommendation-status" role="status">
+          {item.recommendationMessage}
+        </p>
+      )}
+      {item.recommendationError && (
+        <p className="chat-recommendation-status" role="status">
+          {item.recommendationError}
+        </p>
       )}
       {item.retrievalStatus === 'insufficient_information' && (
         <p className="chat-retrieval-warning" role="status">
@@ -193,6 +363,60 @@ function LegalChat() {
 
             <div ref={messagesEndRef} />
           </div>
+
+          <section
+            className={`legal-chat-quick-questions${showAllQuickQuestions ? ' expanded' : ''}${showQuickQuestionList ? '' : ' collapsed'}`}
+            aria-label="Frequently Asked Questions"
+          >
+            <div className="quick-questions-header">
+              <h4>Frequently Asked Questions</h4>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!showQuickQuestionList) {
+                    setShowQuickQuestionList(true)
+                    return
+                  }
+                  setShowAllQuickQuestions((expanded) => !expanded)
+                }}
+                aria-expanded={showQuickQuestionList}
+              >
+                {!showQuickQuestionList
+                  ? 'Show questions'
+                  : showAllQuickQuestions
+                    ? 'Show fewer'
+                    : 'View all questions'}
+              </button>
+            </div>
+            {showQuickQuestionList && (
+              <div className="quick-questions-list">
+                {(showAllQuickQuestions
+                  ? quickQuestionGroups
+                  : quickQuestionGroups.map(group => ({
+                    ...group,
+                    questions: group.questions.filter(question => question.popular),
+                  })).filter(group => group.questions.length > 0)
+                ).map((group) => (
+                  <div className="quick-question-group" key={group.title}>
+                    <h5>{group.title}</h5>
+                    <div className="quick-question-cards">
+                      {group.questions.map(({ text }) => (
+                        <button
+                          type="button"
+                          key={text}
+                          className="quick-question-card"
+                          disabled={isLoading}
+                          onClick={() => handleSend(null, text)}
+                        >
+                          {text}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
 
           <form
             className="legal-chat-form"

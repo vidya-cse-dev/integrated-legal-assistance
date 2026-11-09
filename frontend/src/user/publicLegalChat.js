@@ -2,7 +2,13 @@ import { API_BASE } from './apiBase.js'
 
 export async function submitLegalChat(
   question,
-  { language, category = 'General', history, signal }
+  {
+    language,
+    category = 'General',
+    history,
+    applicationAssistant = false,
+    signal,
+  }
 ) {
   const request = async includeToken => {
     const token = includeToken
@@ -10,6 +16,7 @@ export async function submitLegalChat(
       : null
     const body = { question, language, category }
     if (Array.isArray(history) && history.length) body.history = history
+    if (applicationAssistant) body.application_assistant = true
 
     try {
       return await fetch(`${API_BASE}/api/v1/legal-chat`, {
@@ -35,8 +42,8 @@ export async function submitLegalChat(
     const authError = await response.clone().json().catch(() => null)
     if (authError?.detail === 'Invalid or expired token. Please log in again.') {
       sessionStorage.removeItem('access_token')
-      response = await request(false)
     }
+    response = await request(false)
   }
   return response
 }

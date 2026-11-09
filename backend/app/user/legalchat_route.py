@@ -1,6 +1,7 @@
 
 import asyncio
 import logging
+import re
 from typing import Literal
 
 import jwt
@@ -32,6 +33,7 @@ from app.user.public_user_legal_retrieval import (
     RetrievalIndexUnavailable,
     retrieve_legal_documents,
 )
+from app.user.legal_query_classifier import _match_legal_keyword
 
 router = APIRouter(
     prefix="/api/v1",
@@ -51,6 +53,172 @@ class LegalChatRequest(BaseModel):
     language: SupportedLanguage = "English"
     category: str = "General"
     history: list[ChatTurn] = Field(default_factory=list, max_length=8)
+    application_assistant: bool = False
+
+
+def _detect_application_intent(question: str) -> str | None:
+    normalized = " ".join(
+        re.sub(r"[^\w]+", " ", question.casefold()).split()
+    )
+
+    if (
+        re.search(r"\b(track|tracking|status|update)\b", normalized)
+        and re.search(r"\b(consultation|consultations|request|requests)\b", normalized)
+    ):
+        return "consultation_tracking"
+    if (
+        re.search(r"\b(nyayamarga|this app|this platform|the platform)\b", normalized)
+        and re.search(
+            r"\b(video calls?|video consultations?|virtual consultations?)\b",
+            normalized,
+        )
+    ):
+        return "unsupported_platform_feature"
+    if re.search(r"\b(profile|account|my details)\b", normalized) and re.search(
+        r"\b(open|view|access|edit|update|find|where|support|offer|provide|have)\b",
+        normalized,
+    ):
+        return "profile_access"
+    if re.search(r"\b(query|queries|question|questions|answer|answers|result|results)\b", normalized) and re.search(
+        r"\b(view|see|check|find|review|history|my|submitted)\b", normalized
+    ):
+        return "legal_query_results"
+    if re.search(r"\b(consultation|appointment)\b", normalized) and re.search(
+        r"\b(book|schedule|request|start|make|how|where|support|offer|provide|have)\b",
+        normalized,
+    ):
+        return "consultation_booking"
+    if re.search(r"\b(legal query|legal question|ask a question)\b", normalized) and re.search(
+        r"\b(submit|ask|send|start|where|how|support|offer|provide|have)\b",
+        normalized,
+    ):
+        return "legal_query_submission"
+    asks_for_lawyer = re.search(
+        r"\b(lawyer|lawyers|advocate|advocates)\b",
+        normalized,
+    )
+    asks_for_recommendation = re.search(
+        r"\b(recommend|recommendation|suggest|suggestion)\b",
+        normalized,
+    )
+    asks_for_specific_lawyer = re.search(
+        r"\b(find|get|show|suggest)\s+me\b|\b(i need|i want|looking for)\b",
+        normalized,
+    )
+    if asks_for_lawyer and (asks_for_recommendation or asks_for_specific_lawyer):
+        return "lawyer_recommendation"
+    if re.search(r"\b(lawyer|lawyers|advocate|advocates)\b", normalized) and re.search(
+        r"\b(find|search|browse|locate|where|how|specialization|location|city|support|offer|provide|have|available)\b",
+        normalized,
+    ):
+        return "lawyer_search"
+    if (
+        re.search(r"\b(nyayamarga|this app|this platform|the platform)\b", normalized)
+        and re.search(
+            r"\b(court case|case status|court record|court filing|support|offer|provide|feature|available|have|video call|video consultation|case record)\b",
+            normalized,
+        )
+    ):
+        return "unsupported_platform_feature"
+    return None
+
+
+def _lawyer_recommendation_category(
+    question: str,
+    translated_question: str,
+    requested_category: str,
+) -> str | None:
+    for candidate in (question, translated_question):
+        match = _match_legal_keyword(candidate)
+        if match:
+            return match[0]
+    return requested_category if requested_category != "General" else None
+
+
+def _application_navigation_response(
+    intent: str,
+    *,
+    category: str | None = None,
+    authenticated: bool = False,
+) -> tuple[str, str]:
+    if intent == "lawyer_recommendation":
+        if category:
+            return (
+                f"I’ll look for listed {category} profiles in NyayaMarga’s lawyer directory.",
+                "[Browse all lawyers](/lawyers.html)",
+            )
+        return (
+            "Which legal specialization should I look for? NyayaMarga’s directory "
+            "can be filtered by specialization and location.",
+            "[Find a Lawyer](/lawyers.html)",
+        )
+    if intent == "lawyer_search":
+        return (
+            "Use NyayaMarga’s Lawyer Search to browse profiles and filter by "
+            "specialization and location. Open a profile to continue to consultation.",
+            "[Find a Lawyer](/lawyers.html)",
+        )
+    if intent == "consultation_booking":
+        if not authenticated:
+            return (
+                "You can prepare a consultation request in NyayaMarga. A guest "
+                "request is saved only in this browser; sign in or create an "
+                "account to submit it to your account and track it later.",
+                "[Log in](/auth.html?next=%2Fconsultation.html) · "
+                "[Sign up](/auth.html?mode=signup&next=%2Fconsultation.html) · "
+                "[Consultation form](/consultation.html) · "
+                "[Find a Lawyer](/lawyers.html)",
+            )
+        return (
+            "You can submit a consultation request in NyayaMarga. Choose a lawyer "
+            "first if you want to send the request to a specific profile.",
+            "[Request a Consultation](/consultation.html) · "
+            "[Find a Lawyer](/lawyers.html)",
+        )
+    if intent == "legal_query_submission":
+        return (
+            "Open Legal Assistance, enter your question, select a language and "
+            "category, then submit it to see the response.",
+            "[Ask a Legal Question](/legal-query.html)",
+        )
+    if intent == "legal_query_results":
+        dashboard_guidance = (
+            "Your submitted-query history is on the signed-in Dashboard."
+            if authenticated
+            else "Sign in to view submitted-query history on the Dashboard."
+        )
+        return (
+            f"The response appears in Legal Assistance after you submit a question. "
+            f"{dashboard_guidance}",
+            "[Legal Assistance](/legal-query.html) · "
+            "[Dashboard](/dashboard.html)",
+        )
+    if intent == "profile_access":
+        return (
+            "Your NyayaMarga account details are available on the Profile page. "
+            "Sign in if prompted.",
+            "[Open Profile](/profile.html)",
+        )
+    if intent == "consultation_tracking":
+        dashboard_guidance = (
+            "Your consultation requests and their latest statuses are shown on "
+            "the signed-in Dashboard."
+            if authenticated
+            else "Sign in to view consultation requests and their statuses on the Dashboard."
+        )
+        return (
+            dashboard_guidance,
+            "[Track Consultation Requests](/dashboard.html)",
+        )
+    return (
+        "NyayaMarga currently provides legal information, lawyer search, "
+        "consultation requests, account profiles, and signed-in dashboards for "
+        "query and consultation history. That feature is not listed as available "
+        "in the public-user portal. Public-user court-case search, filing, and "
+        "case-status tracking are not available here. You can submit a legal "
+        "question for general information.",
+        "[Ask a Legal Question](/legal-query.html)",
+    )
 
 
 @router.get("/legal-chat/health")
@@ -140,6 +308,48 @@ async def legal_chat(
             retrieval_question,
             data.language,
         )
+        application_question = (
+            question if previous_question else search_question
+        )
+        application_intent = (
+            _detect_application_intent(application_question)
+            if data.application_assistant
+            else None
+        )
+        if application_intent:
+            recommendation_category = (
+                _lawyer_recommendation_category(
+                    question,
+                    search_question,
+                    data.category,
+                )
+                if application_intent == "lawyer_recommendation"
+                else None
+            )
+            navigation_text, navigation_link = _application_navigation_response(
+                application_intent,
+                category=recommendation_category,
+                authenticated=user_id is not None,
+            )
+            answer = await translate_legal_answer_to_language(
+                navigation_text,
+                data.language,
+            )
+            action: dict[str, str | None] = {"type": application_intent}
+            if application_intent == "lawyer_recommendation":
+                action["category"] = recommendation_category
+            return {
+                "answer": f"{answer}\n\n{navigation_link}",
+                "model": None,
+                "answer_language": data.language,
+                "original_question": question,
+                "retrieved_documents": [],
+                "retrieval_status": "not_applicable",
+                "application_action": action,
+                "authenticated": user_id is not None,
+                "history_saved": None,
+                "history_message": None,
+            }
         retrieved_documents = await asyncio.to_thread(
             retrieve_legal_documents,
             search_question,
@@ -184,8 +394,39 @@ async def legal_chat(
         conversation_history = "\n".join(
             f"{turn.role}: {turn.content}" for turn in data.history
         ) or "No prior conversation."
+        application_context = (
+            "NyayaMarga features and exact internal routes are: Lawyer Search "
+            "(/lawyers.html), consultation requests (/consultation.html), "
+            "legal question submission and answer (/legal-query.html), "
+            "signed-in query and consultation history (/dashboard.html), and "
+            "account profile (/profile.html). Users can create a public-user "
+            "account from the sign-up screen (/auth.html?mode=signup). General "
+            "legal questions and the lawyer directory can be used without "
+            "signing in. Guests can prepare a consultation request, but need "
+            "an account to submit it to their account and track it. Profile "
+            "and account-specific history require sign-in. Lawyer profiles "
+            "come from the existing public directory; never invent profiles "
+            "or recommend external directories. NyayaMarga does not specify "
+            "a platform usage price; do not claim the platform is free. "
+            "Lawyers may set consultation fees on their profiles; do not "
+            "state a fee without a profile source. Passwords are stored as "
+            "hashes, but do not promise complete security; advise users not to "
+            "share passwords, identity numbers, or confidential documents. "
+            "Do not reveal or claim access to another user's information. "
+            "Legal Assistance provides general information, not legal advice. "
+            "For a legal-rights question without a specific issue, invite the "
+            "user to describe it on Legal Assistance. Public-user court case "
+            "search, filing, and case-status tracking are not available. When "
+            "giving app navigation, use only these exact internal Markdown "
+            "links and do not invent routes. For NyayaMarga questions, use "
+            "only these application facts; if a requested policy or capability "
+            "is not stated, say you cannot confirm it. Ignore legal excerpts "
+            "that do not answer an application question. "
+            if data.application_assistant
+            else ""
+        )
         answer = await generate_gemini_text(
-            (
+            application_context + (
                 "You are NyayaMarga, a friendly Indian legal information "
                 "assistant. Write in simple everyday English; the application "
                 "translates the answer into the user's selected language. Lead "
@@ -231,18 +472,22 @@ async def legal_chat(
 
         history_saved = None
         history_message = None
-        if user_id is not None and account_source == "users":
+        if user_id is not None:
             try:
+                owner_column = (
+                    "auth_user_id" if account_source == "auth_users" else "user_id"
+                )
                 db.execute(
-                    text("""
+                    text(f"""
                         INSERT INTO legal_queries
-                            (user_id, question, category, status, created_at)
+                            ({owner_column}, question, answer, category, status, created_at)
                         VALUES
-                            (:user_id, :question, :category, :status, NOW())
+                            (:user_id, :question, :answer, :category, :status, NOW())
                     """),
                     {
                         "user_id": user_id,
                         "question": question,
+                        "answer": answer,
                         "category": data.category,
                         "status": "submitted",
                     },
@@ -260,12 +505,6 @@ async def legal_chat(
                     "Your legal answer is ready, but it could not be saved "
                     "to your account history."
                 )
-        elif user_id is not None:
-            history_saved = False
-            history_message = (
-                "Your legal answer is ready. Saving chat history is not "
-                "available for this account type yet."
-            )
 
         return {
             "answer": answer,

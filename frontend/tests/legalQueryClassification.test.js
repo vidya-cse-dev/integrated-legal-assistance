@@ -7,6 +7,7 @@ import {
 } from '../src/user/legalQueryClassification.js'
 import {
   chooseRecommendedLawyer,
+  fetchAssistantLawyerRecommendations,
   fetchLawyerRecommendations,
 } from '../src/user/lawyerRecommendations.js'
 import { submitLegalChat } from '../src/user/publicLegalChat.js'
@@ -108,47 +109,78 @@ test('retries public legal chat anonymously when the saved token has expired', a
     category: 'Criminal Law',
   })
 
-  test('includes conversation history with a legal chat request', async () => {
-    let requestOptions
-    globalThis.sessionStorage = { getItem: () => null }
-    globalThis.fetch = async (_url, options) => {
-      requestOptions = options
-      return { status: 200 }
-    }
-
-    await submitLegalChat('What if the landlord refuses?', {
-      language: 'English',
-      category: 'Property Law',
-      history: [{ role: 'user', content: 'My landlord kept my deposit.' }],
-    })
-
-    assert.deepEqual(JSON.parse(requestOptions.body).history, [
-      { role: 'user', content: 'My landlord kept my deposit.' },
-    ])
-  })
-
-  test('reports backend network failures in a user-friendly way', async () => {
-    globalThis.sessionStorage = { getItem: () => null }
-    globalThis.fetch = async () => {
-      throw new TypeError('Failed to fetch')
-    }
-
-    await assert.rejects(
-      submitLegalChat('What can I do?', { language: 'English' }),
-      /Cannot reach the legal assistance service/
-    )
-  })
-
   assert.equal(response.status, 200)
   assert.equal(requests.length, 2)
   assert.equal(requests[0].options.headers.Authorization, 'Bearer expired-token')
   assert.equal(requests[1].options.headers.Authorization, undefined)
   assert.equal(savedToken, null)
-  assert.deepEqual(JSON.parse(requests[1].options.body), {
-    question: 'murder',
+})
+
+test('allows public legal chat as a guest when the account is ineligible', async () => {
+  const requests = []
+  const token = 'account-token'
+  globalThis.sessionStorage = {
+    getItem: () => token,
+    removeItem: () => {
+      throw new Error('An active account token must be preserved.')
+    },
+  }
+  globalThis.fetch = async (url, options) => {
+    requests.push({ url, options })
+    return requests.length === 1
+      ? {
+          status: 401,
+          clone: () => ({
+            json: async () => ({ detail: 'User not found or inactive.' }),
+          }),
+        }
+      : { status: 200 }
+  }
+
+  const response = await submitLegalChat('What should I do?', {
     language: 'English',
-    category: 'Criminal Law',
   })
+
+  assert.equal(response.status, 200)
+  assert.equal(requests.length, 2)
+  assert.equal(requests[0].options.headers.Authorization, `Bearer ${token}`)
+  assert.equal(requests[1].options.headers.Authorization, undefined)
+  assert.deepEqual(JSON.parse(requests[1].options.body), {
+    question: 'What should I do?',
+    language: 'English',
+    category: 'General',
+  })
+})
+
+test('includes conversation history with a legal chat request', async () => {
+  let requestOptions
+  globalThis.sessionStorage = { getItem: () => null }
+  globalThis.fetch = async (_url, options) => {
+    requestOptions = options
+    return { status: 200 }
+  }
+
+  await submitLegalChat('What if the landlord refuses?', {
+    language: 'English',
+    category: 'Property Law',
+    history: [{ role: 'user', content: 'My landlord kept my deposit.' }],
+  })
+
+  assert.deepEqual(JSON.parse(requestOptions.body).history, [
+    { role: 'user', content: 'My landlord kept my deposit.' },
+  ])
+})
+
+test('reports backend network failures in a user-friendly way', async () => {
+  globalThis.sessionStorage = { getItem: () => null }
+  globalThis.fetch = async () => {
+    throw new TypeError('Failed to fetch')
+  }
+
+  await assert.rejects(
+    submitLegalChat('What can I do?', { language: 'English' }),
+    /Cannot reach the legal assistance service/
+  )
 })
 
 test('reports classifier API errors to the caller', async () => {
@@ -345,6 +377,136 @@ test('does not request lawyer recommendations without authentication', async () 
     /Sign in to view personalized lawyer recommendations/
   )
   assert.equal(fetchCalled, false)
+})
+
+test('floating assistant filters real public-directory profiles by specialty and city', async () => {
+  globalThis.sessionStorage = { getItem: () => null }
+  globalThis.fetch = async (url) => {
+    assert.match(url, /\/api\/v1\/lawyers\/directory$/)
+    return {
+      ok: true,
+      json: async () => ({
+        lawyers: [
+          {
+            id: 21,
+            name: 'Family Lawyer in Mysuru',
+            specialization: 'family_law',
+            experience: 8,
+            location: 'Mysuru',
+            languages: 'Kannada',
+            availability: 'Available',
+          },
+          {
+            id: 22,
+            name: 'Family Lawyer in Bengaluru',
+            specialization: 'Family Law',
+            experience: 12,
+            location: 'Bengaluru',
+            availability: 'Available',
+          },
+          {
+            id: 23,
+            name: 'Family Lawyer without location',
+            specialization: 'Family',
+            experience: 4,
+            location: null,
+          },
+          {
+            id: 24,
+            name: 'Cyber Lawyer',
+            specialization: 'Cyber Law',
+            experience: 15,
+            location: 'Mysuru',
+          },
+        ],
+      }),
+    }
+  }
+
+  const result = await fetchAssistantLawyerRecommendations('Family Law', {
+    question: 'Recommend a family law lawyer in Mysuru.',
+    language: 'Kannada',
+  })
+
+  assert.deepEqual(
+    result.lawyers.map((lawyer) => lawyer.name),
+    ['Family Lawyer in Mysuru', 'Family Lawyer without location']
+  )
+})
+
+test('floating assistant reuses authenticated priority recommendations when signed in', async () => {
+  let recommendationRequest
+  globalThis.sessionStorage = { getItem: () => 'test-token' }
+  globalThis.fetch = async (url, options) => {
+    if (url.endsWith('/api/v1/lawyers/directory')) {
+      return {
+        ok: true,
+        json: async () => ({
+          lawyers: [
+            {
+              id: 12,
+              name: 'Listed Lawyer',
+              specialization: 'Property Law',
+              location: 'Bengaluru',
+            },
+          ],
+        }),
+      }
+    }
+    if (url.endsWith('/api/v1/auth/profile')) {
+      return { ok: true, json: async () => ({ city: 'Bengaluru' }) }
+    }
+    recommendationRequest = { url, options }
+    return {
+      ok: true,
+      json: async () => ({
+        category: 'Property Law',
+        lawyers: [
+          {
+            id: 12,
+            name: 'Listed Lawyer',
+            specialization: 'Property Law',
+            priority_score: 100,
+            matching_reasons: ['Specialization matches Property Law'],
+            is_verified: null,
+            is_available: null,
+          },
+        ],
+      }),
+    }
+  }
+
+  const result = await fetchAssistantLawyerRecommendations('Property Law', {
+    question: 'Recommend a property lawyer in Bengaluru.',
+    language: 'English',
+  })
+
+  assert.equal(result.lawyers[0].id, 12)
+  const requestUrl = new URL(recommendationRequest.url, 'http://localhost')
+  assert.equal(requestUrl.searchParams.get('category'), 'Property Law')
+  assert.equal(requestUrl.searchParams.get('location'), 'Bengaluru')
+  assert.ok(
+    recommendationRequest.options.headers.Authorization.startsWith('Bearer ')
+  )
+})
+
+test('enables platform-aware replies only for the floating assistant', async () => {
+  let requestOptions
+  globalThis.sessionStorage = { getItem: () => null }
+  globalThis.fetch = async (_url, options) => {
+    requestOptions = options
+    return { status: 200 }
+  }
+
+  await submitLegalChat('How can I find a lawyer?', {
+    language: 'English',
+    applicationAssistant: true,
+  })
+
+  assert.equal(
+    JSON.parse(requestOptions.body).application_assistant,
+    true
+  )
 })
 
 test('passes the selected recommendation ID into the consultation workflow', () => {

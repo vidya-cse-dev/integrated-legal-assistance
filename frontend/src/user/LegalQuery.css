@@ -244,6 +244,110 @@
   margin-top: 25px;
 }
 
+.saved-query-history {
+  margin-top: 25px;
+  padding: 26px;
+  border: 1px solid #e4eaf2;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 28px #17345d08;
+}
+
+.saved-query-history h2 {
+  margin: 0 0 18px;
+  color: #172c4c;
+  font-size: 22px;
+}
+
+.saved-query-cards {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 2px 2px 12px;
+  scroll-snap-type: x mandatory;
+}
+
+.saved-query-card {
+  flex: 0 0 min(320px, 82vw);
+  min-height: 86px;
+  padding: 16px;
+  border: 1px solid #dce4ef;
+  border-radius: 10px;
+  background: #f7f9fd;
+  color: #243751;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.saved-query-card:hover,
+.saved-query-card:focus-visible,
+.saved-query-card.selected {
+  border-color: #416db2;
+  background: #edf3ff;
+  outline: none;
+}
+
+.saved-query-card > span:first-child {
+  display: -webkit-box;
+  overflow: hidden;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.saved-query-card .saved-query-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 9px;
+  color: #53637a;
+  font-size: 12px;
+}
+
+.saved-query-card-meta strong {
+  color: #30435f;
+}
+
+.selected-saved-query {
+  margin-top: 14px;
+  padding: 20px;
+  border: 1px solid #e4eaf2;
+  border-radius: 10px;
+  color: #243751;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.selected-saved-query h3 {
+  margin: 0 0 10px;
+  color: #173b70;
+}
+
+.selected-saved-query h4 {
+  margin: 18px 0 0;
+  color: #234f8c;
+}
+
+.selected-saved-query .ai-guidance-answer {
+  margin: 12px 0;
+}
+
+.selected-saved-query .saved-query-disclaimer {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid #e4eaf2;
+  color: #758096;
+  font-size: 12px;
+}
+
+.selected-saved-query p:last-child {
+  margin-bottom: 0;
+}
+
 .query-results > p {
   color: #53637a;
   line-height: 1.6;

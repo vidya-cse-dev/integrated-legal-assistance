@@ -38,19 +38,231 @@ def create_client(database=None):
 
 
 class PublicUserLegalChatTests(unittest.TestCase):
-    def test_auth_user_chat_is_not_inserted_into_legacy_users_history(self):
+    def test_application_navigation_uses_the_existing_lawyer_search_route(self):
+        with (
+            patch.object(legalchat_route, "retrieve_legal_documents") as retrieve,
+            patch.object(
+                legalchat_route,
+                "generate_gemini_text",
+                new=AsyncMock(),
+            ) as generate,
+            create_client() as client,
+        ):
+            response = client.post(
+                "/api/v1/legal-chat",
+                json={
+                    "question": "How can I find a lawyer in NyayaMarga?",
+                    "language": "English",
+                    "application_assistant": True,
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("[Find a Lawyer](/lawyers.html)", response.json()["answer"])
+        self.assertEqual(
+            response.json()["retrieval_status"],
+            "not_applicable",
+        )
+        retrieve.assert_not_called()
+        generate.assert_not_awaited()
+
+    def test_guest_consultation_guidance_offers_login_and_signup(self):
+        with (
+            patch.object(legalchat_route, "retrieve_legal_documents") as retrieve,
+            patch.object(
+                legalchat_route,
+                "generate_gemini_text",
+                new=AsyncMock(),
+            ) as generate,
+            create_client() as client,
+        ):
+            response = client.post(
+                "/api/v1/legal-chat",
+                json={
+                    "question": "How can I book a consultation in NyayaMarga?",
+                    "language": "English",
+                    "application_assistant": True,
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        answer = response.json()["answer"]
+        self.assertIn("[Log in](/auth.html?next=%2Fconsultation.html)", answer)
+        self.assertIn(
+            "[Sign up](/auth.html?mode=signup&next=%2Fconsultation.html)",
+            answer,
+        )
+        retrieve.assert_not_called()
+        generate.assert_not_awaited()
+
+    def test_lawyer_recommendation_returns_category_for_directory_lookup(self):
+        with (
+            patch.object(legalchat_route, "retrieve_legal_documents") as retrieve,
+            patch.object(
+                legalchat_route,
+                "generate_gemini_text",
+                new=AsyncMock(),
+            ) as generate,
+            create_client() as client,
+        ):
+            response = client.post(
+                "/api/v1/legal-chat",
+                json={
+                    "question": "Can you recommend a family law lawyer in NyayaMarga?",
+                    "language": "English",
+                    "application_assistant": True,
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["application_action"],
+            {"type": "lawyer_recommendation", "category": "Family Law"},
+        )
+        self.assertIn("Family Law profiles", response.json()["answer"])
+        self.assertIn("[Browse all lawyers](/lawyers.html)", response.json()["answer"])
+        retrieve.assert_not_called()
+        generate.assert_not_awaited()
+
+    def test_application_navigation_mode_does_not_change_main_legal_chat(self):
+        generate = AsyncMock(return_value="Please share more details about your legal issue.")
+        with (
+            patch.object(
+                legalchat_route,
+                "retrieve_legal_documents",
+                return_value=[],
+            ),
+            patch.object(legalchat_route, "generate_gemini_text", generate),
+            create_client() as client,
+        ):
+            response = client.post(
+                "/api/v1/legal-chat",
+                json={
+                    "question": "How can I find a lawyer for my case?",
+                    "language": "English",
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["answer"],
+            "Please share more details about your legal issue.",
+        )
+        self.assertNotIn("application_action", response.json())
+        generate.assert_awaited_once()
+
+    def test_application_faqs_use_the_existing_model_with_verified_context(self):
+        questions = [
+            "What is NyayaMarga?",
+            "How does NyayaMarga work?",
+            "What services are available?",
+            "How do I create an account?",
+            "How can I check my legal rights?",
+            "Is my personal information secure?",
+            "Can I use NyayaMarga for free?",
+        ]
+        for question in questions:
+            with self.subTest(question=question):
+                generate = AsyncMock(
+                    return_value="NyayaMarga provides general legal information."
+                )
+                with (
+                    patch.object(
+                        legalchat_route,
+                        "retrieve_legal_documents",
+                        return_value=[],
+                    ),
+                    patch.object(
+                        legalchat_route,
+                        "generate_gemini_text",
+                        generate,
+                    ),
+                    create_client() as client,
+                ):
+                    response = client.post(
+                        "/api/v1/legal-chat",
+                        json={
+                            "question": question,
+                            "language": "English",
+                            "application_assistant": True,
+                        },
+                    )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(
+                    "NyayaMarga provides general legal information.",
+                    response.json()["answer"],
+                )
+                generate.assert_awaited_once()
+                system_prompt = generate.await_args.args[0]
+                self.assertIn("Lawyers may set consultation fees", system_prompt)
+                self.assertIn(
+                    "NyayaMarga does not specify a platform usage price",
+                    system_prompt,
+                )
+                self.assertIn("Passwords are stored as hashes", system_prompt)
+                self.assertIn(
+                    "say you cannot confirm it",
+                    system_prompt,
+                )
+
+    def test_application_intents_link_only_to_existing_user_pages(self):
+        expected = {
+            "lawyer_search": "/lawyers.html",
+            "consultation_booking": "/consultation.html",
+            "legal_query_submission": "/legal-query.html",
+            "legal_query_results": "/dashboard.html",
+            "profile_access": "/profile.html",
+            "consultation_tracking": "/dashboard.html",
+            "unsupported_platform_feature": "/legal-query.html",
+        }
+        questions = {
+            "lawyer_search": "How can I find a lawyer?",
+            "consultation_booking": "How do I book a consultation?",
+            "legal_query_submission": "How can I ask a legal question?",
+            "legal_query_results": "How can I view my submitted legal queries?",
+            "profile_access": "Where can I access my profile?",
+            "consultation_tracking": "How can I track consultation requests?",
+            "unsupported_platform_feature": (
+                "Can I track court case status in NyayaMarga?"
+            ),
+        }
+
+        for intent, question in questions.items():
+            with self.subTest(intent=intent):
+                detected = legalchat_route._detect_application_intent(question)
+                self.assertEqual(detected, intent)
+                _, link = legalchat_route._application_navigation_response(intent)
+                self.assertIn(expected[intent], link)
+
+        self.assertEqual(
+            legalchat_route._detect_application_intent(
+                "Does NyayaMarga have video consultations?"
+            ),
+            "unsupported_platform_feature",
+        )
+
+    def test_auth_user_chat_saves_answer_to_auth_user_history(self):
         class AuthUserDatabase:
+            def __init__(self):
+                self.insert = None
+                self.committed = False
+
             def get(self, model, user_id):
                 self.lookup = (model, user_id)
                 return SimpleNamespace(is_active=True, role="public_user")
 
-            def execute(self, *_args, **_kwargs):
-                raise AssertionError("Auth-user history must not use legacy user IDs.")
+            def execute(self, statement, params):
+                self.insert = (str(statement), params)
+
+            def commit(self):
+                self.committed = True
 
             def rollback(self):
                 pass
 
         database = AuthUserDatabase()
+        answer = "Please consult an official source."
         with (
             patch.object(
                 legalchat_route.jwt,
@@ -66,7 +278,7 @@ class PublicUserLegalChatTests(unittest.TestCase):
             patch.object(
                 legalchat_route,
                 "generate_gemini_text",
-                new=AsyncMock(return_value="Please consult an official source."),
+                new=AsyncMock(return_value=answer),
             ),
             create_client(database) as client,
         ):
@@ -77,9 +289,12 @@ class PublicUserLegalChatTests(unittest.TestCase):
             )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["answer"], "Please consult an official source.")
-        self.assertFalse(response.json()["history_saved"])
-        self.assertIn("not available for this account type", response.json()["history_message"])
+        self.assertEqual(response.json()["answer"], answer)
+        self.assertTrue(response.json()["history_saved"])
+        self.assertTrue(database.committed)
+        self.assertIn("auth_user_id", database.insert[0])
+        self.assertEqual(database.insert[1]["user_id"], 42)
+        self.assertEqual(database.insert[1]["answer"], answer)
 
     def test_history_integrity_error_does_not_discard_legal_answer(self):
         class LegacyUserDatabase:
@@ -298,13 +513,19 @@ class PublicUserLegalChatTests(unittest.TestCase):
                 ):
                     response = client.post(
                         "/api/v1/legal-chat",
-                        json={"question": question, "language": language},
+                        json={
+                            "question": question,
+                            "language": language,
+                            "application_assistant": True,
+                        },
                     )
 
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.json()["answer"], translated_answer)
                 self.assertEqual(response.json()["answer_language"], language)
                 system_instruction, prompt = generate.call_args.args
+                self.assertIn("Lawyer Search (/lawyers.html)", system_instruction)
+                self.assertIn("never invent profiles", system_instruction)
                 self.assertIn("100-150 words", system_instruction)
                 self.assertIn("2-3 brief practical steps", system_instruction)
                 self.assertIn("exact reference and relevance are supported", system_instruction)

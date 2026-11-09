@@ -26,9 +26,9 @@
 }
 
 .legal-chat-panel {
-  width: 350px;
-  height: 440px;
-  max-height: calc(100vh - 120px);
+  width: 380px;
+  height: 560px;
+  max-height: calc(100vh - 80px);
   margin-bottom: 14px;
   display: flex;
   flex-direction: column;
@@ -60,6 +60,22 @@
   opacity: 0.9;
 }
 
+.chat-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chat-clear {
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 6px;
+  padding: 5px 8px;
+  background: transparent;
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
 .chat-close {
   border: none;
   background: transparent;
@@ -71,6 +87,14 @@
 
 .chat-close:hover {
   transform: scale(1.12);
+}
+
+.chat-history-warning {
+  margin: 0;
+  padding: 8px 14px;
+  color: var(--text-primary);
+  background: var(--card-bg);
+  font-size: 12px;
 }
 
 .legal-chat-messages {
@@ -101,11 +125,120 @@
   border-bottom-left-radius: 4px;
 }
 
+.chat-message.assistant a {
+  color: var(--accent-color);
+  font-weight: 600;
+}
+
 .chat-message.user {
   align-self: flex-end;
   background: #2455c5;
   color: #fff;
   border-bottom-right-radius: 4px;
+}
+
+.legal-chat-quick-questions {
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+.legal-chat-quick-questions.collapsed {
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.quick-questions-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.quick-questions-header h4 {
+  margin: 0;
+  font-size: 11px;
+}
+
+.quick-questions-header button {
+  flex-shrink: 0;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-color);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.quick-questions-list {
+  display: grid;
+  gap: 6px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.legal-chat-quick-questions:not(.expanded) .quick-questions-list {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+
+.legal-chat-quick-questions:not(.expanded) .quick-question-group {
+  flex: 0 0 auto;
+}
+
+.legal-chat-quick-questions:not(.expanded) .quick-question-group h5 {
+  display: none;
+}
+
+.legal-chat-quick-questions.expanded .quick-questions-list {
+  max-height: 170px;
+}
+
+.quick-question-group h5 {
+  margin: 0 0 4px;
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.quick-question-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.legal-chat-quick-questions:not(.expanded) .quick-question-cards {
+  flex-wrap: nowrap;
+}
+
+.quick-question-card {
+  max-width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--section-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 10px;
+  line-height: 1.3;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.quick-question-card:hover:not(:disabled),
+.quick-question-card:focus-visible {
+  border-color: var(--accent-color);
+  color: var(--accent-color);
+}
+
+.quick-question-card:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 /* Animated three-dot thinking indicator */
@@ -233,9 +366,9 @@
   }
 
   .legal-chat-panel {
-    width: min(350px, calc(100vw - 28px));
-    height: min(440px, calc(100dvh - 110px));
-    max-height: calc(100vh - 110px);
+    width: min(380px, calc(100vw - 28px));
+    height: min(560px, calc(100dvh - 80px));
+    max-height: calc(100vh - 80px);
   }
 
   .legal-chat-toggle {
@@ -310,4 +443,43 @@
   margin: 8px 0 0;
   color: var(--text-secondary);
   font-size: 11px;
+}
+
+.chat-lawyer-recommendations {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-color);
+  font-size: 11px;
+}
+
+.chat-lawyer-recommendations > p,
+.chat-recommendation-status {
+  margin: 0;
+}
+
+.chat-lawyer-profile {
+  display: grid;
+  gap: 3px;
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.chat-lawyer-profile a,
+.chat-lawyer-profile button,
+.chat-lawyer-recommendations > a {
+  width: fit-content;
+  margin-top: 3px;
+  color: var(--accent-color);
+}
+
+.chat-lawyer-profile button {
+  padding: 4px 7px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--card-bg);
+  font: inherit;
+  cursor: pointer;
 }

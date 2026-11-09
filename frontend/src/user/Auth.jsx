@@ -12,7 +12,11 @@ const roles = [
 
 function Auth() {
   const { t } = useTranslation()
-  const [mode, setMode] = useState('login')
+  const [mode, setMode] = useState(() => (
+    new URLSearchParams(window.location.search).get('mode') === 'signup'
+      ? 'signup'
+      : 'login'
+  ))
   const [role, setRole] = useState('public_user')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -100,6 +104,13 @@ function Auth() {
       if (!dashboard) {
         throw new Error(t('auth.unsupportedRole'))
       }
+      const requestedDestination = new URLSearchParams(
+        window.location.search
+      ).get('next')
+      const destination = verifiedRole === 'public_user' &&
+        requestedDestination === '/consultation.html'
+        ? requestedDestination
+        : dashboard
 
       sessionStorage.removeItem('activeDashboard')
       sessionStorage.removeItem('adminToken')
@@ -112,7 +123,7 @@ function Auth() {
         sessionStorage.setItem('courtToken', data.access_token)
         sessionStorage.setItem('activeDashboard', 'court')
       }
-      window.location.assign(dashboard)
+      window.location.assign(destination)
     } catch (err) {
       setError(err.message || t('auth.authenticationFailed'))
     } finally {

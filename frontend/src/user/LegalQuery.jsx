@@ -13,6 +13,21 @@ import { classifyUserIntent } from './userIntentClassification.js'
 import { API_BASE } from './apiBase.js'
 import './LegalQuery.css'
 
+async function fetchLegalQueryHistory(token, signal) {
+  const response = await fetch(`${API_BASE}/api/v1/legal-queries/my`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal,
+  })
+  const data = await response.json().catch(() => null)
+  if (!response.ok) {
+    throw new Error(data?.detail || 'Unable to load saved legal questions.')
+  }
+  if (!Array.isArray(data?.queries)) {
+    throw new Error('The saved legal question history returned an invalid response.')
+  }
+  return data.queries
+}
+
 function LegalQuery() {
   const [question, setQuestion] = useState(
     () => sessionStorage.getItem('legalQuestion') || ''
@@ -23,6 +38,11 @@ function LegalQuery() {
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
   const [historyWarning, setHistoryWarning] = useState('')
+  const [historySaved, setHistorySaved] = useState(false)
+  const [savedQueries, setSavedQueries] = useState([])
+  const [selectedSavedQueryId, setSelectedSavedQueryId] = useState(null)
+  const [historyLoaded, setHistoryLoaded] = useState(false)
+  const [historyLoadFailed, setHistoryLoadFailed] = useState(false)
   const [classification, setClassification] = useState(null)
   const [classificationError, setClassificationError] = useState('')
   const [classificationLoading, setClassificationLoading] = useState(false)
@@ -52,6 +72,38 @@ function LegalQuery() {
 
   useEffect(() => {
     return () => recommendationsRequest.current?.abort()
+  }, [])
+
+  useEffect(() => {
+    const token = sessionStorage.getItem('access_token')
+    if (!token) return undefined
+
+    let cancelled = false
+    const controller = new AbortController()
+    fetchLegalQueryHistory(token, controller.signal)
+      .then((queries) => {
+        if (!cancelled) {
+          setSelectedSavedQueryId(null)
+          setSavedQueries(queries)
+        }
+      })
+      .catch((historyFailure) => {
+        if (!cancelled) {
+          console.warn(
+            'Unable to load saved legal question history.',
+            historyFailure
+          )
+          setHistoryLoadFailed(true)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setHistoryLoaded(true)
+      })
+
+    return () => {
+      cancelled = true
+      controller.abort()
+    }
   }, [])
 
   useEffect(() => {
@@ -133,6 +185,7 @@ function LegalQuery() {
   setError("");
   setResult("");
   setHistoryWarning('')
+  setHistorySaved(false)
   setSubmittedQuestion('')
   setSubmittedCategory('')
   setDetectedIntent('')
@@ -240,11 +293,31 @@ function LegalQuery() {
     }
 
     setResult(data.answer);
+    const historyWasSaved = data.authenticated === true &&
+      data.history_saved === true
+    setHistorySaved(historyWasSaved)
     if (data.authenticated && data.history_saved === false) {
       setHistoryWarning(
         data.history_message ||
           'Your answer is ready, but it could not be saved to your account history.'
       )
+    }
+    if (historyWasSaved) {
+      const token = sessionStorage.getItem('access_token')
+      if (token) {
+        fetchLegalQueryHistory(token)
+        .then((queries) => {
+          setSelectedSavedQueryId(null)
+          setSavedQueries(queries)
+          setHistoryLoadFailed(false)
+        })
+        .catch((historyFailure) => {
+          console.warn(
+            'Unable to refresh saved legal question history.',
+            historyFailure
+          )
+        })
+      }
     }
     const returnedDocuments = Array.isArray(data.retrieved_documents)
       ? data.retrieved_documents.filter(
@@ -452,6 +525,9 @@ function LegalQuery() {
 
     {error && <p role="alert">{error}</p>}
     {historyWarning && <p role="status">{historyWarning}</p>}
+    {historySaved && (
+      <p role="status">Your legal answer was saved to your account history.</p>
+    )}
     {intentError && (
       <p role="status">
         Request intent could not be detected. You can continue with legal
@@ -620,8 +696,9 @@ function LegalQuery() {
           <p className="retrieval-provenance-note">
             These excerpts come from the KanoonGPT dataset. It does not provide
             original official source URLs, so these records are not verified
-            legal citations. Non-English questions are translated to English for
-            retrieval, while the generated guidance follows your selected language.
+            legal citations. Questions in other supported languages are translated
+            to English for retrieval; legal terms may not translate precisely.
+            Generated guidance follows your selected language.
           </p>
           {retrievalStatus === 'insufficient_information' && (
             <p className="retrieval-provenance-note" role="status">
@@ -636,28 +713,34 @@ function LegalQuery() {
                 const isVerifiedUrl = document.source_verified === true &&
                   typeof sourceUrl === 'string' &&
                   /^https?:\/\//i.test(sourceUrl)
-                const isKanoonDatasetUrl = document.dataset_url ===
-                  'https://huggingface.co/datasets/KanoonGPT/indian-legal-documents'
                 return (
                   <article className="retrieved-source-card" key={`${document.document_id || document.document_title || 'source'}-${index}`}>
                     <h4>{document.act_name || document.document_title || 'Legal document'}</h4>
-                    {document.section_reference && document.source_verified === true && <p><strong>Section:</strong> {document.section_reference}</p>}
-                    {document.document_type && <p><strong>Document type:</strong> {document.document_type}</p>}
-                    {typeof document.cosine_similarity === 'number' && (
+                    <p>
+                      <strong>Source status:</strong>{' '}
+                      {isVerifiedUrl
+                        ? 'Verified official source.'
+                        : 'Unverified dataset record; not an official legal citation.'}
+                    </p>
+                    {document.section_reference && (
                       <p>
-                        <strong>Cosine similarity (relevance only, not probability):</strong>{' '}
-                        {document.cosine_similarity.toFixed(3)}
+                        <strong>
+                          {isVerifiedUrl
+                            ? 'Section:'
+                            : 'Dataset section reference (unverified):'}
+                        </strong>{' '}
+                        {document.section_reference}
                       </p>
                     )}
-                    {document.excerpt && <p>{document.excerpt}</p>}
+                    {document.excerpt && (
+                      <details>
+                        <summary>View retrieved excerpt (unverified)</summary>
+                        <p>{document.excerpt}</p>
+                      </details>
+                    )}
                     {isVerifiedUrl && (
                       <a href={sourceUrl} target="_blank" rel="noreferrer">
                         View source
-                      </a>
-                    )}
-                    {isKanoonDatasetUrl && (
-                      <a href={document.dataset_url} target="_blank" rel="noreferrer">
-                        View dataset provenance (not an official legal source)
                       </a>
                     )}
                   </article>
@@ -675,6 +758,83 @@ function LegalQuery() {
     )}
   </section>
 )}
+
+        {historyLoaded && (
+          <section className="saved-query-history" aria-live="polite">
+            <h2>Saved Legal Question History</h2>
+            <p>Select a question to view its saved legal guidance.</p>
+            {savedQueries.length === 0 ? (
+              !historyLoadFailed && <p>No saved legal questions yet.</p>
+            ) : (
+              <>
+                <div className="saved-query-cards" aria-label="Saved legal questions">
+                  {savedQueries.map((savedQuery) => (
+                    <button
+                      type="button"
+                      key={savedQuery.id}
+                      className={`saved-query-card${selectedSavedQueryId === savedQuery.id ? ' selected' : ''}`}
+                      aria-expanded={selectedSavedQueryId === savedQuery.id}
+                      aria-controls="selected-saved-query"
+                      onClick={() => setSelectedSavedQueryId(
+                        selectedSavedQueryId === savedQuery.id
+                          ? null
+                          : savedQuery.id
+                      )}
+                    >
+                      <span>{savedQuery.question}</span>
+                      <span className="saved-query-card-meta">
+                        {savedQuery.matched_keyword && (
+                          <span>
+                            <strong>Keyword:</strong> {savedQuery.matched_keyword}
+                          </span>
+                        )}
+                        <span>
+                          <strong>Law:</strong> {savedQuery.category}
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                {savedQueries
+                  .filter(savedQuery => savedQuery.id === selectedSavedQueryId)
+                  .map(savedQuery => (
+                    <article
+                      className="selected-saved-query"
+                      id="selected-saved-query"
+                      key={savedQuery.id}
+                    >
+                      <span className="legal-eyebrow">YOUR SAVED LEGAL GUIDANCE</span>
+                      <h3>{savedQuery.question}</h3>
+                      <p>
+                        <strong>Legal category:</strong> {savedQuery.category}
+                        {savedQuery.matched_keyword && (
+                          <> · <strong>Matched keyword:</strong> {savedQuery.matched_keyword}</>
+                        )}
+                        {savedQuery.created_at && (
+                          <> · {new Date(savedQuery.created_at).toLocaleString()}</>
+                        )}
+                      </p>
+                      {savedQuery.answer ? (
+                        <>
+                          <h4>AI-generated response</h4>
+                          <div className="ai-guidance-answer">
+                            <ReactMarkdown>{savedQuery.answer}</ReactMarkdown>
+                          </div>
+                        </>
+                      ) : (
+                        <p>The answer is unavailable for this older history record.</p>
+                      )}
+                      <p className="saved-query-disclaimer">
+                        <strong>Disclaimer:</strong> This is general legal
+                        information, not legal advice. Consult a qualified legal
+                        professional about your specific situation.
+                      </p>
+                    </article>
+                  ))}
+              </>
+            )}
+          </section>
+        )}
 
         <p className="legal-disclaimer">
           <strong>Disclaimer:</strong> This page provides a demonstration of a legal

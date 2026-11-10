@@ -231,6 +231,38 @@
   margin-bottom: 20px;
 }
 
+.lawyer-sample-badge,
+.lawyer-sample-notice {
+  display: inline-flex;
+  width: fit-content;
+  margin: 8px 0;
+  padding: 6px 9px;
+  border: 1px solid #f0d99c;
+  border-radius: 6px;
+  background: #fff8e9;
+  color: #70551e;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.lawyer-source-id {
+  display: inline-block;
+  margin: 0 6px 6px 0;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: #edf2fa;
+  color: #53637a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.lawyer-sample-notice {
+  display: block;
+  width: auto;
+  padding: 12px;
+  line-height: 1.5;
+}
+
 .lawyer-avatar {
   display: grid;
   overflow: hidden;

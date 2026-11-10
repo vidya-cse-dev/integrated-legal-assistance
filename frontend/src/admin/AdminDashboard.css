@@ -707,6 +707,37 @@
   gap: 16px;
 }
 
+.lawyer-case-list-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0 12px;
+}
+
+.lawyer-case-list-heading h4 {
+  margin: 0;
+}
+
+.lawyer-case-list-heading label {
+  display: grid;
+  gap: 6px;
+  color: #4b5d78;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.lawyer-case-list-heading select {
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #dce5f2;
+  border-radius: 9px;
+  background: #fff;
+  color: #1b2942;
+  font: inherit;
+}
+
 .doughnut-chart {
   display: flex;
   align-items: center;

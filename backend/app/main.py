@@ -49,6 +49,7 @@ from app.lawyer.profile_routes import (
     public_photo_router as public_lawyer_photo_router,
     router as lawyer_profile_router,
 )
+from app.lawyer.analytics_routes import router as lawyer_analytics_router
 
 from app.user.lawyer_recommendation_routes import router as lawyer_recommendation_router
 app = FastAPI(
@@ -113,6 +114,7 @@ app.include_router(lawyer_recommendation_router)
 # Lawyer Layer
 app.include_router(lawyer_router)
 app.include_router(lawyer_profile_router)
+app.include_router(lawyer_analytics_router)
 app.include_router(public_lawyer_photo_router)
 
 

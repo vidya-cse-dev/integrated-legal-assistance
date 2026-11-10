@@ -106,6 +106,76 @@ function formatMetric(value) {
     : '—'
 }
 
+function getCountsBy(items) {
+  return selectLabel => {
+    const counts = new Map()
+    items.forEach(item => {
+      const label = selectLabel(item)
+      counts.set(label, (counts.get(label) || 0) + 1)
+    })
+    return counts
+  }
+}
+
+function toChartEntries(counts) {
+  return [...counts.entries()]
+    .map(([label, count]) => ({ label, count }))
+    .sort((left, right) => right.count - left.count || left.label.localeCompare(right.label))
+}
+
+function parseIsoDate(value) {
+  const dateString = String(value || '').trim()
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString)
+  if (!match) return null
+  const [, year, month, day] = match
+  const timestamp = Date.UTC(Number(year), Number(month) - 1, Number(day))
+  if (new Date(timestamp).toISOString().slice(0, 10) !== dateString) return null
+  return { timestamp, month: `${year}-${month}` }
+}
+
+function getHistoricalMonthlyCounts(cases) {
+  const monthly = new Map()
+  cases.forEach(caseRecord => {
+    const filing = parseIsoDate(caseRecord.filing_date)
+    const disposal = parseIsoDate(caseRecord.disposal_date)
+    if (filing) {
+      const row = monthly.get(filing.month) || { month: filing.month, filed: 0, disposed: 0 }
+      row.filed += 1
+      monthly.set(filing.month, row)
+    }
+    if (disposal) {
+      const row = monthly.get(disposal.month) || { month: disposal.month, filed: 0, disposed: 0 }
+      row.disposed += 1
+      monthly.set(disposal.month, row)
+    }
+  })
+  return [...monthly.values()].sort((left, right) => left.month.localeCompare(right.month))
+}
+
+function getHistoricalDurationCounts(cases) {
+  const durationCounts = {
+    '0-30 days': 0,
+    '31-90 days': 0,
+    '91-365 days': 0,
+    'Over 365 days': 0,
+  }
+  cases.forEach(caseRecord => {
+    const filing = parseIsoDate(caseRecord.filing_date)
+    const disposal = parseIsoDate(caseRecord.disposal_date)
+    if (!filing || !disposal || disposal.timestamp < filing.timestamp) return
+    const durationDays = Math.floor((disposal.timestamp - filing.timestamp) / 86400000)
+    const bucket = durationDays <= 30
+      ? '0-30 days'
+      : durationDays <= 90
+        ? '31-90 days'
+        : durationDays <= 365
+          ? '91-365 days'
+          : 'Over 365 days'
+    durationCounts[bucket] += 1
+  })
+  return durationCounts
+}
+
 function DoughnutChart({ entries, t }) {
   const total = entries.reduce((sum, [, count]) => sum + count, 0)
   const colors = ['#3159a6', '#2a9d75', '#d4772c', '#8a62b2', '#698096']
@@ -176,6 +246,8 @@ export default function AdminDashboard({ onHome, initialTab = 'overview' }) {
     case_type: '',
     court_name: '',
   })
+  const [lawyerCaseFilter, setLawyerCaseFilter] = useState('all')
+  const [historicalLawyerFilter, setHistoricalLawyerFilter] = useState('all')
   const [lawyerAccountSelections, setLawyerAccountSelections] = useState({})
   const statusLabel = status => t(`admin.${status === 'in_progress' ? 'inProgress' : status}`)
 
@@ -438,35 +510,48 @@ export default function AdminDashboard({ onHome, initialTab = 'overview' }) {
             <div className="approval-card-top">
               <div className="approval-title">
                 <h3>{lawyer.name}</h3>
-                <p>{lawyer.specialization} · {t('admin.id')} {lawyer.id}</p>
+                <p>
+                  {lawyer.specialization} · {t('admin.id')} {lawyer.id}
+                  {lawyer.source_lawyer_id && ` · ${lawyer.source_lawyer_id}`}
+                </p>
               </div>
-              <span className={`status-pill ${lawyer.auth_user_id ? 'status-approved' : 'status-pending'}`}>
+              <span className={`status-pill ${lawyer.auth_user_id && lawyer.auth_is_active ? 'status-approved' : 'status-pending'}`}>
                 {lawyer.auth_email || t('admin.unlinked')}
               </span>
             </div>
-            <form className="ticket-edit-form lawyer-link-form" onSubmit={event => saveLawyerLink(event, lawyer)}>
-              <label>{t('admin.lawyerAccount')}
-                <select
-                  value={lawyerAccountSelections[lawyer.id] ?? lawyer.auth_user_id ?? ''}
-                  onChange={event => setLawyerAccountSelections(previous => ({
-                    ...previous,
-                    [lawyer.id]: event.target.value,
-                  }))}
-                >
-                  <option value="">{t('admin.unlinked')}</option>
-                  {data.lawyerProfiles.lawyer_accounts.map(account => (
-                    <option
-                      key={account.id}
-                      value={account.id}
-                      disabled={account.linked_lawyer_id && account.linked_lawyer_id !== lawyer.id}
-                    >
-                      {account.full_name || account.email} · {account.email}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button type="submit" className="primary-button">{t('admin.saveLink')}</button>
-            </form>
+            <p className="lawyer-account-status">
+              {t('admin.lawyerAccount')}: {lawyer.auth_email || t('admin.unlinked')}
+              {' · '}
+              {lawyer.auth_user_id
+                ? (lawyer.auth_is_active ? t('admin.accountActive') : t('admin.accountInactive'))
+                : t('admin.unlinked')}
+              {lawyer.auth_created_at && ` · ${formatDate(lawyer.auth_created_at)}`}
+            </p>
+            {!lawyer.is_demo && (
+              <form className="ticket-edit-form lawyer-link-form" onSubmit={event => saveLawyerLink(event, lawyer)}>
+                <label>{t('admin.lawyerAccount')}
+                  <select
+                    value={lawyerAccountSelections[lawyer.id] ?? lawyer.auth_user_id ?? ''}
+                    onChange={event => setLawyerAccountSelections(previous => ({
+                      ...previous,
+                      [lawyer.id]: event.target.value,
+                    }))}
+                  >
+                    <option value="">{t('admin.unlinked')}</option>
+                    {data.lawyerProfiles.lawyer_accounts.map(account => (
+                      <option
+                        key={account.id}
+                        value={account.id}
+                        disabled={account.linked_lawyer_id && account.linked_lawyer_id !== lawyer.id}
+                      >
+                        {account.full_name || account.email} · {account.email}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button type="submit" className="primary-button">{t('admin.saveLink')}</button>
+              </form>
+            )}
           </article>
         ))}
       </div>
@@ -808,9 +893,61 @@ export default function AdminDashboard({ onHome, initialTab = 'overview' }) {
     const typeCounts = data.analytics?.by_case_type || []
     const courtCounts = data.analytics?.by_court || []
     const datasetStats = data.analytics?.datasets
+    const lawyerCaseloads = data.analytics?.lawyer_caseloads
+    const lawyerRows = lawyerCaseloads?.lawyers || []
+    const lawyerCases = lawyerCaseloads?.cases || []
+    const historicalSampleCases = lawyerCaseloads?.historical_sample_cases || []
+    const visibleLawyerCases = lawyerCases.filter(caseRecord => (
+      lawyerCaseFilter === 'all' || caseRecord.status === 'pending'
+    ))
+    const visibleHistoricalSampleCases = historicalSampleCases.filter(caseRecord => (
+      (lawyerCaseFilter === 'all' || String(caseRecord.status).toLowerCase() === 'pending')
+      && (
+        historicalLawyerFilter === 'all'
+        || caseRecord.matched_lawyer_ids?.includes(Number(historicalLawyerFilter))
+      )
+    ))
+    const historicalCountBy = getCountsBy(visibleHistoricalSampleCases)
+    const historicalStatuses = [
+      ...historicalCountBy(caseRecord => (
+        String(caseRecord.status || '').trim() || t('admin.unknown')
+      )).entries(),
+    ]
+    const historicalTypes = toChartEntries(
+      historicalCountBy(caseRecord => (
+        String(caseRecord.case_type || '').trim() || t('admin.unknown')
+      )),
+    )
+    const historicalCourts = toChartEntries(
+      historicalCountBy(caseRecord => (
+        String(caseRecord.court_type || '').trim() || t('admin.unknown')
+      )),
+    )
+    const historicalMonthly = getHistoricalMonthlyCounts(visibleHistoricalSampleCases)
+    const historicalDurationDistribution = getHistoricalDurationCounts(
+      visibleHistoricalSampleCases,
+    )
+    const historicalDurations = Object.entries(historicalDurationDistribution)
     const durationMaximum = Math.max(1, ...durations.map(([, count]) => count))
     const typeMaximum = Math.max(1, ...typeCounts.map(item => item.count))
     const courtMaximum = Math.max(1, ...courtCounts.map(item => item.count))
+    const historicalTypeMaximum = Math.max(1, ...historicalTypes.map(item => item.count))
+    const historicalCourtMaximum = Math.max(1, ...historicalCourts.map(item => item.count))
+    const historicalDurationMaximum = Math.max(
+      1,
+      ...historicalDurations.map(([, count]) => count),
+    )
+    const historicalMonthlyMaximum = Math.max(
+      1,
+      ...historicalMonthly.flatMap(item => [item.filed, item.disposed]),
+    )
+    const historicalMonthlyPoints = key => historicalMonthly.map((item, index) => {
+      const x = historicalMonthly.length === 1
+        ? 350
+        : 48 + index * (604 / (historicalMonthly.length - 1))
+      const y = 205 - (item[key] / historicalMonthlyMaximum) * 170
+      return `${x},${y}`
+    }).join(' ')
     const points = key => monthly.map((item, index) => {
       const x = monthly.length === 1 ? 350 : 48 + index * (604 / (monthly.length - 1))
       const y = 205 - (item[key] / maximum) * 170
@@ -830,6 +967,291 @@ export default function AdminDashboard({ onHome, initialTab = 'overview' }) {
           <article><span>{t('admin.pending')}</span><strong>{data.analytics?.pending_cases ?? 0}</strong><small>{t('admin.currentCaseStatus')}</small></article>
           <article><span>{t('admin.disposed')}</span><strong>{data.analytics?.disposed_cases ?? 0}</strong><small>{t('admin.currentCaseStatus')}</small></article>
           <article><span>{t('admin.reliableDurations')}</span><strong>{data.analytics?.duration_case_count ?? 0}</strong><small>{t('admin.disposedValidDates')}</small></article>
+        </section>
+        <section className="admin-subsection">
+          <h3>{t('admin.lawyerCaseloadTitle')}</h3>
+          <p>{lawyerCaseloads?.note || t('admin.lawyerCaseloadNote')}</p>
+          <p>{t('admin.lawyerCaseloadFilters')}</p>
+          <div className="dataset-analytics-summary">
+            <article><span>{t('admin.activeLawyerAccounts')}</span><strong>{lawyerCaseloads?.lawyer_count ?? 0}</strong></article>
+            <article><span>{t('admin.lawyersWithCases')}</span><strong>{lawyerCaseloads?.lawyers_with_cases ?? 0}</strong></article>
+            <article><span>{t('admin.lawyerLinkedCases')}</span><strong>{lawyerCaseloads?.total_cases ?? 0}</strong></article>
+            <article><span>{t('admin.pendingCases')}</span><strong>{lawyerCaseloads?.pending_cases ?? 0}</strong></article>
+            <article><span>{t('admin.inProgress')}</span><strong>{lawyerCaseloads?.in_progress_cases ?? 0}</strong></article>
+            <article><span>{t('admin.disposed')}</span><strong>{lawyerCaseloads?.closed_cases ?? 0}</strong></article>
+            <article><span>{t('admin.acceptedCompletedConsultations')}</span><strong>{lawyerCaseloads?.consultation_count ?? 0}</strong></article>
+          </div>
+          <p>{t('admin.historicalSampleNotice')}</p>
+          {lawyerRows.length ? (
+            <div className="dataset-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{t('admin.lawyer')}</th>
+                    <th>{t('admin.email')}</th>
+                    <th>{t('admin.specialization')}</th>
+                    <th>{t('admin.totalMatters')}</th>
+                    <th>{t('admin.lawyerLinkedCases')}</th>
+                    <th>{t('admin.historicalSampleCount')}</th>
+                    <th>{t('admin.historicalSamplePendingCount')}</th>
+                    <th>{t('admin.pending')}</th>
+                    <th>{t('admin.inProgress')}</th>
+                    <th>{t('admin.disposed')}</th>
+                    <th>{t('admin.acceptedConsultations')}</th>
+                    <th>{t('admin.completedConsultations')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lawyerRows.map(lawyer => (
+                    <tr key={lawyer.lawyer_id}>
+                      <td>
+                        {lawyer.lawyer_name}
+                        {lawyer.source_lawyer_id && <small> · {lawyer.source_lawyer_id}</small>}
+                      </td>
+                      <td>{lawyer.email}</td>
+                      <td>{lawyer.specialization || '—'}</td>
+                      <td>{lawyer.total_matters}</td>
+                      <td>{lawyer.court_linked_cases}</td>
+                      <td>{lawyer.historical_sample_count}</td>
+                      <td>{lawyer.historical_sample_pending_count}</td>
+                      <td>{lawyer.pending_cases}</td>
+                      <td>{lawyer.in_progress_cases}</td>
+                      <td>{lawyer.closed_cases}</td>
+                      <td>{lawyer.accepted_consultations}</td>
+                      <td>{lawyer.completed_consultations}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p className="empty-state">{t('admin.noLawyerCaseloads')}</p>}
+          <div className="lawyer-case-list-heading">
+            <h4>{t('admin.allLawyerLinkedCases')}</h4>
+            <label>
+              {t('admin.filterCases')}
+              <select
+                value={lawyerCaseFilter}
+                onChange={event => setLawyerCaseFilter(event.target.value)}
+              >
+                <option value="all">{t('admin.allCases')}</option>
+                <option value="pending">{t('admin.pendingCasesOnly')}</option>
+              </select>
+            </label>
+          </div>
+          {visibleLawyerCases.length ? (
+            <div className="dataset-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{t('admin.lawyer')}</th>
+                    <th>{t('court.caseNumber')}</th>
+                    <th>{t('court.caseTitle')}</th>
+                    <th>{t('admin.caseType')}</th>
+                    <th>{t('admin.court')}</th>
+                    <th>{t('admin.filingDate')}</th>
+                    <th>{t('admin.status')}</th>
+                    <th>{t('admin.decisionDate')}</th>
+                    <th>{t('admin.datasetFile')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleLawyerCases.map(caseRecord => (
+                    <tr key={`${caseRecord.lawyer_id}:${caseRecord.case_number}`}>
+                      <td>{caseRecord.lawyer_name}<br /><small>{caseRecord.lawyer_email}</small></td>
+                      <td>{caseRecord.case_number}</td>
+                      <td>{caseRecord.title}</td>
+                      <td>{caseRecord.case_type}</td>
+                      <td>{caseRecord.court_name}</td>
+                      <td>{caseRecord.filing_date || '—'}</td>
+                      <td>{t(`court.${caseRecord.status}`, { defaultValue: caseRecord.status })}</td>
+                      <td>{caseRecord.decision_date || '—'}</td>
+                      <td>{caseRecord.dataset_filename}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p className="empty-state">{t('admin.noLawyerLinkedCases')}</p>}
+        </section>
+        <section className="admin-subsection">
+          <div className="lawyer-case-list-heading">
+            <div>
+              <h3>{t('admin.historicalSampleCasesTitle')}</h3>
+              <p>{t('admin.historicalSampleNotice')}</p>
+            </div>
+            <label>
+              {t('admin.lawyer')}
+              <select
+                value={historicalLawyerFilter}
+                onChange={event => setHistoricalLawyerFilter(event.target.value)}
+              >
+                <option value="all">{t('admin.allMatchingLawyers')}</option>
+                {lawyerRows.map(lawyer => (
+                  <option key={lawyer.lawyer_id} value={lawyer.lawyer_id}>
+                    {lawyer.lawyer_name} · {lawyer.source_lawyer_id || lawyer.lawyer_id} · {lawyer.specialization || t('admin.unsupportedSpecialization')}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <p>{t('admin.historicalSampleRecordsCount', { count: lawyerCaseloads?.historical_sample_case_count ?? 0 })}</p>
+          {visibleHistoricalSampleCases.length ? (
+            <div className="dataset-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{t('admin.matchedLawyerProfiles')}</th>
+                    <th>{t('court.caseNumber')}</th>
+                    <th>{t('court.caseTitle')}</th>
+                    <th>{t('admin.caseType')}</th>
+                    <th>{t('admin.stage')}</th>
+                    <th>{t('admin.status')}</th>
+                    <th>{t('admin.filingDate')}</th>
+                    <th>{t('admin.decisionDate')}</th>
+                    <th>{t('admin.court')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleHistoricalSampleCases.map(caseRecord => (
+                    <tr key={`${caseRecord.matched_category}:${caseRecord.case_number}`}>
+                      <td>{caseRecord.matched_lawyer_names?.join(', ') || '—'}</td>
+                      <td>{caseRecord.case_number}</td>
+                      <td>{caseRecord.title}</td>
+                      <td>{caseRecord.matched_category}</td>
+                      <td>{caseRecord.stage || '—'}</td>
+                      <td>{t(`court.${String(caseRecord.status).toLowerCase()}`, { defaultValue: caseRecord.status || '—' })}</td>
+                      <td>{caseRecord.filing_date || '—'}</td>
+                      <td>{caseRecord.disposal_date || '—'}</td>
+                      <td>{[caseRecord.court_level, caseRecord.court_type].filter(Boolean).join(' · ') || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p className="empty-state">{t('admin.noHistoricalSampleCases')}</p>}
+        </section>
+        <section className="admin-subsection">
+          <h3>{t('admin.historicalSampleAnalyticsTitle')}</h3>
+          <p>
+            {t('admin.historicalSampleAnalyticsNote', {
+              count: visibleHistoricalSampleCases.length,
+            })}
+          </p>
+          {visibleHistoricalSampleCases.length ? (
+            <>
+              <section className="admin-subsection">
+                <h4>{t('admin.historicalSampleMonthlyTitle')}</h4>
+                <div className="chart-legend">
+                  <span className="filed-legend">{t('admin.filed')}</span>
+                  <span className="disposed-legend">{t('admin.disposed')}</span>
+                </div>
+                <svg
+                  className="monthly-chart"
+                  viewBox="0 0 700 250"
+                  role="img"
+                  aria-label={t('admin.historicalSampleMonthlyTitle')}
+                >
+                  {[0, 1, 2, 3, 4].map(tick => {
+                    const y = 205 - tick * 42.5
+                    return (
+                      <g key={tick}>
+                        <line x1="48" y1={y} x2="652" y2={y} />
+                        <text x="5" y={y + 4}>
+                          {Math.round(historicalMonthlyMaximum * tick / 4)}
+                        </text>
+                      </g>
+                    )
+                  })}
+                  <polyline
+                    points={historicalMonthlyPoints('filed')}
+                    className="chart-filed-line"
+                  />
+                  <polyline
+                    points={historicalMonthlyPoints('disposed')}
+                    className="chart-disposed-line"
+                  />
+                  {historicalMonthly.map((item, index) => {
+                    const x = historicalMonthly.length === 1
+                      ? 350
+                      : 48 + index * (604 / (historicalMonthly.length - 1))
+                    const filedY = 205 - (item.filed / historicalMonthlyMaximum) * 170
+                    const disposedY = 205 - (item.disposed / historicalMonthlyMaximum) * 170
+                    const labelInterval = Math.ceil(historicalMonthly.length / 12)
+                    return (
+                      <g key={item.month}>
+                        <circle cx={x} cy={filedY} r="4" className="chart-filed-point">
+                          <title>{item.month}: {item.filed} {t('admin.filed').toLowerCase()}</title>
+                        </circle>
+                        <circle cx={x} cy={disposedY} r="4" className="chart-disposed-point">
+                          <title>{item.month}: {item.disposed} {t('admin.disposed').toLowerCase()}</title>
+                        </circle>
+                        {(index % labelInterval === 0 || index === historicalMonthly.length - 1) && (
+                          <text x={x} y="232" textAnchor="middle">{item.month}</text>
+                        )}
+                      </g>
+                    )
+                  })}
+                  <text x="14" y="120" textAnchor="middle" transform="rotate(-90 14 120)">
+                    {t('admin.cases')}
+                  </text>
+                  <text x="350" y="249" textAnchor="middle">{t('admin.month')}</text>
+                </svg>
+              </section>
+              <div className="analytics-chart-grid">
+                <section className="admin-subsection">
+                  <h4>{t('admin.historicalSampleCasesByCategory')}</h4>
+                  <div className="analytics-bars">
+                    {historicalTypes.map(item => (
+                      <div className="analytics-bar-row" key={item.label}>
+                        <span>{item.label}</span>
+                        <div className="analytics-bar-track" role="img" aria-label={`${item.label}: ${item.count} cases`}>
+                          <i style={{ width: `${(item.count / historicalTypeMaximum) * 100}%` }} />
+                        </div>
+                        <strong>{item.count}</strong>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+                <section className="admin-subsection">
+                  <h4>{t('admin.historicalSampleCasesByCourtType')}</h4>
+                  <div className="analytics-bars">
+                    {historicalCourts.map(item => (
+                      <div className="analytics-bar-row" key={item.label}>
+                        <span>{item.label}</span>
+                        <div className="analytics-bar-track" role="img" aria-label={`${item.label}: ${item.count} cases`}>
+                          <i style={{ width: `${(item.count / historicalCourtMaximum) * 100}%` }} />
+                        </div>
+                        <strong>{item.count}</strong>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </div>
+              <div className="analytics-chart-grid">
+                <section className="admin-subsection">
+                  <h4>{t('admin.historicalSampleStatusDistribution')}</h4>
+                  <DoughnutChart entries={historicalStatuses} t={t} />
+                </section>
+                <section className="admin-subsection">
+                  <h4>{t('admin.historicalSampleDurationDistribution')}</h4>
+                  <p>{t('admin.historicalSampleDurationNote')}</p>
+                  {historicalDurations.some(([, count]) => count > 0) ? (
+                    <div className="analytics-bars">
+                      {historicalDurations.map(([label, count]) => (
+                        <div className="analytics-bar-row" key={label}>
+                          <span>{label}</span>
+                          <div className="analytics-bar-track" role="img" aria-label={`${label}: ${count} cases`}>
+                            <i style={{ width: `${(count / historicalDurationMaximum) * 100}%` }} />
+                          </div>
+                          <strong>{count}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  ) : <p className="empty-state">{t('admin.noDurationData')}</p>}
+                </section>
+              </div>
+            </>
+          ) : <p className="empty-state">{t('admin.noHistoricalSampleCases')}</p>}
         </section>
         <section className="admin-subsection">
           <h3>{t('admin.monthlyLiveCases')}</h3>

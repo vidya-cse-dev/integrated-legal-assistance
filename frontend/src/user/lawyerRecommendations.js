@@ -2,7 +2,7 @@ import { API_BASE } from './apiBase.js'
 
 export async function fetchLawyerRecommendations(
   category,
-  { language, location, signal } = {}
+  { question, language, location, consultationBudget, signal } = {}
 ) {
   const token = sessionStorage.getItem('access_token')
   if (!token) {
@@ -27,9 +27,13 @@ export async function fetchLawyerRecommendations(
   const profile = await profileResponse.json().catch(() => null)
 
   const params = new URLSearchParams({ category })
+  if (question) params.set('question', question)
   if (language) params.set('language', language)
   const preferredLocation = location || profile?.city
   if (preferredLocation) params.set('location', preferredLocation)
+  if (consultationBudget) {
+    params.set('consultation_budget', String(consultationBudget))
+  }
 
   const response = await fetch(
     `${API_BASE}/api/v1/lawyers/recommendations?${params.toString()}`,
@@ -129,6 +133,7 @@ export async function fetchAssistantLawyerRecommendations(
   const token = sessionStorage.getItem('access_token')
   if (token) {
     return fetchLawyerRecommendations(category, {
+      question,
       language,
       location: requestedLocation,
       signal,
@@ -188,4 +193,12 @@ export function chooseRecommendedLawyer(lawyer) {
     JSON.stringify({ ...lawyer, source: 'recommendation' })
   )
   window.location.href = '/consultation.html'
+}
+
+export function viewRecommendedLawyer(lawyer) {
+  sessionStorage.setItem(
+    'selectedLawyer',
+    JSON.stringify({ ...lawyer, source: 'recommendation' })
+  )
+  window.location.href = `/lawyers.html?lawyer_id=${encodeURIComponent(lawyer.id)}`
 }

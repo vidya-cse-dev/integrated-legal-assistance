@@ -1,4 +1,5 @@
 import re
+from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -37,6 +38,7 @@ PRIORITY_WEIGHTS = {
     "specialization": 40,
     "location": 20,
     "language": 15,
+    "budget": 15,
     "experience": 10,
     "verification": 10,
     "availability": 5,
@@ -48,6 +50,12 @@ class LawyerRecommendationRequest(BaseModel):
     question: str = Field(default="", max_length=5000)
     language: str | None = Field(default=None, min_length=1, max_length=50)
     location: str | None = Field(default=None, min_length=1, max_length=150)
+    consultation_budget: Decimal | None = Field(
+        default=None,
+        ge=0,
+        max_digits=10,
+        decimal_places=2,
+    )
 
 
 def _normalize(value: Any) -> str:
@@ -90,8 +98,29 @@ def _availability_value(row: dict[str, Any]) -> bool | None:
         return _status_is_true(row["is_available"])
     availability = _normalize(row.get("availability"))
     if availability:
-        return availability in {"available", "accepting clients", "open"}
+        return availability in {
+            "available",
+            "accepting requests",
+            "accepting clients",
+            "limited slots",
+            "open",
+        }
     return None
+
+
+def _availability_score(row: dict[str, Any]) -> float | None:
+    if row.get("is_available") is not None:
+        return 1.0 if _status_is_true(row["is_available"]) else 0.0
+    availability = _normalize(row.get("availability"))
+    return {
+        "available": 1.0,
+        "accepting requests": 0.8,
+        "accepting clients": 0.8,
+        "open": 0.8,
+        "limited slots": 0.5,
+        "busy": 0.0,
+        "unavailable": 0.0,
+    }.get(availability)
 
 
 def rank_lawyers(
@@ -101,6 +130,7 @@ def rank_lawyers(
     question: str = "",
     language: str | None = None,
     location: str | None = None,
+    consultation_budget: Decimal | float | None = None,
     available_fields: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     all_rows = [dict(row) for row in rows]
@@ -127,18 +157,6 @@ def rank_lawyers(
         if _normalize_specialization(row.get("specialization")) in specializations
     ]
 
-    if explicit_locations:
-        candidates = [
-            row for row in candidates
-            if not _normalize(row.get("location"))
-            or _normalize(row.get("location")) in explicit_locations
-        ]
-    if explicit_languages:
-        candidates = [
-            row for row in candidates
-            if not _language_values(row.get("languages"))
-            or _language_values(row.get("languages")) & explicit_languages
-        ]
     if not candidates:
         return []
 
@@ -151,6 +169,10 @@ def rank_lawyers(
     field_set = available_fields or set()
     has_location = "location" in field_set
     has_language = "languages" in field_set
+    has_budget = (
+        consultation_budget is not None
+        and "consultation_fee" in field_set
+    )
     has_experience = "experience" in field_set
     has_verification = "is_verified" in field_set
     has_availability = bool({"is_available", "availability"} & field_set)
@@ -159,6 +181,8 @@ def rank_lawyers(
         active_weights.append(PRIORITY_WEIGHTS["location"])
     if requested_languages and has_language:
         active_weights.append(PRIORITY_WEIGHTS["language"])
+    if has_budget:
+        active_weights.append(PRIORITY_WEIGHTS["budget"])
     if has_experience:
         active_weights.append(PRIORITY_WEIGHTS["experience"])
     if has_verification:
@@ -196,6 +220,23 @@ def rank_lawyers(
             else:
                 reasons.append("Preferred language not listed")
 
+        if has_budget:
+            fee_value = row.get("consultation_fee")
+            if fee_value is not None:
+                fee = Decimal(str(fee_value))
+                budget = Decimal(str(consultation_budget))
+                if fee <= budget:
+                    points += PRIORITY_WEIGHTS["budget"]
+                    reasons.append(
+                        f"Consultation fee fits within ₹{budget.normalize():f}"
+                    )
+                else:
+                    reasons.append(
+                        f"Consultation fee exceeds budget by ₹{fee - budget:f}"
+                    )
+            else:
+                reasons.append("Consultation fee not listed")
+
         experience = float(row.get("experience") or 0)
         if has_experience and maximum_experience > 0 and experience > 0:
             points += (
@@ -216,13 +257,20 @@ def rank_lawyers(
 
         availability = _availability_value(row)
         if has_availability:
-            if availability is True:
-                points += PRIORITY_WEIGHTS["availability"]
-                reasons.append("Currently available")
-            elif availability is None:
-                reasons.append("Availability not listed")
+            availability_score = _availability_score(row)
+            if availability_score is not None:
+                points += PRIORITY_WEIGHTS["availability"] * availability_score
+                if availability_score == 1:
+                    reasons.append("Currently available")
+                elif availability_score > 0:
+                    reasons.append(f"Availability: {row.get('availability')}")
+                else:
+                    reasons.append("Currently unavailable")
             else:
-                reasons.append("Not currently available")
+                reasons.append("Availability not listed")
+
+        if row.get("is_sample_data") or row.get("is_demo"):
+            reasons.append("Sample profile; not a verified advocate")
 
         ranked.append(
             {
@@ -283,6 +331,11 @@ def _build_recommendations(
         "is_available": "is_available",
         "availability": "availability",
         "profile_photo_filename": "profile_photo_filename",
+        "consultation_fee": "consultation_fee",
+        "description": "description",
+        "is_demo": "is_demo",
+        "is_sample_data": "is_demo",
+        "source_lawyer_id": "source_lawyer_id",
     }
     select_columns = [
         "id",
@@ -295,7 +348,16 @@ def _build_recommendations(
         f"{column} AS {alias}" if column in columns else f"NULL AS {alias}"
         for alias, column in optional_columns.items()
     )
-    where_sql = "WHERE is_active = 1" if "is_active" in columns else ""
+    where_clauses = ["is_active = 1"] if "is_active" in columns else []
+    if {"is_demo", "source_lawyer_id"} <= columns:
+        where_clauses.append(
+            "(COALESCE(is_demo, 0) = 0 OR source_lawyer_id IS NOT NULL)"
+        )
+    where_sql = (
+        f"WHERE {' AND '.join(where_clauses)}"
+        if where_clauses
+        else ""
+    )
     rows = db.execute(
         text(f"""
             SELECT {', '.join(select_columns)}
@@ -314,6 +376,7 @@ def _build_recommendations(
         question=data.question,
         language=data.language,
         location=data.location,
+        consultation_budget=data.consultation_budget,
         available_fields=available_fields,
     )
     lawyers = [
@@ -324,16 +387,24 @@ def _build_recommendations(
             "experience": row["experience"],
             "city": row["location"],
             "languages": row["languages"],
+            "consultation_fee": row.get("consultation_fee"),
+            "description": row.get("description"),
+            "lawyer_id": row.get("source_lawyer_id"),
+            "is_sample_data": (
+                bool(row.get("is_demo"))
+                if row.get("is_demo") is not None
+                else False
+            ),
             "is_verified": (
-                _status_is_true(row["is_verified"])
-                if row["is_verified"] is not None
+                _status_is_true(row.get("is_verified"))
+                if row.get("is_verified") is not None
                 else None
             ),
-            "is_available": row["is_available"],
-            "availability": row["availability"],
+            "is_available": row.get("is_available"),
+            "availability": row.get("availability"),
             "photo_url": (
                 f"/api/v1/lawyers/{row['id']}/photo"
-                if row["profile_photo_filename"]
+                if row.get("profile_photo_filename")
                 else None
             ),
             "priority_score": row["priority_score"],
@@ -341,10 +412,51 @@ def _build_recommendations(
         }
         for row in ranked
     ]
+    question_locations = {
+        _normalize(row.get("location"))
+        for row in rows
+        if row.get("location") and _contains_requested_value(
+            data.question,
+            str(row["location"]),
+        )
+    }
+    preferred_locations = question_locations or (
+        {_normalize(data.location)} if data.location else set()
+    )
+    messages = []
+    if lawyers and preferred_locations:
+        if not any(
+            _normalize(lawyer["city"]) in preferred_locations
+            for lawyer in lawyers
+        ):
+            preferred_city = next(
+                (
+                    str(row["location"])
+                    for row in rows
+                    if _normalize(row.get("location")) in preferred_locations
+                ),
+                data.location,
+            )
+            if preferred_city:
+                messages.append(
+                    f"No {canonical_category} profiles are listed in {preferred_city}; "
+                    "showing relevant profiles from other cities."
+                )
+    if lawyers and data.consultation_budget is not None:
+        budget = Decimal(str(data.consultation_budget))
+        if not any(
+            lawyer["consultation_fee"] is not None
+            and Decimal(str(lawyer["consultation_fee"])) <= budget
+            for lawyer in lawyers
+        ):
+            messages.append(
+                f"No listed {canonical_category} profile fits within ₹{budget.normalize():f}; "
+                "showing relevant profiles with their fees."
+            )
     return {
         "category": canonical_category,
         "lawyers": lawyers,
-        "message": (
+        "message": "; ".join(messages) if messages else (
             None
             if lawyers
             else f"No suitable {canonical_category} lawyers are currently listed."
@@ -368,6 +480,8 @@ def get_lawyer_recommendations_legacy(
     category: str = Query(min_length=1, max_length=50),
     language: str | None = Query(default=None, min_length=1, max_length=50),
     location: str | None = Query(default=None, min_length=1, max_length=150),
+    question: str = Query(default="", max_length=5000),
+    consultation_budget: Decimal | None = Query(default=None, ge=0),
     _user_id: int = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ):
@@ -376,8 +490,10 @@ def get_lawyer_recommendations_legacy(
     return _build_recommendations(
         LawyerRecommendationRequest(
             category=category,
+            question=question,
             language=language,
             location=location,
+            consultation_budget=consultation_budget,
         ),
         db,
     )

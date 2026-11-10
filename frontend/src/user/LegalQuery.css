@@ -511,8 +511,48 @@
   font-size: 14px;
 }
 
-.recommended-lawyer-card .submit-question {
-  width: 100%;
+.recommendation-budget {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-width: 290px;
+  margin: 14px 0;
+  color: #40516b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.recommendation-budget select {
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid #dce4ef;
+  border-radius: 7px;
+  background: #fff;
+  color: #42516a;
+}
+
+.recommended-lawyer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.recommended-lawyer-actions button {
+  flex: 1 1 130px;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid #315f9c;
+  border-radius: 7px;
+  color: #315f9c;
+  background: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.recommended-lawyer-actions .submit-question {
+  color: #fff;
+  background: #315f9c;
 }
 
 .retrieved-legal-sources {

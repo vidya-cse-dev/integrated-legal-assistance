@@ -1,14 +1,18 @@
 
 import json
 from collections import Counter
-from datetime import date
+from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import Date, Integer, case as sql_case, cast, func
+from sqlalchemy import Date, Integer, case as sql_case, cast, func, inspect, text
 from sqlalchemy.orm import Session
 
 from app.core.security import Principal, require_admin
 from app.db.database import get_db
+from app.lawyer.profile_routes import (
+    HISTORICAL_CASE_CATEGORY_BY_SPECIALIZATION,
+    get_historical_case_examples_for_specialization,
+)
 from app.models.court_access_request import CourtAccessRequest
 from app.models.court_case import CourtCase
 from app.models.dataset_upload import DatasetUpload
@@ -17,6 +21,363 @@ router = APIRouter(
     prefix="/admin/analytics",
     tags=["Admin Analytics"],
 )
+
+
+def _lawyer_caseload_analytics(
+    db: Session,
+    start_date: date | None,
+    end_date: date | None,
+    case_type: str | None,
+    court_name: str | None,
+) -> dict:
+    def parse_date(value: object) -> date | None:
+        if value is None:
+            return None
+        if isinstance(value, datetime):
+            return value.date()
+        if isinstance(value, date):
+            return value
+        parsed = date.fromisoformat(str(value)[:10])
+        return parsed
+
+    inspector = inspect(db.get_bind())
+    if not inspector.has_table("lawyers"):
+        return {
+            "lawyer_count": 0,
+            "lawyers_with_cases": 0,
+            "total_cases": 0,
+            "consultation_count": 0,
+            "source": "explicitly_lawyer_linked_records",
+            "lawyers": [],
+        }
+
+    profile_columns = {
+        column["name"] for column in inspector.get_columns("lawyers")
+    }
+    source_id_select = (
+        "l.source_lawyer_id" if "source_lawyer_id" in profile_columns else "NULL"
+    )
+    specialization_select = (
+        "l.specialization" if "specialization" in profile_columns else "NULL"
+    )
+    active_filter = "AND l.is_active = 1" if "is_active" in profile_columns else ""
+    lawyers = db.execute(
+        text(f"""
+            SELECT l.id AS lawyer_id, l.name AS lawyer_name,
+                   {source_id_select} AS source_lawyer_id,
+                   {specialization_select} AS specialization,
+                   u.id AS auth_user_id, u.email
+            FROM lawyers AS l
+            JOIN auth_users AS u ON u.id = l.auth_user_id
+            WHERE u.role = 'lawyer' AND u.is_active = 1 {active_filter}
+            ORDER BY l.name, l.id
+        """)
+    ).mappings().all()
+    caseloads = {
+        int(lawyer["auth_user_id"]): {
+            "lawyer_id": int(lawyer["lawyer_id"]),
+            "source_lawyer_id": lawyer["source_lawyer_id"],
+            "lawyer_name": lawyer["lawyer_name"],
+            "specialization": lawyer["specialization"],
+            "email": lawyer["email"],
+            "court_linked_cases": 0,
+            "pending_cases": 0,
+            "in_progress_cases": 0,
+            "closed_cases": 0,
+            "other_case_statuses": 0,
+            "accepted_consultations": 0,
+            "completed_consultations": 0,
+            "historical_sample_category": None,
+            "historical_sample_count": 0,
+            "historical_sample_pending_count": 0,
+        }
+        for lawyer in lawyers
+    }
+
+    specialization_samples: dict[str, dict] = {}
+    category_lawyer_ids: dict[str, list[int]] = {}
+    category_lawyer_names: dict[str, list[str]] = {}
+    for caseload in caseloads.values():
+        specialization = str(caseload["specialization"] or "").strip()
+        category = HISTORICAL_CASE_CATEGORY_BY_SPECIALIZATION.get(
+            specialization.casefold()
+        )
+        if category is None:
+            continue
+        caseload["historical_sample_category"] = category
+        category_lawyer_ids.setdefault(category, []).append(caseload["lawyer_id"])
+        category_lawyer_names.setdefault(category, []).append(
+            f"{caseload['lawyer_name']} · "
+            f"{caseload['source_lawyer_id'] or caseload['lawyer_id']}"
+        )
+        if category not in specialization_samples:
+            specialization_samples[category] = (
+                get_historical_case_examples_for_specialization(specialization)
+            )
+        caseload["historical_sample_count"] = specialization_samples[category][
+            "count"
+        ]
+        caseload["historical_sample_pending_count"] = sum(
+            str(sample["status"] or "").strip().casefold() == "pending"
+            for sample in specialization_samples[category]["cases"]
+        )
+
+    historical_sample_cases = []
+    for category, samples in specialization_samples.items():
+        for sample in samples["cases"]:
+            historical_sample_cases.append({
+                **sample,
+                "matched_category": category,
+                "matched_lawyer_ids": category_lawyer_ids[category],
+                "matched_lawyer_names": category_lawyer_names[category],
+            })
+    historical_sample_cases.sort(
+        key=lambda item: (
+            item.get("filing_date") or "",
+            item["case_number"].casefold(),
+        ),
+        reverse=True,
+    )
+
+    if inspector.has_table("uploaded_case_statuses") and inspector.has_table(
+        "dataset_uploads"
+    ):
+        case_rows = db.execute(
+            text("""
+                SELECT s.id, s.lawyer_user_id, s.case_number, s.title,
+                       s.case_type, s.court_name, s.filing_date, s.status,
+                       s.decision_date, s.updated_at, d.filename
+                FROM uploaded_case_statuses AS s
+                JOIN dataset_uploads AS d ON d.id = s.dataset_id
+                JOIN auth_users AS u ON u.id = s.lawyer_user_id
+                WHERE s.lawyer_user_id IS NOT NULL
+                  AND d.validation_status = 'valid'
+                  AND d.approval_status = 'approved'
+                  AND u.role = 'lawyer'
+                  AND u.is_active = 1
+                ORDER BY s.updated_at DESC, s.id DESC
+            """)
+        ).mappings().all()
+        seen_cases: set[tuple[int, str]] = set()
+        for row in case_rows:
+            user_id = int(row["lawyer_user_id"])
+            caseload = caseloads.get(user_id)
+            if caseload is None:
+                continue
+            case_key = (user_id, str(row["case_number"]).strip().casefold())
+            if case_key in seen_cases:
+                continue
+            seen_cases.add(case_key)
+            filing_date = parse_date(row["filing_date"])
+            decision_date = parse_date(row["decision_date"])
+            if start_date and (filing_date is None or filing_date < start_date):
+                continue
+            if end_date and (filing_date is None or filing_date > end_date):
+                continue
+            if case_type and str(row["case_type"] or "").casefold() != case_type.casefold():
+                continue
+            if court_name and str(row["court_name"] or "").casefold() != court_name.casefold():
+                continue
+
+            normalized_status = str(row["status"] or "").strip().casefold()
+            normalized_status = {
+                "ongoing": "in_progress",
+                "disposed": "closed",
+                "completed": "closed",
+            }.get(normalized_status, normalized_status)
+            caseload["court_linked_cases"] += 1
+            status_field = {
+                "pending": "pending_cases",
+                "in_progress": "in_progress_cases",
+                "closed": "closed_cases",
+            }.get(normalized_status)
+            if status_field:
+                caseload[status_field] += 1
+            else:
+                caseload["other_case_statuses"] += 1
+            case_record = {
+                "lawyer_id": caseload["lawyer_id"],
+                "lawyer_name": caseload["lawyer_name"],
+                "lawyer_email": caseload["email"],
+                "source_lawyer_id": caseload["source_lawyer_id"],
+                "case_number": row["case_number"],
+                "title": row["title"],
+                "case_type": row["case_type"],
+                "court_name": row["court_name"],
+                "filing_date": filing_date.isoformat() if filing_date else None,
+                "status": normalized_status,
+                "decision_date": decision_date.isoformat() if decision_date else None,
+                "dataset_filename": row["filename"],
+            }
+            caseload.setdefault("cases", []).append(case_record)
+
+    if inspector.has_table("consultation_requests"):
+        conditions = [
+            "cr.status IN ('Accepted', 'Completed')",
+        ]
+        parameters = {}
+        if start_date:
+            conditions.append("DATE(cr.requested_date) >= :start_date")
+            parameters["start_date"] = start_date
+        if end_date:
+            conditions.append("DATE(cr.requested_date) <= :end_date")
+            parameters["end_date"] = end_date
+        consultation_rows = db.execute(
+            text(f"""
+                SELECT cr.lawyer_id, cr.status
+                FROM consultation_requests AS cr
+                WHERE {" AND ".join(conditions)}
+            """),
+            parameters,
+        ).mappings().all()
+        profiles_by_id = {
+            int(caseload["lawyer_id"]): caseload
+            for caseload in caseloads.values()
+        }
+        for row in consultation_rows:
+            caseload = profiles_by_id.get(int(row["lawyer_id"] or 0))
+            if caseload is None:
+                continue
+            if row["status"] == "Accepted":
+                caseload["accepted_consultations"] += 1
+            elif row["status"] == "Completed":
+                caseload["completed_consultations"] += 1
+
+    results = list(caseloads.values())
+    for caseload in results:
+        caseload_cases = caseload.pop("cases", [])
+        caseload["total_matters"] = (
+            caseload["court_linked_cases"]
+            + caseload["accepted_consultations"]
+            + caseload["completed_consultations"]
+        )
+        caseload_cases.sort(
+            key=lambda item: (
+                item["filing_date"] or "",
+                item["case_number"].casefold(),
+            ),
+            reverse=True,
+        )
+        caseload["cases"] = caseload_cases
+    results.sort(
+        key=lambda item: (-item["total_matters"], item["lawyer_name"].casefold())
+    )
+    all_cases = sorted(
+        (case_record for lawyer in results for case_record in lawyer["cases"]),
+        key=lambda item: (
+            item["filing_date"] or "",
+            item["case_number"].casefold(),
+        ),
+        reverse=True,
+    )
+    status_distribution = Counter(
+        case_record["status"] for case_record in all_cases
+    )
+    case_type_counts = Counter(
+        case_record["case_type"] or "Unknown" for case_record in all_cases
+    )
+    court_counts = Counter(
+        case_record["court_name"] or "Unknown" for case_record in all_cases
+    )
+    filed_by_month: Counter[str] = Counter()
+    disposed_by_month: Counter[str] = Counter()
+    duration_distribution = Counter(
+        {
+            "0-30 days": 0,
+            "31-90 days": 0,
+            "91-365 days": 0,
+            "Over 365 days": 0,
+        }
+    )
+    duration_case_count = 0
+    for case_record in all_cases:
+        filing_value = case_record["filing_date"]
+        decision_value = case_record["decision_date"]
+        if filing_value:
+            filed_by_month[filing_value[:7]] += 1
+        if decision_value and case_record["status"] == "closed":
+            decision_date = date.fromisoformat(decision_value)
+            if (
+                (start_date is None or decision_date >= start_date)
+                and (end_date is None or decision_date <= end_date)
+            ):
+                disposed_by_month[decision_value[:7]] += 1
+                if filing_value:
+                    filing_date = date.fromisoformat(filing_value)
+                    duration_days = (decision_date - filing_date).days
+                    if duration_days >= 0:
+                        duration_case_count += 1
+                        duration_group = (
+                            "0-30 days" if duration_days <= 30 else
+                            "31-90 days" if duration_days <= 90 else
+                            "91-365 days" if duration_days <= 365 else
+                            "Over 365 days"
+                        )
+                        duration_distribution[duration_group] += 1
+
+    months = sorted(set(filed_by_month) | set(disposed_by_month))
+    return {
+        "lawyer_count": len(results),
+        "lawyers_with_cases": sum(
+            caseload["court_linked_cases"] > 0 for caseload in results
+        ),
+        "total_cases": sum(
+            caseload["court_linked_cases"] for caseload in results
+        ),
+        "pending_cases": sum(
+            caseload["pending_cases"] for caseload in results
+        ),
+        "in_progress_cases": sum(
+            caseload["in_progress_cases"] for caseload in results
+        ),
+        "closed_cases": sum(
+            caseload["closed_cases"] for caseload in results
+        ),
+        "consultation_count": sum(
+            caseload["accepted_consultations"]
+            + caseload["completed_consultations"]
+            for caseload in results
+        ),
+        "source": "explicitly_lawyer_linked_records",
+        "historical_sample_source": "specialization_matched_shared_examples",
+        "historical_sample_case_count": len(historical_sample_cases),
+        "historical_sample_notice": (
+            "These shared historical examples are matched by specialization only. "
+            "They are not verified as cases handled by any lawyer and are excluded "
+            "from lawyer-linked case totals and analytics. The date, case type, "
+            "and court filters do not apply to these examples."
+        ),
+        "historical_sample_cases": historical_sample_cases,
+        "status_distribution": dict(status_distribution),
+        "monthly": [
+            {
+                "month": month,
+                "filed": filed_by_month[month],
+                "disposed": disposed_by_month[month],
+            }
+            for month in months
+        ],
+        "by_case_type": [
+            {"label": label, "count": count}
+            for label, count in case_type_counts.most_common()
+        ],
+        "by_court": [
+            {"label": label, "count": count}
+            for label, count in court_counts.most_common()
+        ],
+        "duration_distribution": dict(duration_distribution),
+        "duration_case_count": duration_case_count,
+        "cases": all_cases,
+        "note": (
+            "Court cases include only deduplicated records linked to an active "
+            "lawyer account in an approved, valid dataset. Consultation counts "
+            "include accepted or completed requests. Shared historical samples "
+            "are excluded because they are not verified as handled by a lawyer. "
+            "Date filters use filing dates for court cases and requested dates "
+            "for consultations; case-type and court filters apply only to court cases."
+        ),
+        "lawyers": results,
+    }
 
 
 @router.get("/summary")
@@ -310,6 +671,9 @@ def get_case_analytics(
         ],
         "duration_distribution": duration_distribution,
         "duration_case_count": duration_case_count,
+        "lawyer_caseloads": _lawyer_caseload_analytics(
+            db, start_date, end_date, case_type, court_name
+        ),
         "status_distribution": {
             row.status: int(row.count) for row in status_rows
         },

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import {
   chooseRecommendedLawyer,
   fetchAssistantLawyerRecommendations,
+  viewRecommendedLawyer,
 } from './lawyerRecommendations.js'
 import {
   getLegalChatStorageKey,
@@ -293,6 +294,11 @@ function LegalChat() {
           {item.lawyers.map((lawyer) => (
             <article key={lawyer.id} className="chat-lawyer-profile">
               <strong>{lawyer.name}</strong>
+              {lawyer.is_sample_data && (
+                <span className="lawyer-sample-badge">
+                  Sample profile · not a verified advocate
+                </span>
+              )}
               <span>{lawyer.specialization}</span>
               {lawyer.experience !== null &&
                 lawyer.experience !== undefined && (
@@ -311,12 +317,20 @@ function LegalChat() {
                   <span>{lawyer.matching_reasons.join('; ')}</span>
                 )}
               {sessionStorage.getItem('access_token') ? (
-                <button
-                  type="button"
-                  onClick={() => chooseRecommendedLawyer(lawyer)}
-                >
-                  Request Consultation
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => viewRecommendedLawyer(lawyer)}
+                  >
+                    View Profile
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => chooseRecommendedLawyer(lawyer)}
+                  >
+                    Request Consultation
+                  </button>
+                </>
               ) : (
                 <a href="/auth.html">Sign in to request a consultation</a>
               )}

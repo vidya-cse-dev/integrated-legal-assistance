@@ -144,15 +144,15 @@ class LawyerRecommendationTests(unittest.TestCase):
             available_fields=STANDARD_FIELDS,
         )
 
-        self.assertEqual([item["id"] for item in result], [1])
-        self.assertEqual(result[0]["priority_score"], 100)
+        self.assertEqual([item["id"] for item in result], [1, 3, 2])
+        self.assertEqual(result[0]["priority_score"], 95)
         self.assertIn("Location matches Bengaluru", result[0]["matching_reasons"])
         self.assertIn(
             "Speaks preferred language: kannada",
             result[0]["matching_reasons"],
         )
 
-    def test_category_filters_candidates_and_explicit_unmatched_location_is_empty(self):
+    def test_category_stays_relevant_and_returns_other_city_alternatives(self):
         rows = [
             lawyer(1, "Property Lawyer", "Property Law", 10),
             lawyer(
@@ -171,7 +171,11 @@ class LawyerRecommendationTests(unittest.TestCase):
             available_fields=STANDARD_FIELDS,
         )
 
-        self.assertEqual(result, [])
+        self.assertEqual([item["id"] for item in result], [1])
+        self.assertIn(
+            "Location preference not matched",
+            result[0]["matching_reasons"],
+        )
 
     def test_priority_score_orders_matches_and_returns_only_top_five(self):
         rows = [
@@ -203,6 +207,45 @@ class LawyerRecommendationTests(unittest.TestCase):
             sorted((item["priority_score"] for item in result), reverse=True),
         )
         self.assertTrue(all(0 <= item["priority_score"] <= 100 for item in result))
+
+    def test_budget_and_availability_rank_matching_sample_profiles(self):
+        rows = [
+            {
+                **lawyer(1, "Over Budget", "Cyber Law", 18, availability="Available"),
+                "consultation_fee": 2000,
+                "is_demo": True,
+            },
+            {
+                **lawyer(2, "Within Budget", "Cyber Law", 6, availability="Limited Slots"),
+                "consultation_fee": 750,
+                "is_demo": True,
+            },
+        ]
+
+        result = lawyer_recommendation_routes.rank_lawyers(
+            rows,
+            category="Cyber Law",
+            consultation_budget=1000,
+            available_fields={
+                "experience",
+                "availability",
+                "consultation_fee",
+            },
+        )
+
+        self.assertEqual([item["id"] for item in result], [2, 1])
+        self.assertIn(
+            "Consultation fee fits within ₹1000",
+            result[0]["matching_reasons"],
+        )
+        self.assertIn(
+            "Sample profile; not a verified advocate",
+            result[0]["matching_reasons"],
+        )
+        self.assertIn(
+            "Consultation fee exceeds budget by ₹1000",
+            result[1]["matching_reasons"],
+        )
 
     def test_missing_optional_data_does_not_exclude_a_suitable_lawyer(self):
         rows = [

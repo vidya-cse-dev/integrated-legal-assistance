@@ -1,0 +1,822 @@
+{
+  "training_status": "completed",
+  "provenance_warning": "The supplied CSV provenance was not independently verified. Metrics are exploratory and must not be represented as validated real-world court performance.",
+  "preprocessing": {
+    "provenance": "The supplied CSV provenance was not independently verified. Metrics are exploratory and must not be represented as validated real-world court performance.",
+    "as_of_date": "2026-11-10",
+    "sources": [
+      {
+        "source": "datasets/court/court_admin_historical_case_dataset.csv",
+        "rows": 1000,
+        "columns": [
+          "case_id",
+          "lawyer_id",
+          "case_category",
+          "case_sub_category",
+          "case_stage",
+          "case_status",
+          "filing_date",
+          "case_age_months",
+          "number_of_hearings",
+          "number_of_adjournments",
+          "document_count",
+          "case_complexity",
+          "actual_case_duration_months",
+          "resolution_type",
+          "current_action_required",
+          "court_level",
+          "jurisdiction",
+          "court_type",
+          "last_hearing_date",
+          "next_hearing_date",
+          "disposal_date",
+          "pending_reason",
+          "hearing_frequency",
+          "last_activity_type",
+          "case_activity_frequency"
+        ]
+      }
+    ],
+    "input_rows": 1000,
+    "exact_duplicate_rows_removed": 0,
+    "rows_missing_case_id_removed": 0,
+    "conflicting_duplicate_id_rows_removed": 0,
+    "rows_after_deduplication": 1000,
+    "invalid_filing_dates": 0,
+    "invalid_decision_dates": 0,
+    "missing_filing_dates": 0,
+    "missing_decision_dates": 494,
+    "future_decision_dates": 127,
+    "negative_duration_rows": 0,
+    "resolved_cases_with_usable_dates": 506,
+    "duration_training_rows": 379,
+    "duration_days": {
+      "min": 90,
+      "median": 600.0,
+      "max": 1440
+    },
+    "missing_values": {
+      "decision_date": 494,
+      "duration_days": 494
+    }
+  },
+  "duration_model": {
+    "model_path": "C:\\Projects\\integrated-legal-assistance\\backend\\app\\lawyer\\ml\\saved_models\\case_duration_random_forest.joblib",
+    "metrics": {
+      "mae_days": 318.99496389747156,
+      "rmse_days": 379.70112240195397,
+      "r2": 0.1653429659912261,
+      "median_baseline": {
+        "mae_days": 361.9736842105263,
+        "rmse_days": 421.8427619261396,
+        "r2": -0.030209379169248596
+      },
+      "test_rows": 76,
+      "training_rows": 303,
+      "target_unit": "days",
+      "target_definition": "decision/disposal date minus filing date; only resolved cases with nonnegative duration and decision dates on or before the training as-of date",
+      "evaluation_note": "Exploratory only: source provenance is unverified and held-out R-squared is 0.165. Do not treat this estimate as a reliable case-specific timeline.",
+      "features": [
+        "case_category",
+        "case_sub_category",
+        "court_level",
+        "jurisdiction",
+        "court_type",
+        "filing_year",
+        "filing_month"
+      ],
+      "leakage_excluded_features": [
+        "decision_date",
+        "disposal_date",
+        "duration_days",
+        "case_status",
+        "resolution_type",
+        "actual_case_duration_months",
+        "case_age_months",
+        "number_of_hearings",
+        "number_of_adjournments",
+        "last_hearing_date",
+        "next_hearing_date",
+        "current_action_required",
+        "pending_reason"
+      ],
+      "feature_importance": [
+        {
+          "feature": "numeric__filing_year",
+          "importance": 0.30922248620313264
+        },
+        {
+          "feature": "numeric__filing_month",
+          "importance": 0.16928101973908588
+        },
+        {
+          "feature": "categorical__jurisdiction_Maharashtra",
+          "importance": 0.03246233328895657
+        },
+        {
+          "feature": "categorical__court_level_District Court",
+          "importance": 0.028032626105292224
+        },
+        {
+          "feature": "categorical__court_type_Commercial Court",
+          "importance": 0.027031849361925202
+        },
+        {
+          "feature": "categorical__court_level_High Court",
+          "importance": 0.0267852426296579
+        },
+        {
+          "feature": "categorical__jurisdiction_Tamil Nadu",
+          "importance": 0.02640210043720692
+        },
+        {
+          "feature": "categorical__court_type_Family Court",
+          "importance": 0.02587692361329769
+        },
+        {
+          "feature": "categorical__jurisdiction_Delhi",
+          "importance": 0.025059659259463254
+        },
+        {
+          "feature": "categorical__court_type_Criminal Court",
+          "importance": 0.023239671060362205
+        },
+        {
+          "feature": "categorical__court_level_Tribunal",
+          "importance": 0.02153402578203806
+        },
+        {
+          "feature": "categorical__jurisdiction_Kerala",
+          "importance": 0.019516914982509743
+        },
+        {
+          "feature": "categorical__jurisdiction_Karnataka",
+          "importance": 0.018698061232710717
+        },
+        {
+          "feature": "categorical__court_type_Consumer Court",
+          "importance": 0.01850448298671314
+        },
+        {
+          "feature": "categorical__jurisdiction_Telangana",
+          "importance": 0.018485628163175446
+        },
+        {
+          "feature": "categorical__case_category_Motor Vehicle",
+          "importance": 0.018204049873544327
+        },
+        {
+          "feature": "categorical__court_type_Civil Court",
+          "importance": 0.018081966155174264
+        },
+        {
+          "feature": "categorical__case_category_Labour/Employment",
+          "importance": 0.011675762958899417
+        },
+        {
+          "feature": "categorical__case_category_Property",
+          "importance": 0.011584741355860432
+        },
+        {
+          "feature": "categorical__case_sub_category_Cyber Matter B",
+          "importance": 0.010630088209156377
+        },
+        {
+          "feature": "categorical__case_category_Intellectual Property",
+          "importance": 0.010137808135980904
+        },
+        {
+          "feature": "categorical__case_category_Tax",
+          "importance": 0.008883424587852615
+        },
+        {
+          "feature": "categorical__case_category_Family",
+          "importance": 0.00856565454971159
+        },
+        {
+          "feature": "categorical__case_category_Consumer",
+          "importance": 0.008021883042433309
+        },
+        {
+          "feature": "categorical__case_sub_category_Intellectual Property Matter A",
+          "importance": 0.007140075766810269
+        },
+        {
+          "feature": "categorical__case_sub_category_Property Matter B",
+          "importance": 0.006968739456908571
+        },
+        {
+          "feature": "categorical__case_category_Cyber",
+          "importance": 0.006938470553451999
+        },
+        {
+          "feature": "categorical__case_sub_category_Motor Vehicle Matter C",
+          "importance": 0.006382813753089567
+        },
+        {
+          "feature": "categorical__case_sub_category_Tax Matter A",
+          "importance": 0.0063110332824870465
+        },
+        {
+          "feature": "categorical__case_sub_category_Family Matter A",
+          "importance": 0.005668289111094779
+        },
+        {
+          "feature": "categorical__case_category_Contract",
+          "importance": 0.005377263648835343
+        },
+        {
+          "feature": "categorical__case_category_Banking/Finance",
+          "importance": 0.005285274881710936
+        },
+        {
+          "feature": "categorical__case_sub_category_Labour/Employment Matter C",
+          "importance": 0.00481681163355571
+        },
+        {
+          "feature": "categorical__case_category_Criminal",
+          "importance": 0.00478539935222842
+        },
+        {
+          "feature": "categorical__case_sub_category_Criminal Matter C",
+          "importance": 0.004701820744168576
+        },
+        {
+          "feature": "categorical__case_sub_category_Labour/Employment Matter A",
+          "importance": 0.004080309240846759
+        },
+        {
+          "feature": "categorical__case_sub_category_Intellectual Property Matter C",
+          "importance": 0.00357377720068273
+        },
+        {
+          "feature": "categorical__case_sub_category_Contract Matter C",
+          "importance": 0.0035264654273108966
+        },
+        {
+          "feature": "categorical__case_sub_category_Motor Vehicle Matter B",
+          "importance": 0.003144022759355721
+        },
+        {
+          "feature": "categorical__case_category_Corporate",
+          "importance": 0.0029637895125163884
+        },
+        {
+          "feature": "categorical__case_sub_category_Banking/Finance Matter B",
+          "importance": 0.002890362493119882
+        },
+        {
+          "feature": "categorical__case_sub_category_Labour/Employment Matter B",
+          "importance": 0.0026564342795608303
+        },
+        {
+          "feature": "categorical__case_sub_category_Motor Vehicle Matter A",
+          "importance": 0.0024833485046489396
+        },
+        {
+          "feature": "categorical__case_sub_category_Intellectual Property Matter B",
+          "importance": 0.002010593088810437
+        },
+        {
+          "feature": "categorical__case_sub_category_Criminal Matter A",
+          "importance": 0.001830521190548274
+        },
+        {
+          "feature": "categorical__case_sub_category_Banking/Finance Matter A",
+          "importance": 0.0017396288260412502
+        },
+        {
+          "feature": "categorical__case_sub_category_Property Matter C",
+          "importance": 0.0015003748372648387
+        },
+        {
+          "feature": "categorical__case_sub_category_Tax Matter B",
+          "importance": 0.0013241543874370797
+        },
+        {
+          "feature": "categorical__case_sub_category_Contract Matter B",
+          "importance": 0.0009821268757614035
+        },
+        {
+          "feature": "categorical__case_sub_category_Cyber Matter C",
+          "importance": 0.0007771733035982088
+        },
+        {
+          "feature": "categorical__case_sub_category_Family Matter B",
+          "importance": 0.000632786043970783
+        },
+        {
+          "feature": "categorical__case_sub_category_Property Matter A",
+          "importance": 0.0006168898179971927
+        },
+        {
+          "feature": "categorical__case_sub_category_Corporate Matter C",
+          "importance": 0.0005005630757160633
+        },
+        {
+          "feature": "categorical__case_sub_category_Banking/Finance Matter C",
+          "importance": 0.00047967587133070804
+        },
+        {
+          "feature": "categorical__case_sub_category_Corporate Matter A",
+          "importance": 0.00035325058775748455
+        },
+        {
+          "feature": "categorical__case_sub_category_Family Matter C",
+          "importance": 0.0002960782635600778
+        },
+        {
+          "feature": "categorical__case_sub_category_Criminal Matter B",
+          "importance": 0.0002959712726227281
+        },
+        {
+          "feature": "categorical__case_sub_category_Tax Matter C",
+          "importance": 0.00026579614866027284
+        },
+        {
+          "feature": "categorical__case_sub_category_Consumer Matter C",
+          "importance": 0.00022457777555352765
+        },
+        {
+          "feature": "categorical__case_sub_category_Cyber Matter A",
+          "importance": 0.0002235432147469883
+        },
+        {
+          "feature": "categorical__case_sub_category_Consumer Matter A",
+          "importance": 0.0001242075910834536
+        },
+        {
+          "feature": "categorical__case_sub_category_Consumer Matter B",
+          "importance": 0.00012318534914279288
+        },
+        {
+          "feature": "categorical__case_sub_category_Contract Matter A",
+          "importance": 5.863246894442153e-05
+        },
+        {
+          "feature": "categorical__case_sub_category_Corporate Matter B",
+          "importance": 2.736469292789159e-05
+        }
+      ]
+    }
+  },
+  "category_model": {
+    "model_path": "C:\\Projects\\integrated-legal-assistance\\backend\\app\\lawyer\\ml\\saved_models\\case_category_random_forest.joblib",
+    "metrics": {
+      "supported": true,
+      "labeled_rows": 1000,
+      "class_count": 12,
+      "minimum_class_rows": 70,
+      "class_counts": {
+        "Intellectual Property": 94,
+        "Criminal": 90,
+        "Family": 86,
+        "Property": 86,
+        "Tax": 86,
+        "Labour/Employment": 84,
+        "Motor Vehicle": 83,
+        "Cyber": 83,
+        "Contract": 82,
+        "Banking/Finance": 81,
+        "Corporate": 75,
+        "Consumer": 70
+      },
+      "target": "case_category",
+      "features": [
+        "case_complexity",
+        "court_level",
+        "jurisdiction",
+        "court_type"
+      ],
+      "accuracy": 0.09,
+      "precision_macro": 0.09293858066884382,
+      "recall_macro": 0.09103006699755926,
+      "f1_macro": 0.0881531694321734,
+      "precision_weighted": 0.09377150641755903,
+      "recall_weighted": 0.09,
+      "f1_weighted": 0.08772542246158543,
+      "labels": [
+        "Banking/Finance",
+        "Consumer",
+        "Contract",
+        "Corporate",
+        "Criminal",
+        "Cyber",
+        "Family",
+        "Intellectual Property",
+        "Labour/Employment",
+        "Motor Vehicle",
+        "Property",
+        "Tax"
+      ],
+      "confusion_matrix": [
+        [
+          4,
+          0,
+          2,
+          2,
+          3,
+          1,
+          0,
+          0,
+          0,
+          2,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          3,
+          1,
+          0,
+          0,
+          0,
+          2
+        ],
+        [
+          2,
+          1,
+          0,
+          1,
+          1,
+          3,
+          1,
+          0,
+          1,
+          5,
+          0,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          1,
+          0,
+          0,
+          1,
+          1,
+          0,
+          1,
+          3
+        ],
+        [
+          0,
+          3,
+          0,
+          1,
+          1,
+          3,
+          1,
+          0,
+          3,
+          3,
+          0,
+          3
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          2,
+          1,
+          2,
+          1,
+          0,
+          3,
+          3,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          3,
+          3,
+          1,
+          2,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          4,
+          1,
+          2,
+          6,
+          1,
+          1,
+          1,
+          3,
+          0
+        ],
+        [
+          1,
+          2,
+          1,
+          3,
+          3,
+          3,
+          1,
+          0,
+          2,
+          0,
+          0,
+          1
+        ],
+        [
+          2,
+          1,
+          1,
+          2,
+          2,
+          3,
+          2,
+          0,
+          1,
+          2,
+          0,
+          1
+        ],
+        [
+          4,
+          1,
+          1,
+          1,
+          2,
+          2,
+          1,
+          0,
+          1,
+          1,
+          1,
+          2
+        ],
+        [
+          1,
+          2,
+          3,
+          1,
+          1,
+          2,
+          2,
+          1,
+          2,
+          1,
+          1,
+          0
+        ]
+      ],
+      "per_class": {
+        "Banking/Finance": {
+          "precision": 0.21052631578947367,
+          "recall": 0.25,
+          "f1-score": 0.22857142857142856,
+          "support": 16.0
+        },
+        "Consumer": {
+          "precision": 0.0625,
+          "recall": 0.07142857142857142,
+          "f1-score": 0.06666666666666667,
+          "support": 14.0
+        },
+        "Contract": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 16.0
+        },
+        "Corporate": {
+          "precision": 0.09523809523809523,
+          "recall": 0.13333333333333333,
+          "f1-score": 0.1111111111111111,
+          "support": 15.0
+        },
+        "Criminal": {
+          "precision": 0.05,
+          "recall": 0.05555555555555555,
+          "f1-score": 0.05263157894736842,
+          "support": 18.0
+        },
+        "Cyber": {
+          "precision": 0.04,
+          "recall": 0.058823529411764705,
+          "f1-score": 0.047619047619047616,
+          "support": 17.0
+        },
+        "Family": {
+          "precision": 0.13636363636363635,
+          "recall": 0.17647058823529413,
+          "f1-score": 0.15384615384615385,
+          "support": 17.0
+        },
+        "Intellectual Property": {
+          "precision": 0.16666666666666666,
+          "recall": 0.05263157894736842,
+          "f1-score": 0.08,
+          "support": 19.0
+        },
+        "Labour/Employment": {
+          "precision": 0.14285714285714285,
+          "recall": 0.11764705882352941,
+          "f1-score": 0.12903225806451613,
+          "support": 17.0
+        },
+        "Motor Vehicle": {
+          "precision": 0.1111111111111111,
+          "recall": 0.11764705882352941,
+          "f1-score": 0.11428571428571428,
+          "support": 17.0
+        },
+        "Property": {
+          "precision": 0.1,
+          "recall": 0.058823529411764705,
+          "f1-score": 0.07407407407407407,
+          "support": 17.0
+        },
+        "Tax": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 17.0
+        },
+        "accuracy": 0.09,
+        "macro avg": {
+          "precision": 0.09293858066884382,
+          "recall": 0.09103006699755926,
+          "f1-score": 0.0881531694321734,
+          "support": 200.0
+        },
+        "weighted avg": {
+          "precision": 0.09377150641755903,
+          "recall": 0.09,
+          "f1-score": 0.08772542246158543,
+          "support": 200.0
+        }
+      },
+      "training_rows": 800,
+      "test_rows": 200,
+      "random_state": 42,
+      "majority_baseline_accuracy": 0.09375,
+      "prediction_ready": false,
+      "evaluation_note": "Held-out accuracy did not exceed the training majority-class baseline; treat model predictions as experimental.",
+      "leakage_excluded_features": [
+        "case_category",
+        "case_sub_category",
+        "case_stage",
+        "case_status",
+        "resolution_type",
+        "decision_date",
+        "disposal_date",
+        "duration_days"
+      ],
+      "feature_importance": [
+        {
+          "feature": "categorical__case_complexity_High",
+          "importance": 0.07001181610894373
+        },
+        {
+          "feature": "categorical__court_level_High Court",
+          "importance": 0.06993840113342922
+        },
+        {
+          "feature": "categorical__court_type_Family Court",
+          "importance": 0.06669776285526215
+        },
+        {
+          "feature": "categorical__court_type_Commercial Court",
+          "importance": 0.06659003301634132
+        },
+        {
+          "feature": "categorical__case_complexity_Low",
+          "importance": 0.06575824786353496
+        },
+        {
+          "feature": "categorical__court_level_District Court",
+          "importance": 0.06554690757628268
+        },
+        {
+          "feature": "categorical__case_complexity_Medium",
+          "importance": 0.06377822670000445
+        },
+        {
+          "feature": "categorical__court_level_Tribunal",
+          "importance": 0.06137074723408157
+        },
+        {
+          "feature": "categorical__court_type_Civil Court",
+          "importance": 0.06102739484297557
+        },
+        {
+          "feature": "categorical__court_type_Criminal Court",
+          "importance": 0.06027478067330295
+        },
+        {
+          "feature": "categorical__jurisdiction_Karnataka",
+          "importance": 0.054290005550494874
+        },
+        {
+          "feature": "categorical__court_type_Consumer Court",
+          "importance": 0.053367157545765063
+        },
+        {
+          "feature": "categorical__jurisdiction_Maharashtra",
+          "importance": 0.05186057570714144
+        },
+        {
+          "feature": "categorical__jurisdiction_Kerala",
+          "importance": 0.04892863477886065
+        },
+        {
+          "feature": "categorical__jurisdiction_Delhi",
+          "importance": 0.04729483386706254
+        },
+        {
+          "feature": "categorical__jurisdiction_Tamil Nadu",
+          "importance": 0.046759900033749385
+        },
+        {
+          "feature": "categorical__jurisdiction_Telangana",
+          "importance": 0.046504574512767474
+        }
+      ]
+    }
+  },
+  "outcome_analysis": {
+    "prediction_supported": false,
+    "reason": "Outcome prediction is disabled: source provenance is unverified, and resolved-case status and resolution labels frequently disagree. These labels are reported descriptively only.",
+    "resolved_rows_compared": 506,
+    "status_resolution_disagreements": 331,
+    "resolution_type_counts": {
+      "Not Yet Resolved": 494,
+      "Settled": 131,
+      "Withdrawn": 128,
+      "Disposed": 127,
+      "Judgment": 120
+    },
+    "status_by_resolution": {
+      "Active": {
+        "Disposed": 0,
+        "Judgment": 0,
+        "Not Yet Resolved": 171,
+        "Settled": 0,
+        "Withdrawn": 0
+      },
+      "Disposed": {
+        "Disposed": 43,
+        "Judgment": 39,
+        "Not Yet Resolved": 0,
+        "Settled": 40,
+        "Withdrawn": 45
+      },
+      "New": {
+        "Disposed": 0,
+        "Judgment": 0,
+        "Not Yet Resolved": 169,
+        "Settled": 0,
+        "Withdrawn": 0
+      },
+      "Pending": {
+        "Disposed": 0,
+        "Judgment": 0,
+        "Not Yet Resolved": 154,
+        "Settled": 0,
+        "Withdrawn": 0
+      },
+      "Settled": {
+        "Disposed": 36,
+        "Judgment": 38,
+        "Not Yet Resolved": 0,
+        "Settled": 47,
+        "Withdrawn": 37
+      },
+      "Withdrawn": {
+        "Disposed": 48,
+        "Judgment": 43,
+        "Not Yet Resolved": 0,
+        "Settled": 44,
+        "Withdrawn": 46
+      }
+    }
+  },
+  "training_metadata": {
+    "trained_at": "2026-11-10T15:40:47.580117+00:00",
+    "python_numpy_version": "2.4.4",
+    "scikit_learn_version": "1.9.1",
+    "random_state": 42,
+    "cleaned_dataset": "C:\\Projects\\integrated-legal-assistance\\datasets\\processed\\lawyer_ml\\cleaned_cases.csv",
+    "preprocessing_report": "C:\\Projects\\integrated-legal-assistance\\datasets\\processed\\lawyer_ml\\preprocessing_report.json"
+  }
+}

@@ -1,5 +1,6 @@
-from pathlib import Path
+import csv
 from decimal import Decimal
+from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
@@ -28,6 +29,94 @@ PHOTO_FORMATS = {
         lambda data: data.startswith(b"RIFF") and data[8:12] == b"WEBP",
     ),
 }
+HISTORICAL_CASE_DATASET_PATH = (
+    Path(__file__).resolve().parents[3]
+    / "datasets"
+    / "court"
+    / "court_admin_historical_case_dataset.csv"
+)
+HISTORICAL_CASE_CATEGORY_BY_SPECIALIZATION = {
+    "criminal law": "Criminal",
+    "consumer law": "Consumer",
+    "corporate law": "Corporate",
+    "cyber law": "Cyber",
+    "employment law": "Labour/Employment",
+    "family law": "Family",
+    "property law": "Property",
+}
+def get_historical_case_examples_for_specialization(
+    specialization: str | None,
+) -> dict:
+    category = HISTORICAL_CASE_CATEGORY_BY_SPECIALIZATION.get(
+        (specialization or "").strip().casefold()
+    )
+    notice = (
+        "Historical sample records matched by specialization only. "
+        "They are not verified cases handled by this lawyer."
+    )
+    if category is None:
+        return {
+            "cases": [],
+            "count": 0,
+            "matched_category": None,
+            "source": HISTORICAL_CASE_DATASET_PATH.name,
+            "notice": (
+                f"The historical dataset has no exact category for "
+                f"{specialization or 'this specialization'}; no examples are shown."
+            ),
+        }
+
+    try:
+        with HISTORICAL_CASE_DATASET_PATH.open(
+            mode="r",
+            encoding="utf-8-sig",
+            newline="",
+        ) as file:
+            reader = csv.DictReader(file)
+            required_columns = {"case_id", "case_category"}
+            if not required_columns.issubset(reader.fieldnames or ()):
+                raise HTTPException(
+                    status_code=500,
+                    detail="Historical case dataset is missing required columns.",
+                )
+            matching_cases = [
+                row
+                for row in reader
+                if (row.get("case_category") or "").strip().casefold()
+                == category.casefold()
+            ]
+    except (OSError, csv.Error) as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to read historical case examples.",
+        ) from exc
+
+    examples = [
+        {
+            "case_number": row["case_id"],
+            "title": row.get("case_sub_category") or row["case_category"],
+            "case_type": row["case_category"],
+            "case_sub_category": row.get("case_sub_category") or "",
+            "stage": row.get("case_stage") or "",
+            "status": row.get("case_status") or "",
+            "filing_date": row.get("filing_date") or None,
+            "disposal_date": row.get("disposal_date") or None,
+            "last_hearing_date": row.get("last_hearing_date") or None,
+            "jurisdiction": row.get("jurisdiction") or "",
+            "court_level": row.get("court_level") or "",
+            "court_type": row.get("court_type") or "",
+            "number_of_hearings": row.get("number_of_hearings") or None,
+            "resolution_type": row.get("resolution_type") or "",
+        }
+        for row in matching_cases
+    ]
+    return {
+        "cases": examples,
+        "count": len(examples),
+        "matched_category": category,
+        "source": HISTORICAL_CASE_DATASET_PATH.name,
+        "notice": notice,
+    }
 
 
 class LawyerProfileUpdate(BaseModel):
@@ -62,7 +151,10 @@ def get_linked_lawyer(
         raise HTTPException(status_code=403, detail="An active lawyer account is required.")
 
     lawyer = db.execute(
-        text("SELECT id FROM lawyers WHERE auth_user_id = :user_id"),
+        text(
+            "SELECT id FROM lawyers "
+            "WHERE auth_user_id = :user_id"
+        ),
         {"user_id": user_id},
     ).mappings().first()
     return {
@@ -142,6 +234,29 @@ def get_linked_uploaded_cases(
             for case, filename in rows
         ]
     }
+
+
+@router.get("/historical-case-examples")
+def get_historical_case_examples(
+    identity: dict = Depends(get_linked_lawyer),
+    db: Session = Depends(get_db),
+):
+    if identity["lawyer_id"] is None:
+        raise HTTPException(
+            status_code=409,
+            detail="Save your professional profile before loading related case examples.",
+        )
+
+    profile = db.execute(
+        text("SELECT specialization FROM lawyers WHERE id = :lawyer_id"),
+        {"lawyer_id": identity["lawyer_id"]},
+    ).mappings().first()
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Lawyer profile was not found.")
+
+    return get_historical_case_examples_for_specialization(
+        profile["specialization"]
+    )
 
 
 @router.put("/profile")
@@ -310,6 +425,8 @@ def get_public_lawyer_directory(db: Session = Depends(get_db)):
         "description": "description",
         "availability": "availability",
         "is_demo": "is_demo",
+        "source_lawyer_id": "source_lawyer_id",
+        "is_verified": "is_verified",
         "profile_photo_filename": "profile_photo_filename",
     }
     selected_columns = [
@@ -325,6 +442,10 @@ def get_public_lawyer_directory(db: Session = Depends(get_db)):
     where_clauses = []
     if "is_active" in columns:
         where_clauses.append("is_active = 1")
+    if {"is_demo", "source_lawyer_id"} <= columns:
+        where_clauses.append(
+            "(COALESCE(is_demo, 0) = 0 OR source_lawyer_id IS NOT NULL)"
+        )
     where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
     rows = db.execute(
         text(f"""
@@ -347,6 +468,13 @@ def get_public_lawyer_directory(db: Session = Depends(get_db)):
                 "description": row["description"],
                 "availability": row["availability"],
                 "is_demo": bool(row["is_demo"]) if row["is_demo"] is not None else False,
+                "is_sample_data": bool(row["is_demo"]) if row["is_demo"] is not None else False,
+                "lawyer_id": row["source_lawyer_id"],
+                "is_verified": (
+                    bool(row["is_verified"])
+                    if row["is_verified"] is not None
+                    else None
+                ),
                 "photo_url": (
                     f"/api/v1/lawyers/{row['id']}/photo"
                     if row["profile_photo_filename"]

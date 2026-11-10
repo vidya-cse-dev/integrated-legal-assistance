@@ -42,6 +42,112 @@ integrated-legal-assistance/
 
 Initial shared folders created. Frontend, backend, and database implementation will be added after the team agrees on the shared conventions.
 
+## Lawyer case ML
+
+The Lawyer ML training pipeline reads the available
+`datasets/court/court_admin_historical_case_dataset.csv` and writes normalized
+case data and evaluation reports to `datasets/processed/lawyer_ml/`. Trained
+pipelines are written to `backend/app/lawyer/ml/saved_models/`.
+
+Run from the repository root in PowerShell:
+
+```powershell
+Set-Location C:\Projects\integrated-legal-assistance\backend
+python -m pip install -r requirements.txt
+python -m app.lawyer.ml.train_models --as-of-date 2026-11-10
+python -m pytest tests/test_lawyer_ml.py -q
+```
+
+Omit `--as-of-date` to use the current date. Compatible case CSVs can be
+combined by repeating `--input <path>`; duplicate IDs with conflicting records
+are excluded rather than selected arbitrarily. The duration model derives days
+from filing and decision/disposal dates and excludes decision dates after the
+training as-of date. Its inputs omit decision/disposal dates, status, duration,
+hearings, and other post-filing fields.
+
+The supplied case file's provenance is not independently verified, so reported
+metrics are exploratory, not validated real-world court performance. The
+category classifier reports held-out metrics and is marked experimental if it
+does not beat a majority-class baseline. Outcome prediction is disabled because
+the status and resolution labels conflict; only observed outcome counts are
+reported. This pipeline writes exploratory aggregate evaluation artifacts only.
+The authenticated Lawyer prediction endpoints do not load these shared artifacts;
+they use the same specialization-matched historical examples shown for the
+profile in My Cases.
+
+### Local development lawyer accounts
+
+The 100 sample lawyer profiles can be given local development login accounts
+without changing their sample/demo status. The seeder uses the existing
+`auth_users` table and password hash, links each account through
+`lawyers.auth_user_id`, and refuses to run unless `APP_ENV=development` and the
+configured database is local MySQL with a `_dev` or `_development` name. The
+requested initial password is shared across these demo accounts and should
+never be used outside local development.
+
+```powershell
+Set-Location C:\Projects\integrated-legal-assistance\backend
+python -m app.scripts.seed_lawyer_accounts
+```
+
+The command is idempotent and never replaces an existing password. It writes
+the requested plaintext credential list to the repository-root
+`lawyer_login_credentials.csv`, which is ignored by Git. Keep that file local
+and delete it when it is no longer needed. Re-running the seeder only lists the
+initial password for accounts whose stored hash still verifies against it.
+
+### Lawyer analytics, personalized predictions, and ranking
+
+The Lawyer Dashboard and My Cases page use all historical examples selected by
+the lawyer profile's specialization. These are shared sample rows, not verified
+cases handled by that lawyer, and examples from other categories are never mixed
+in. Duration predictions use resolved rows with valid dates; the classifier
+predicts subcategory labels because specialization filtering leaves one broad
+category. Approved Court-linked cases are not mixed into this model data.
+
+The separate offline pipeline below still processes the shared historical
+dataset for exploratory evaluation; its artifacts do not feed a lawyer's
+dashboard:
+
+```powershell
+Set-Location C:\Projects\integrated-legal-assistance\backend
+python -m app.lawyer.ml.train_models --as-of-date 2026-11-10
+python -m unittest tests.test_lawyer_analytics tests.test_lawyer_ml
+```
+
+Authenticated API routes include `/api/v1/lawyer/analytics/overview`,
+`/analytics/case-trends`, `/analytics/case-categories`,
+`/analytics/hearing-trends`, `/analytics/model-metrics`,
+`/api/v1/lawyer/predict/case-duration`,
+`/api/v1/lawyer/predict/case-category`, and `/api/v1/lawyer/ranking`.
+Dashboard case-statistics endpoints, `/api/v1/lawyer/ml/my-case-history`, and
+the prediction endpoints use the same specialization-matched historical
+examples. Duration prediction requires at least 10 valid resolved examples;
+the currently displayed set has at most 10 rows and only 3–5 resolved duration
+labels per supported specialization, so duration prediction is correctly
+disabled until the selected dataset provides enough valid records. Category
+prediction is unsupported because specialization filtering leaves all examples
+in a single category. The API reports these limitations rather than returning
+fabricated predictions. Duration estimates, when supported, are exploratory,
+not guaranteed timelines.
+
+The historical sample source has no lawyer-case links or named court field.
+Hearing trends group cumulative hearing counts for the displayed examples by
+last-hearing month; court distributions use court type. Lawyer ranking uses exact
+specialization and location matches; experience remains excluded because the
+database does not verify it. Source provenance is not independently verified,
+so shared historical statistics and model results are exploratory.
+
+### Historical case examples
+
+The Lawyer **My Cases** page displays historical examples matched to the
+profile specialization. Dashboard analytics and duration estimates use all
+matching examples; the Random Forest classifier predicts the dataset's
+subcategory labels because the broad category is constant after specialization
+filtering. These shared records are not verified cases handled by that lawyer.
+Civil Law, Constitutional Law, and Immigration Law have no exact category in
+the source dataset.
+
 ## Administrator authentication setup
 
 The authentication, helpdesk, document and audit schemas are additive. Back up
@@ -70,9 +176,9 @@ Public-user authentication, legal-query history, lawyer directory records, and
 consultation requests use the additive
 `database/migrations/004_user_features.sql` migration. Back up the database and
 confirm that none of its target tables already exist before applying it. The
-six seeded lawyer records are demo profiles matching the frontend sample
-directory; replace them with verified lawyer records before using the directory
-in production.
+six profiles seeded by migration 004 are legacy demo rows. Migration 009 and
+the accompanying import supersede them in public listings without deleting
+or overwriting those rows.
 
 Profile information is persisted on the authenticated account with the additive
 `database/migrations/005_profile_storage.sql` migration. Back up the database
@@ -92,6 +198,18 @@ saving their professional profile after registration. Photo files are stored und
 `private_storage/lawyer_photos` directory and served through the public
 lawyer-photo endpoint. The public directory and legal-query
 recommendations return the photo URL when a profile has one.
+
+The 100 supplied sample lawyer profiles use the additive
+`database/migrations/009_sample_lawyer_source_ids.sql` migration to preserve
+their stable `L001`–`L100` IDs without replacing existing lawyer rows. Back up
+the `lawyers` table, confirm `source_lawyer_id` does not already exist, then
+apply the migration once. Import the records with
+`python -m app.scripts.import_sample_lawyers` from the backend directory. The
+import is idempotent and creates only sample/demo directory records; it never
+creates login accounts or links profiles to authenticated lawyers. The old
+unkeyed demo profiles remain stored but are omitted from public listings after
+the keyed sample dataset is present. Every imported profile is labeled sample
+data and explicitly not a verified advocate.
 
 Dataset uploader ownership and approval metadata use the additive
 `database/migrations/007_dataset_ownership.sql` migration. Back up the database
@@ -191,6 +309,18 @@ authenticated staff member's approved court. Missing analytics columns produce
 unavailable/empty metrics while the dataset column profile remains available.
 The uploaded dataset is not imported into or combined with live operational
 case records.
+
+The Admin **Analytics** tab also reports lawyer-by-lawyer caseloads from
+approved, valid uploaded records explicitly linked to an active lawyer account,
+deduplicating repeated case numbers per lawyer. It includes case details with
+an all-cases/pending-only view. Accepted and completed consultations are
+reported separately. The same shared, specialization-matched historical
+examples shown in Lawyer My Cases are also displayed in a separate Admin table
+that can be filtered by lawyer profile and pending status. The sample counts and
+rows are not verified lawyer assignments and are excluded from lawyer-linked
+case totals and analytics. A separate chart set summarizes those same sample
+rows by filing/disposal month, category, court type, status, and valid duration;
+the existing live Court-case charts remain separate.
 
 ### Format-independent dataset ingestion
 

@@ -320,6 +320,7 @@ test('fetches ranked lawyer recommendations with authenticated GET and preferenc
   assert.equal(requestOptions.method, undefined)
   assert.deepEqual(Object.fromEntries(recommendationUrl.searchParams), {
     category: 'Property Law',
+    question: 'Find a property lawyer in Bengaluru who speaks Kannada.',
     language: 'Kannada',
     location: 'Bengaluru',
   })

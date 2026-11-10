@@ -21,6 +21,7 @@ from app.models.auth_user import AuthUser
 from app.models.court_access_request import CourtAccessRequest
 from app.models.court_case import CourtCase
 from app.models.dataset_upload import DatasetUpload
+from app.models.uploaded_case_status import UploadedCaseStatus
 from app.court import document_routes
 from app.admin import dataset_routes
 from app.auth import routes as auth_routes
@@ -1802,6 +1803,185 @@ class AdminWorkflowTests(unittest.TestCase):
         ])
         self.assertEqual(report["duration_case_count"], 1)
         self.assertEqual(report["duration_distribution"]["31-90 days"], 1)
+
+    def test_case_analytics_includes_deduplicated_lawyer_caseloads(self):
+        self.session.execute(text("""
+            CREATE TABLE lawyers (
+                id INTEGER PRIMARY KEY,
+                name VARCHAR(150) NOT NULL,
+                specialization VARCHAR(100),
+                is_active BOOLEAN NOT NULL DEFAULT 1,
+                auth_user_id INTEGER UNIQUE,
+                source_lawyer_id VARCHAR(10)
+            )
+        """))
+        lawyer_account = AuthUser(
+            email="lawyer@example.com",
+            full_name="Lawyer One",
+            password_hash=hash_password("lawyer-password-long"),
+            role="lawyer",
+            is_active=True,
+        )
+        self.session.add(lawyer_account)
+        self.session.flush()
+        self.session.execute(
+            text("""
+                INSERT INTO lawyers (
+                    id, name, specialization, is_active, auth_user_id, source_lawyer_id
+                )
+                VALUES (1, 'Lawyer One', 'Criminal Law', 1, :user_id, 'L001')
+            """),
+            {"user_id": lawyer_account.id},
+        )
+
+        approved_dataset = DatasetUpload(
+            filename="lawyer-cases.csv",
+            stored_filename="lawyer-cases.csv",
+            uploaded_by="staff@example.com",
+            uploaded_by_id=self.staff.id,
+            validation_status="valid",
+            approval_status="approved",
+            validation_report="{}",
+        )
+        duplicate_dataset = DatasetUpload(
+            filename="lawyer-cases-copy.csv",
+            stored_filename="lawyer-cases-copy.csv",
+            uploaded_by="staff@example.com",
+            uploaded_by_id=self.staff.id,
+            validation_status="valid",
+            approval_status="approved",
+            validation_report="{}",
+        )
+        self.session.add_all([approved_dataset, duplicate_dataset])
+        self.session.flush()
+        self.session.add_all([
+            UploadedCaseStatus(
+                dataset_id=approved_dataset.id,
+                case_number="L-CASE-1",
+                case_key="1",
+                title="Linked pending case",
+                case_type="Civil",
+                court_name="North Court",
+                filing_date=date(2026, 1, 5),
+                status="pending",
+                lawyer_user_id=lawyer_account.id,
+                updated_by_id=self.staff.id,
+            ),
+            UploadedCaseStatus(
+                dataset_id=duplicate_dataset.id,
+                case_number="L-CASE-1",
+                case_key="1",
+                title="Duplicate linked case",
+                case_type="Civil",
+                court_name="North Court",
+                filing_date=date(2026, 1, 5),
+                status="closed",
+                decision_date=date(2026, 3, 10),
+                lawyer_user_id=lawyer_account.id,
+                updated_by_id=self.staff.id,
+            ),
+            UploadedCaseStatus(
+                dataset_id=approved_dataset.id,
+                case_number="L-CASE-2",
+                case_key="2",
+                title="Second pending case",
+                case_type="Civil",
+                court_name="North Court",
+                filing_date=date(2026, 2, 5),
+                status="pending",
+                lawyer_user_id=lawyer_account.id,
+                updated_by_id=self.staff.id,
+            ),
+        ])
+        self.session.execute(text("""
+            CREATE TABLE consultation_requests (
+                id INTEGER PRIMARY KEY,
+                lawyer_id INTEGER,
+                status VARCHAR(30),
+                requested_date DATETIME
+            )
+        """))
+        self.session.execute(text("""
+            INSERT INTO consultation_requests (id, lawyer_id, status, requested_date)
+            VALUES (1, 1, 'Accepted', '2026-01-10 10:00:00'),
+                   (2, 1, 'Completed', '2026-01-11 10:00:00'),
+                   (3, 1, 'Pending', '2026-01-12 10:00:00')
+        """))
+        self.session.commit()
+
+        sample_cases = {
+            "cases": [
+                {
+                    "case_number": "HIST-1",
+                    "title": "Historical criminal sample",
+                    "case_type": "Criminal",
+                    "stage": "Trial",
+                    "status": "Pending",
+                    "filing_date": "2025-01-02",
+                    "disposal_date": None,
+                    "court_level": "District",
+                    "court_type": "Criminal",
+                },
+            ],
+            "count": 1,
+        }
+        with patch(
+            "app.admin.analytics.get_historical_case_examples_for_specialization",
+            return_value=sample_cases,
+        ):
+            response = self.client.get(
+                "/admin/analytics/cases?case_type=Civil&court_name=North+Court",
+                headers=self.admin_headers,
+            )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        caseloads = response.json()["lawyer_caseloads"]
+        self.assertEqual(caseloads["lawyer_count"], 1)
+        self.assertEqual(caseloads["lawyers_with_cases"], 1)
+        self.assertEqual(caseloads["total_cases"], 2)
+        self.assertEqual(caseloads["pending_cases"], 1)
+        self.assertEqual(caseloads["closed_cases"], 1)
+        self.assertEqual(caseloads["consultation_count"], 2)
+        self.assertEqual(caseloads["status_distribution"], {"closed": 1, "pending": 1})
+        self.assertEqual(caseloads["by_case_type"], [{"label": "Civil", "count": 2}])
+        self.assertEqual(caseloads["by_court"], [{"label": "North Court", "count": 2}])
+        self.assertEqual(
+            caseloads["monthly"],
+            [
+                {"month": "2026-01", "filed": 1, "disposed": 0},
+                {"month": "2026-02", "filed": 1, "disposed": 0},
+                {"month": "2026-03", "filed": 0, "disposed": 1},
+            ],
+        )
+        self.assertEqual(caseloads["duration_case_count"], 1)
+        self.assertEqual(caseloads["duration_distribution"]["31-90 days"], 1)
+        self.assertEqual(len(caseloads["cases"]), 2)
+        self.assertEqual(
+            {case["case_number"] for case in caseloads["cases"]},
+            {"L-CASE-1", "L-CASE-2"},
+        )
+        lawyer = caseloads["lawyers"][0]
+        self.assertEqual(lawyer["source_lawyer_id"], "L001")
+        self.assertEqual(lawyer["specialization"], "Criminal Law")
+        self.assertEqual(lawyer["court_linked_cases"], 2)
+        self.assertEqual(lawyer["pending_cases"], 1)
+        self.assertEqual(lawyer["closed_cases"], 1)
+        self.assertEqual(lawyer["accepted_consultations"], 1)
+        self.assertEqual(lawyer["completed_consultations"], 1)
+        self.assertEqual(lawyer["total_matters"], 4)
+        self.assertEqual(lawyer["historical_sample_category"], "Criminal")
+        self.assertEqual(lawyer["historical_sample_count"], 1)
+        self.assertEqual(lawyer["historical_sample_pending_count"], 1)
+        self.assertEqual(caseloads["historical_sample_case_count"], 1)
+        self.assertEqual(
+            caseloads["historical_sample_cases"][0]["matched_lawyer_ids"],
+            [lawyer["lawyer_id"]],
+        )
+        self.assertEqual(
+            caseloads["historical_sample_cases"][0]["case_number"],
+            "HIST-1",
+        )
+        self.assertEqual(caseloads["total_cases"], 2)
 
     def test_ticket_ownership_admin_updates_and_private_notes(self):
         created = self.client.post(

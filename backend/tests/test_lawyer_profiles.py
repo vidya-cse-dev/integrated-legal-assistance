@@ -1,6 +1,9 @@
+import json
 import os
 import tempfile
 import unittest
+import csv
+from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -27,6 +30,8 @@ from app.db.database import Base, get_db
 from app.main import app
 from app.models.auth_user import AuthUser
 from app.models.court_access_request import CourtAccessRequest
+from app.models.dataset_upload import DatasetUpload
+from app.models.uploaded_case_status import UploadedCaseStatus
 from app.user.auth_routes import create_token
 from app.lawyer import profile_routes
 
@@ -55,7 +60,8 @@ class LawyerProfileTests(unittest.TestCase):
                 is_active BOOLEAN NOT NULL DEFAULT 1,
                 is_demo BOOLEAN NOT NULL DEFAULT 0,
                 auth_user_id INTEGER UNIQUE,
-                profile_photo_filename VARCHAR(255)
+                profile_photo_filename VARCHAR(255),
+                source_lawyer_id VARCHAR(10) UNIQUE
             )
         """))
         self.session.execute(text("""
@@ -116,7 +122,8 @@ class LawyerProfileTests(unittest.TestCase):
                  is_active, is_demo, auth_user_id)
             VALUES
                 (10, 'Asha Advocate', 'Family Law', 8, 'Bengaluru', 'English, Kannada', 1, 0, :user_id),
-                (11, 'Unlinked Advocate', 'Property Law', 5, 'Mysuru', 'English', 1, 0, NULL)
+                (11, 'Unlinked Advocate', 'Property Law', 5, 'Mysuru', 'English', 1, 0, NULL),
+                (12, 'Legacy Demo Profile', 'Criminal Law', 4, 'Ballari', 'Kannada', 1, 1, NULL)
         """), {"user_id": self.lawyer_account.id})
         self.session.commit()
 
@@ -153,6 +160,38 @@ class LawyerProfileTests(unittest.TestCase):
     def tearDown(self):
         self.session.close()
         self.engine.dispose()
+
+    def _add_assigned_case_history(self, lawyer_user_id, key_prefix, count=12):
+        dataset = DatasetUpload(
+            filename=f"{key_prefix}.csv",
+            stored_filename=f"{key_prefix}.csv",
+            uploaded_by="admin@example.com",
+            uploaded_by_id=self.admin.id,
+            source_type="court_cases",
+            validation_status="valid",
+            approval_status="approved",
+            validation_report='{"dataset_type":"court_cases","invalid_rows":0}',
+        )
+        self.session.add(dataset)
+        self.session.flush()
+        for index in range(count):
+            filing_date = date(2020, 1, 1) + timedelta(days=index * 35)
+            self.session.add(
+                UploadedCaseStatus(
+                    dataset_id=dataset.id,
+                    case_number=f"{key_prefix}-{index}",
+                    case_key=str(index),
+                    title=f"{key_prefix} case {index}",
+                    case_type="Family" if index % 2 == 0 else "Criminal",
+                    court_name="North Court" if index % 3 else "South Court",
+                    filing_date=filing_date,
+                    status="closed",
+                    decision_date=filing_date + timedelta(days=30 + index),
+                    lawyer_user_id=lawyer_user_id,
+                    updated_by_id=self.admin.id,
+                )
+            )
+        self.session.commit()
 
     def test_linked_lawyer_can_update_profile_and_upload_public_photo(self):
         profile_response = self.client.get(
@@ -230,6 +269,106 @@ class LawyerProfileTests(unittest.TestCase):
         )
         self.assertEqual(profile.json()["id"], saved.json()["lawyer_id"])
 
+    def test_sample_dataset_is_shared_by_public_directory_and_recommendations(self):
+        from app.scripts.import_sample_lawyers import import_sample_lawyers
+
+        imported = import_sample_lawyers(self.session)
+        self.assertEqual(imported, 100)
+
+        directory = self.client.get("/api/v1/lawyers/directory")
+        self.assertEqual(directory.status_code, 200, directory.text)
+        sample_profiles = [
+            profile
+            for profile in directory.json()["lawyers"]
+            if profile["is_sample_data"]
+        ]
+        self.assertEqual(len(sample_profiles), 100)
+        self.assertEqual(
+            {profile["lawyer_id"] for profile in sample_profiles},
+            {f"L{index:03d}" for index in range(1, 101)},
+        )
+        self.assertNotIn(12, {profile["id"] for profile in directory.json()["lawyers"]})
+
+        recommendation = self.client.get(
+            "/api/v1/lawyers/recommendations",
+            params={
+                "category": "Cyber Law",
+                "question": "Need a cyber lawyer in Bengaluru who speaks Kannada.",
+                "consultation_budget": 1000,
+            },
+            headers=self.customer_headers,
+        )
+        self.assertEqual(recommendation.status_code, 200, recommendation.text)
+        lawyers = recommendation.json()["lawyers"]
+        self.assertTrue(lawyers)
+        self.assertTrue(all(item["specialization"] == "Cyber Law" for item in lawyers))
+        self.assertTrue(all(item["is_sample_data"] for item in lawyers))
+        self.assertTrue(all(
+            "Sample profile; not a verified advocate" in item["matching_reasons"]
+            for item in lawyers
+        ))
+        self.assertTrue(any(
+            "Consultation fee fits within ₹1000" in item["matching_reasons"]
+            for item in lawyers
+        ))
+        self.assertTrue(all(
+            item["lawyer_id"].startswith("L") for item in lawyers
+        ))
+
+        for category in (
+            "Property Law",
+            "Criminal Law",
+            "Cyber Law",
+            "Family Law",
+            "Employment Law",
+        ):
+            response = self.client.get(
+                "/api/v1/lawyers/recommendations",
+                params={"category": category},
+                headers=self.customer_headers,
+            )
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertTrue(response.json()["lawyers"])
+            self.assertTrue(all(
+                profile["specialization"] == category
+                for profile in response.json()["lawyers"]
+            ))
+
+        no_city_match = self.client.get(
+            "/api/v1/lawyers/recommendations",
+            params={"category": "Cyber Law", "location": "Reykjavik"},
+            headers=self.customer_headers,
+        )
+        self.assertEqual(no_city_match.status_code, 200, no_city_match.text)
+        self.assertTrue(no_city_match.json()["lawyers"])
+        self.assertIn("other cities", no_city_match.json()["message"])
+        self.assertTrue(all(
+            profile["specialization"] == "Cyber Law"
+            for profile in no_city_match.json()["lawyers"]
+        ))
+
+        no_budget_match = self.client.get(
+            "/api/v1/lawyers/recommendations",
+            params={"category": "Cyber Law", "consultation_budget": 1},
+            headers=self.customer_headers,
+        )
+        self.assertEqual(no_budget_match.status_code, 200, no_budget_match.text)
+        self.assertIn("fits within", no_budget_match.json()["message"])
+        self.assertTrue(all(
+            profile["specialization"] == "Cyber Law"
+            for profile in no_budget_match.json()["lawyers"]
+        ))
+
+        unauthenticated_profile = self.client.get("/api/v1/lawyer/profile")
+        self.assertEqual(unauthenticated_profile.status_code, 401)
+        self.assertEqual(
+            self.client.get(
+                "/api/v1/lawyer/profile",
+                headers=self.second_lawyer_headers,
+            ).json()["id"],
+            None,
+        )
+
     def test_only_admin_can_link_lawyer_accounts(self):
         forbidden = self.client.put(
             "/admin/lawyer-profiles/11",
@@ -253,6 +392,379 @@ class LawyerProfileTests(unittest.TestCase):
             json={"auth_user_id": self.second_lawyer_account.id},
         )
         self.assertEqual(duplicate.status_code, 409)
+
+    def test_admin_lawyer_profiles_include_demo_profiles_and_login_status(self):
+        sample_account = AuthUser(
+            email="sample-lawyer@example.com",
+            full_name="Legacy Demo Profile",
+            password_hash=hash_password("sample-password-long"),
+            role="lawyer",
+            is_active=True,
+        )
+        self.session.add(sample_account)
+        self.session.flush()
+        self.session.execute(
+            text("UPDATE lawyers SET auth_user_id = :user_id WHERE id = 12"),
+            {"user_id": sample_account.id},
+        )
+        self.session.commit()
+
+        response = self.client.get(
+            "/admin/lawyer-profiles",
+            headers=self.admin_headers,
+        )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        profiles = response.json()["lawyers"]
+        sample_profile = next(profile for profile in profiles if profile["id"] == 12)
+        self.assertTrue(sample_profile["is_demo"])
+        self.assertEqual(sample_profile["auth_email"], "sample-lawyer@example.com")
+        self.assertTrue(sample_profile["auth_is_active"])
+        self.assertIsNotNone(sample_profile["auth_created_at"])
+
+    def test_historical_examples_are_exact_category_matches_and_not_assignments(self):
+        dataset_path = Path(self.photo_dir.name) / "historical_cases.csv"
+        with dataset_path.open("w", encoding="utf-8", newline="") as file:
+            writer = csv.DictWriter(
+                file,
+                fieldnames=[
+                    "case_id",
+                    "case_category",
+                    "case_sub_category",
+                    "case_stage",
+                    "case_status",
+                    "filing_date",
+                    "jurisdiction",
+                    "court_level",
+                    "court_type",
+                    "number_of_hearings",
+                    "resolution_type",
+                ],
+            )
+            writer.writeheader()
+            for index in range(12):
+                writer.writerow({
+                    "case_id": f"CC{index:04}",
+                    "case_category": "Family",
+                    "case_sub_category": f"Family matter {index}",
+                    "case_stage": "Hearing",
+                    "case_status": "Pending",
+                    "filing_date": "2024-01-01",
+                    "jurisdiction": "Punjab",
+                    "court_level": "District",
+                    "court_type": "Family Court",
+                    "number_of_hearings": "2",
+                    "resolution_type": "",
+                })
+            writer.writerow({
+                "case_id": "CC9999",
+                "case_category": "Criminal",
+                "case_sub_category": "Criminal matter",
+                "case_stage": "Hearing",
+                "case_status": "Pending",
+            })
+
+        dataset_patch = patch.object(
+            profile_routes, "HISTORICAL_CASE_DATASET_PATH", dataset_path
+        )
+        dataset_patch.start()
+        self.addCleanup(dataset_patch.stop)
+
+        response = self.client.get(
+            "/api/v1/lawyer/historical-case-examples",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertEqual(body["count"], 12)
+        self.assertEqual(body["matched_category"], "Family")
+        self.assertTrue(all(case["case_type"] == "Family" for case in body["cases"]))
+        self.assertIn("not verified cases handled", body["notice"])
+
+        self.session.execute(
+            text("UPDATE lawyers SET specialization = 'Immigration Law' WHERE id = 10")
+        )
+        self.session.commit()
+        unsupported = self.client.get(
+            "/api/v1/lawyer/historical-case-examples",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(unsupported.status_code, 200, unsupported.text)
+        self.assertEqual(unsupported.json()["count"], 0)
+        self.assertEqual(unsupported.json()["cases"], [])
+
+    def test_lawyer_analytics_and_ranking_endpoints_are_authenticated(self):
+        unauthenticated = self.client.get("/api/v1/lawyer/analytics/overview")
+        self.assertEqual(unauthenticated.status_code, 401)
+
+        overview = self.client.get(
+            "/api/v1/lawyer/analytics/overview",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(overview.status_code, 200, overview.text)
+        self.assertGreater(overview.json()["total_cases"], 0)
+        self.assertEqual(
+            overview.json()["source"]["case_count"],
+            overview.json()["total_cases"],
+        )
+        self.assertTrue(overview.json()["source"]["available"])
+        self.assertEqual(
+            overview.json()["source"]["scope"],
+            "specialization_matched_my_cases_historical_examples",
+        )
+
+        ranked = self.client.get(
+            "/api/v1/lawyer/ranking",
+            params={"specialization": "Family Law", "location": "Bengaluru"},
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(ranked.status_code, 200, ranked.text)
+        self.assertEqual(ranked.json()["lawyers"][0]["lawyer_id"], 10)
+        self.assertEqual(ranked.json()["lawyers"][0]["score"], 100)
+        self.assertEqual(ranked.json()["weights"]["verified_experience"], 0)
+        self.assertEqual(ranked.json()["weights"]["relevant_case_history"], 0)
+
+    def test_lawyer_predictions_use_historical_examples_not_linked_assignments(self):
+        self._add_assigned_case_history(
+            self.lawyer_account.id,
+            "first-lawyer-history",
+        )
+        self._add_assigned_case_history(
+            self.second_lawyer_account.id,
+            "second-lawyer-history",
+        )
+
+        report = self.client.get(
+            "/api/v1/lawyer/ml/my-case-history",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(report.status_code, 200, report.text)
+        self.assertGreater(report.json()["source"]["case_count"], 10)
+        self.assertEqual(
+            report.json()["training_scope"],
+            "specialization_matched_my_cases_historical_examples",
+        )
+        self.assertTrue(report.json()["duration_model"]["supported"])
+        self.assertGreaterEqual(report.json()["duration_model"]["case_count"], 10)
+        self.assertTrue(report.json()["category_model"]["supported"])
+        self.assertEqual(report.json()["category_model"]["target"], "case_sub_category")
+
+        response = self.client.post(
+            "/api/v1/lawyer/predict/case-duration",
+            headers=self.lawyer_headers,
+            json={
+                "filing_date": "2026-11-10",
+                "case_type": "Family",
+                "court_type": "District Court",
+            },
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertGreater(response.json()["estimated_duration_days"], 0)
+
+        leakage_input = self.client.post(
+            "/api/v1/lawyer/predict/case-duration",
+            headers=self.lawyer_headers,
+            json={
+                "filing_date": "2026-11-10",
+                "decision_date": "2027-01-01",
+            },
+        )
+        self.assertEqual(leakage_input.status_code, 422)
+
+        response = self.client.post(
+            "/api/v1/lawyer/predict/case-category",
+            headers=self.lawyer_headers,
+            json={
+                "filing_date": "2026-11-10",
+                "court_type": "District Court",
+            },
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertTrue(response.json()["predicted_subcategory"])
+
+        invalid_date = self.client.post(
+            "/api/v1/lawyer/predict/case-category",
+            headers=self.lawyer_headers,
+            json={"filing_date": "not-a-date"},
+        )
+        self.assertEqual(invalid_date.status_code, 422)
+
+        empty_category = self.client.post(
+            "/api/v1/lawyer/predict/case-category",
+            headers=self.lawyer_headers,
+            json={},
+        )
+        self.assertEqual(empty_category.status_code, 422)
+
+    def test_model_report_uses_same_examples_as_my_cases_without_assignment_schema(self):
+        self.session.execute(text("DROP TABLE uploaded_case_statuses"))
+        self.session.commit()
+        response = self.client.get(
+            "/api/v1/lawyer/analytics/model-metrics",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertGreater(response.json()["source"]["case_count"], 10)
+        self.assertEqual(
+            response.json()["source"]["source"],
+            "my_cases_historical_examples",
+        )
+        self.assertTrue(response.json()["duration_model"]["supported"])
+        self.assertTrue(response.json()["category_model"]["supported"])
+        prediction = self.client.post(
+            "/api/v1/lawyer/predict/case-duration",
+            headers=self.lawyer_headers,
+            json={"filing_date": "2026-11-10"},
+        )
+        self.assertEqual(prediction.status_code, 200, prediction.text)
+        self.assertGreater(prediction.json()["estimated_duration_days"], 0)
+
+    def test_dashboard_analytics_use_each_lawyers_historical_examples(self):
+        self.session.execute(text("""
+            INSERT INTO lawyers
+                (id, name, specialization, experience, location, languages,
+                 is_active, is_demo, auth_user_id)
+            VALUES
+                (13, 'Second Advocate', 'Criminal Law', 5, 'Mysuru', 'English', 1, 0, :user_id)
+        """), {"user_id": self.second_lawyer_account.id})
+        self.session.commit()
+
+        dataset_path = Path(self.photo_dir.name) / "historical_examples.csv"
+        with dataset_path.open("w", newline="", encoding="utf-8") as file:
+            writer = csv.DictWriter(
+                file,
+                fieldnames=[
+                    "case_id",
+                    "case_category",
+                    "case_sub_category",
+                    "case_stage",
+                    "case_status",
+                    "filing_date",
+                    "disposal_date",
+                    "last_hearing_date",
+                    "number_of_hearings",
+                    "jurisdiction",
+                    "court_level",
+                    "court_type",
+                    "resolution_type",
+                ],
+            )
+            writer.writeheader()
+            writer.writerows([
+                {
+                    "case_id": "F1",
+                    "case_category": "Family",
+                    "case_sub_category": "Family sample 1",
+                    "case_status": "Disposed",
+                    "filing_date": "2025-01-01",
+                    "disposal_date": "2025-02-01",
+                    "last_hearing_date": "2025-01-15",
+                    "number_of_hearings": 3,
+                    "court_type": "Family Court",
+                    "court_level": "District",
+                    "resolution_type": "Settled",
+                },
+                {
+                    "case_id": "F2",
+                    "case_category": "Family",
+                    "case_sub_category": "Family sample 2",
+                    "case_status": "Pending",
+                    "filing_date": "2025-02-01",
+                    "last_hearing_date": "2025-02-10",
+                    "number_of_hearings": 2,
+                    "court_type": "Civil Court",
+                    "court_level": "High Court",
+                    "resolution_type": "Not Yet Resolved",
+                },
+                {
+                    "case_id": "C1",
+                    "case_category": "Criminal",
+                    "case_sub_category": "Criminal sample",
+                    "case_status": "Disposed",
+                    "filing_date": "2025-03-01",
+                    "disposal_date": "2025-04-01",
+                    "last_hearing_date": "2025-03-15",
+                    "number_of_hearings": 4,
+                    "court_type": "Criminal Court",
+                    "court_level": "District",
+                    "resolution_type": "Acquitted",
+                },
+            ])
+        dataset_patch = patch.object(
+            profile_routes,
+            "HISTORICAL_CASE_DATASET_PATH",
+            dataset_path,
+        )
+        dataset_patch.start()
+        self.addCleanup(dataset_patch.stop)
+
+        first_overview = self.client.get(
+            "/api/v1/lawyer/analytics/overview",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(first_overview.status_code, 200, first_overview.text)
+        first_data = first_overview.json()
+        self.assertEqual(first_data["total_cases"], 2)
+        self.assertEqual(first_data["source"]["case_count"], 2)
+        self.assertEqual(
+            first_data["source"]["scope"],
+            "specialization_matched_my_cases_historical_examples",
+        )
+        self.assertEqual(first_data["source"]["matched_category"], "Family")
+        self.assertEqual(first_data["completed_cases"], 1)
+        self.assertEqual(first_data["pending_cases"], 1)
+        self.assertEqual(first_data["average_duration_days"], 31)
+        self.assertEqual(first_data["duration_case_count"], 1)
+        self.assertEqual(sum(row["count"] for row in first_data["court_distribution"]), 2)
+
+        second_overview = self.client.get(
+            "/api/v1/lawyer/analytics/overview",
+            headers=self.second_lawyer_headers,
+        )
+        self.assertEqual(second_overview.status_code, 200, second_overview.text)
+        self.assertEqual(second_overview.json()["total_cases"], 1)
+        self.assertEqual(
+            second_overview.json()["source"]["matched_category"],
+            "Criminal",
+        )
+
+        first_categories = self.client.get(
+            "/api/v1/lawyer/analytics/case-categories",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(first_categories.status_code, 200, first_categories.text)
+        self.assertEqual(first_categories.json()["total_cases"], 2)
+        self.assertEqual(sum(item["count"] for item in first_categories.json()["categories"]), 2)
+
+        first_trends = self.client.get(
+            "/api/v1/lawyer/analytics/case-trends",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(first_trends.status_code, 200, first_trends.text)
+        self.assertEqual(sum(item["filed"] for item in first_trends.json()["trends"]), 2)
+
+        hearings = self.client.get(
+            "/api/v1/lawyer/analytics/hearing-trends",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(hearings.status_code, 200, hearings.text)
+        self.assertTrue(hearings.json()["available"])
+        self.assertEqual(hearings.json()["total_reported_hearings"], 5)
+
+    def test_ml_report_uses_historical_examples_without_assignment_schema(self):
+        self.session.execute(text("DROP TABLE uploaded_case_statuses"))
+        self.session.commit()
+        response = self.client.get(
+            "/api/v1/lawyer/ml/my-case-history",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertTrue(response.json()["source"]["available"])
+        self.assertGreater(response.json()["source"]["case_count"], 10)
+        self.assertEqual(
+            response.json()["source"]["source"],
+            "my_cases_historical_examples",
+        )
 
     def test_customer_request_is_persisted_and_lawyer_decision_is_visible(self):
         self.session.execute(text("""

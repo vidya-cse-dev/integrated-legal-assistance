@@ -5,6 +5,7 @@ import MyCases from './MyCases'
 import Consultations from './Consultations'
 import LawyerProfile from './LawyerProfile'
 import AICaseAnalysis from './AICaseAnalysis'
+import LawyerAnalytics from './LawyerAnalytics'
 import PlatformNavbar from '../../components/PlatformNavbar'
 import { logout } from '../../user/authUtils'
 import '../LawyerDashboard.css'
@@ -187,6 +188,8 @@ function LawyerDashboard() {
                 </button>
               </div>
             </div>
+
+            <LawyerAnalytics />
 
             <div className="ai-analysis-button-container">
               <button

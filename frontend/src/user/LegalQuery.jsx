@@ -8,6 +8,7 @@ import { submitLegalChat } from './publicLegalChat.js'
 import {
   chooseRecommendedLawyer,
   fetchLawyerRecommendations,
+  viewRecommendedLawyer,
 } from './lawyerRecommendations.js'
 import { classifyUserIntent } from './userIntentClassification.js'
 import { API_BASE } from './apiBase.js'
@@ -51,6 +52,7 @@ function LegalQuery() {
   const [recommendationCategory, setRecommendationCategory] = useState('')
   const [recommendationsLoading, setRecommendationsLoading] = useState(false)
   const [recommendationsError, setRecommendationsError] = useState('')
+  const [consultationBudget, setConsultationBudget] = useState('')
   const [submittedQuestion, setSubmittedQuestion] = useState('')
   const [submittedCategory, setSubmittedCategory] = useState('')
   const [detectedIntent, setDetectedIntent] = useState('')
@@ -69,6 +71,38 @@ function LegalQuery() {
   const recommendationsRequest = useRef(null)
   const intentBypass = useRef(false)
   const queryForm = useRef(null)
+
+  function loadRecommendations(finalCategory, legalQuestion, answerLanguage, budget) {
+    recommendationsRequest.current?.abort()
+    setRecommendationsLoading(true)
+    setRecommendationsError('')
+    const recommendationController = new AbortController()
+    recommendationsRequest.current = recommendationController
+    fetchLawyerRecommendations(finalCategory, {
+      question: legalQuestion,
+      language: answerLanguage,
+      consultationBudget: budget || undefined,
+      signal: recommendationController.signal,
+    })
+      .then((recommendationData) => {
+        if (recommendationController.signal.aborted) return
+        setRecommendations(recommendationData.lawyers)
+        setRecommendationsMessage(recommendationData.message || '')
+      })
+      .catch((recommendationFailure) => {
+        if (recommendationController.signal.aborted) return
+        setRecommendationsError(
+          recommendationFailure.message ||
+            'Unable to load lawyer recommendations.'
+        )
+      })
+      .finally(() => {
+        if (recommendationsRequest.current === recommendationController) {
+          recommendationsRequest.current = null
+          setRecommendationsLoading(false)
+        }
+      })
+  }
 
   useEffect(() => {
     return () => recommendationsRequest.current?.abort()
@@ -330,32 +364,12 @@ function LegalQuery() {
         (returnedDocuments.length ? 'results_found' : 'insufficient_information')
     )
     setRecommendationCategory(finalCategory)
-    setRecommendationsLoading(true)
-    const recommendationController = new AbortController()
-    recommendationsRequest.current = recommendationController
-    fetchLawyerRecommendations(finalCategory, {
-      question: normalizedQuestion,
+    loadRecommendations(
+      finalCategory,
+      normalizedQuestion,
       language,
-      signal: recommendationController.signal,
-    })
-      .then((recommendationData) => {
-        if (recommendationController.signal.aborted) return
-        setRecommendations(recommendationData.lawyers)
-        setRecommendationsMessage(recommendationData.message || '')
-      })
-      .catch((recommendationFailure) => {
-        if (recommendationController.signal.aborted) return
-        setRecommendationsError(
-          recommendationFailure.message ||
-            'Unable to load lawyer recommendations.'
-        )
-      })
-      .finally(() => {
-        if (recommendationsRequest.current === recommendationController) {
-          recommendationsRequest.current = null
-          setRecommendationsLoading(false)
-        }
-      })
+      consultationBudget
+    )
   } catch (err) {
     setError(
       err.message ||
@@ -611,6 +625,29 @@ function LegalQuery() {
             Recommendations for <strong>{recommendationCategory}</strong>,
             ranked by relevance to your preferences.
           </p>
+          <label className="recommendation-budget">
+            Maximum consultation budget
+            <select
+              value={consultationBudget}
+              onChange={(event) => {
+                const nextBudget = event.target.value
+                setConsultationBudget(nextBudget)
+                if (submittedQuestion && recommendationCategory) {
+                  loadRecommendations(
+                    recommendationCategory,
+                    submittedQuestion,
+                    language,
+                    nextBudget
+                  )
+                }
+              }}
+            >
+              <option value="">Any budget</option>
+              {[500, 750, 1000, 1250, 1500, 1750, 2000, 2250].map((fee) => (
+                <option key={fee} value={fee}>Up to ₹{fee.toLocaleString('en-IN')}</option>
+              ))}
+            </select>
+          </label>
           {recommendationsLoading && (
             <p role="status">Loading recommended lawyers...</p>
           )}
@@ -648,6 +685,11 @@ function LegalQuery() {
                     )}
                     <h3>{lawyer.name}</h3>
                   </div>
+                  {lawyer.is_sample_data && (
+                    <p className="lawyer-sample-notice" role="note">
+                      Sample profile from demo data. This is not a verified advocate.
+                    </p>
+                  )}
                   <p><strong>Specialization:</strong> {lawyer.specialization}</p>
                   <p><strong>Priority match:</strong> {lawyer.priority_score}%</p>
                   <p>
@@ -664,7 +706,9 @@ function LegalQuery() {
                   )}
                   <p>
                     <strong>Verification:</strong>{' '}
-                    {lawyer.is_verified === null
+                    {lawyer.is_sample_data
+                      ? 'Sample profile; not verified'
+                      : lawyer.is_verified === null
                       ? 'Not listed'
                       : lawyer.is_verified
                         ? 'Verified'
@@ -679,13 +723,22 @@ function LegalQuery() {
                         ? 'Available'
                         : 'Currently unavailable')}
                   </p>
-                  <button
-                    type="button"
-                    className="submit-question"
-                    onClick={() => chooseRecommendedLawyer(lawyer)}
-                  >
-                    Request Consultation
-                  </button>
+                  <div className="recommended-lawyer-actions">
+                    <button
+                      type="button"
+                      className="recommended-view-profile"
+                      onClick={() => viewRecommendedLawyer(lawyer)}
+                    >
+                      View Profile
+                    </button>
+                    <button
+                      type="button"
+                      className="submit-question"
+                      onClick={() => chooseRecommendedLawyer(lawyer)}
+                    >
+                      Request Consultation
+                    </button>
+                  </div>
                 </article>
               ))}
             </div>

@@ -19,10 +19,12 @@ def list_lawyer_profiles(
     db: Session = Depends(get_db),
 ):
     lawyers = db.execute(text("""
-        SELECT l.id, l.name, l.specialization, l.auth_user_id, u.email AS auth_email
+        SELECT l.id, l.source_lawyer_id, l.name, l.specialization,
+               l.is_demo, l.auth_user_id, u.email AS auth_email,
+               u.is_active AS auth_is_active, u.created_at AS auth_created_at
         FROM lawyers AS l
         LEFT JOIN auth_users AS u ON u.id = l.auth_user_id
-        WHERE l.is_active = 1 AND l.is_demo = 0
+        WHERE l.is_active = 1
         ORDER BY l.name, l.id
     """)).mappings().all()
     accounts = db.execute(text("""

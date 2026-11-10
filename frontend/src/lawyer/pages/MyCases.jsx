@@ -7,6 +7,8 @@ function MyCases() {
   const { requests, loading, updatingId, error, updateStatus } = useConsultationRequests()
   const [uploadedCases, setUploadedCases] = useState([])
   const [uploadedCasesError, setUploadedCasesError] = useState('')
+  const [historicalExamples, setHistoricalExamples] = useState([])
+  const [historicalExamplesError, setHistoricalExamplesError] = useState('')
   const cases = requests.filter((request) => (
     request.status === 'Accepted' || request.status === 'Completed'
   ))
@@ -31,7 +33,26 @@ function MyCases() {
       }
     }
 
+    async function loadHistoricalExamples() {
+      const token = sessionStorage.getItem('access_token')
+      if (!token) return
+      try {
+        const response = await fetch(`${API_BASE}/api/v1/lawyer/historical-case-examples`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        const body = await response.json().catch(() => null)
+        if (!response.ok) throw new Error(body?.detail || 'Could not load historical case examples.')
+        if (active) {
+          setHistoricalExamples(body?.cases || [])
+          setHistoricalExamplesError('')
+        }
+      } catch (failure) {
+        if (active) setHistoricalExamplesError(failure.message || 'Could not load historical case examples.')
+      }
+    }
+
     loadUploadedCases()
+    loadHistoricalExamples()
     const intervalId = window.setInterval(loadUploadedCases, 15000)
     return () => {
       active = false
@@ -112,6 +133,46 @@ function MyCases() {
                   <div><dt>Court</dt><dd>{caseItem.court_name}</dd></div>
                   <div><dt>Filing date</dt><dd>{caseItem.filing_date || '—'}</dd></div>
                   <div><dt>Decision date</dt><dd>{caseItem.decision_date || '—'}</dd></div>
+                </dl>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+      <section className="lawyer-uploaded-cases">
+        {historicalExamplesError && (
+          <p className="lawyer-request-error" role="alert">{historicalExamplesError}</p>
+        )}
+        {historicalExamples.length > 0 && (
+          <div className="lawyer-request-grid">
+            {historicalExamples.map(caseItem => (
+              <article
+                className="lawyer-card lawyer-request-card"
+                key={caseItem.case_number}
+              >
+                <div className="lawyer-request-heading">
+                  <div>
+                    <h2>{caseItem.title}</h2>
+                    <p className="lawyer-request-id">
+                      {caseItem.case_number} · {caseItem.case_type}
+                    </p>
+                  </div>
+                  {caseItem.status && (
+                    <span className={`lawyer-request-status status-${caseItem.status.toLowerCase()}`}>
+                      {caseItem.status}
+                    </span>
+                  )}
+                </div>
+                <dl className="lawyer-request-details">
+                  <div><dt>Filing date</dt><dd>{caseItem.filing_date || '—'}</dd></div>
+                  <div>
+                    <dt>Court</dt>
+                    <dd>{[caseItem.court_level, caseItem.court_type].filter(Boolean).join(' · ') || '—'}</dd>
+                  </div>
+                  <div><dt>Jurisdiction</dt><dd>{caseItem.jurisdiction || '—'}</dd></div>
+                  <div><dt>Stage</dt><dd>{caseItem.stage || '—'}</dd></div>
+                  <div><dt>Hearings</dt><dd>{caseItem.number_of_hearings || '—'}</dd></div>
+                  <div><dt>Resolution</dt><dd>{caseItem.resolution_type || '—'}</dd></div>
                 </dl>
               </article>
             ))}

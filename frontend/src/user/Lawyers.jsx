@@ -3,23 +3,24 @@ import { useEffect, useState } from 'react'
 import './Lawyers.css'
 
 import { API_BASE } from './apiBase.js'
+import {
+  filterLawyerDirectory,
+  LAWYER_BUDGET_FILTERS,
+  LAWYER_EXPERIENCE_FILTERS,
+} from './lawyerDirectoryFilters.js'
 const avatarColors = ['blue', 'green', 'orange', 'pink', 'teal', 'purple']
-
-const budgetOptions = [
-  'Any Budget',
-  'Under ₹500',
-  '₹500–₹1,000',
-  '₹1,000–₹2,000',
-]
 
 function Lawyers() {
   const [lawyers, setLawyers] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [search, setSearch] = useState('')
-  const [specialization, setSpecialization] = useState('All Categories')
-  const [location, setLocation] = useState('All Locations')
-  const [budget, setBudget] = useState('Any Budget')
+  const [specialization, setSpecialization] = useState('')
+  const [location, setLocation] = useState('')
+  const [budget, setBudget] = useState('')
+  const [experience, setExperience] = useState('')
+  const [language, setLanguage] = useState('')
+  const [availability, setAvailability] = useState('')
   const [selectedLawyer, setSelectedLawyer] = useState(null)
 
   useEffect(() => {
@@ -34,12 +35,21 @@ function Lawyers() {
       })
       .then((body) => {
         if (!active) return
-        setLawyers(body.lawyers.map((lawyer, index) => ({
+        if (!Array.isArray(body?.lawyers)) {
+          throw new Error('The lawyer directory returned invalid profiles.')
+        }
+        const directoryLawyers = body.lawyers.map((lawyer, index) => ({
           ...lawyer,
           consultationFee: lawyer.consultation_fee,
           initials: lawyer.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase(),
           color: avatarColors[index % avatarColors.length],
-        })))
+        }))
+        setLawyers(directoryLawyers)
+        const selectedId = new URLSearchParams(window.location.search).get('lawyer_id')
+        const selected = directoryLawyers.find((lawyer) => (
+          String(lawyer.id) === selectedId
+        ))
+        if (selected) setSelectedLawyer(selected)
       })
       .catch((failure) => {
         if (active) setLoadError(failure.message)
@@ -54,44 +64,31 @@ function Lawyers() {
 
   const categories = [...new Set(lawyers.map((lawyer) => lawyer.specialization).filter(Boolean))]
   const locations = [...new Set(lawyers.map((lawyer) => lawyer.location).filter(Boolean))]
-
-  const filteredLawyers = lawyers.filter((lawyer) => {
-    const searchText = search.toLowerCase().trim()
-
-    const matchesSearch =
-      lawyer.name.toLowerCase().includes(searchText) ||
-      lawyer.specialization.toLowerCase().includes(searchText) ||
-      lawyer.location.toLowerCase().includes(searchText)
-
-    const matchesSpecialization =
-      specialization === 'All Categories' ||
-      lawyer.specialization === specialization
-
-    const matchesLocation =
-      location === 'All Locations' || lawyer.location === location
-
-    const fee = Number(lawyer.consultationFee)
-    const matchesBudget =
-      budget === 'Any Budget' ||
-      (lawyer.consultationFee != null && budget === 'Under ₹500' && fee < 500) ||
-      (budget === '₹500–₹1,000' &&
-        lawyer.consultationFee != null && fee >= 500 && fee <= 1000) ||
-      (budget === '₹1,000–₹2,000' &&
-        lawyer.consultationFee != null && fee > 1000 && fee <= 2000)
-
-    return (
-      matchesSearch &&
-      matchesSpecialization &&
-      matchesLocation &&
-      matchesBudget
-    )
+  const languages = [...new Set(lawyers.flatMap((lawyer) => (
+    String(lawyer.languages || '')
+      .split(/[,;/|]/)
+      .map((value) => value.trim())
+      .filter(Boolean)
+  )))]
+  const availabilities = [...new Set(lawyers.map((lawyer) => lawyer.availability).filter(Boolean))]
+  const filteredLawyers = filterLawyerDirectory(lawyers, {
+    search,
+    specialization,
+    city: location,
+    budget,
+    experience,
+    language,
+    availability,
   })
 
   function clearFilters() {
     setSearch('')
-    setSpecialization('All Categories')
-    setLocation('All Locations')
-    setBudget('Any Budget')
+    setSpecialization('')
+    setLocation('')
+    setBudget('')
+    setExperience('')
+    setLanguage('')
+    setAvailability('')
   }
 
   function requestConsultation(lawyer) {
@@ -173,7 +170,7 @@ function Lawyers() {
                 value={specialization}
                 onChange={(event) => setSpecialization(event.target.value)}
               >
-                <option>All Categories</option>
+                <option value="">All Categories</option>
                 {categories.map((category) => <option key={category}>{category}</option>)}
               </select>
             </label>
@@ -184,7 +181,7 @@ function Lawyers() {
                 value={location}
                 onChange={(event) => setLocation(event.target.value)}
               >
-                <option>All Locations</option>
+                <option value="">All Locations</option>
                 {locations.map((city) => <option key={city}>{city}</option>)}
               </select>
             </label>
@@ -195,9 +192,36 @@ function Lawyers() {
                 value={budget}
                 onChange={(event) => setBudget(event.target.value)}
               >
-                {budgetOptions.map((option) => (
-                  <option key={option}>{option}</option>
+                <option value="">Any Budget</option>
+                {LAWYER_BUDGET_FILTERS.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
+              </select>
+            </label>
+
+            <label>
+              Experience
+              <select value={experience} onChange={(event) => setExperience(event.target.value)}>
+                <option value="">Any Experience</option>
+                {LAWYER_EXPERIENCE_FILTERS.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </label>
+
+            <label>
+              Language
+              <select value={language} onChange={(event) => setLanguage(event.target.value)}>
+                <option value="">Any Language</option>
+                {languages.map((value) => <option key={value} value={value}>{value}</option>)}
+              </select>
+            </label>
+
+            <label>
+              Availability
+              <select value={availability} onChange={(event) => setAvailability(event.target.value)}>
+                <option value="">Any Availability</option>
+                {availabilities.map((value) => <option key={value} value={value}>{value}</option>)}
               </select>
             </label>
 
@@ -231,6 +255,12 @@ function Lawyers() {
                   </div>
 
                   <h3>{lawyer.name}</h3>
+                  {lawyer.lawyer_id && (
+                    <span className="lawyer-source-id">{lawyer.lawyer_id}</span>
+                  )}
+                  {lawyer.is_sample_data && (
+                    <span className="lawyer-sample-badge">Sample profile · not verified</span>
+                  )}
 
                   <span className="lawyer-specialty">
                     {lawyer.specialization}
@@ -347,6 +377,14 @@ function Lawyers() {
 
 
             <h2 id="profile-title">{selectedLawyer.name}</h2>
+            {selectedLawyer.lawyer_id && (
+              <p><strong>Profile ID:</strong> {selectedLawyer.lawyer_id}</p>
+            )}
+            {selectedLawyer.is_sample_data && (
+              <p className="lawyer-sample-notice" role="note">
+                Sample profile from demo data. This is not a verified advocate.
+              </p>
+            )}
 
             <p className="lawyer-specialty">
               {selectedLawyer.specialization}

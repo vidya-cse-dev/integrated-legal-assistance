@@ -1,0 +1,322 @@
+model,actual_label,predicted_label,count
+Public User: TF-IDF + Logistic Regression,Consumer Rights,Consumer Rights,4
+Public User: TF-IDF + Logistic Regression,Consumer Rights,Criminal Law,0
+Public User: TF-IDF + Logistic Regression,Consumer Rights,Cyber Law,0
+Public User: TF-IDF + Logistic Regression,Consumer Rights,Employment Law,0
+Public User: TF-IDF + Logistic Regression,Consumer Rights,Family Law,0
+Public User: TF-IDF + Logistic Regression,Consumer Rights,General,0
+Public User: TF-IDF + Logistic Regression,Consumer Rights,Property Law,1
+Public User: TF-IDF + Logistic Regression,Criminal Law,Consumer Rights,0
+Public User: TF-IDF + Logistic Regression,Criminal Law,Criminal Law,1
+Public User: TF-IDF + Logistic Regression,Criminal Law,Cyber Law,2
+Public User: TF-IDF + Logistic Regression,Criminal Law,Employment Law,1
+Public User: TF-IDF + Logistic Regression,Criminal Law,Family Law,0
+Public User: TF-IDF + Logistic Regression,Criminal Law,General,1
+Public User: TF-IDF + Logistic Regression,Criminal Law,Property Law,0
+Public User: TF-IDF + Logistic Regression,Cyber Law,Consumer Rights,0
+Public User: TF-IDF + Logistic Regression,Cyber Law,Criminal Law,0
+Public User: TF-IDF + Logistic Regression,Cyber Law,Cyber Law,3
+Public User: TF-IDF + Logistic Regression,Cyber Law,Employment Law,0
+Public User: TF-IDF + Logistic Regression,Cyber Law,Family Law,2
+Public User: TF-IDF + Logistic Regression,Cyber Law,General,0
+Public User: TF-IDF + Logistic Regression,Cyber Law,Property Law,0
+Public User: TF-IDF + Logistic Regression,Employment Law,Consumer Rights,1
+Public User: TF-IDF + Logistic Regression,Employment Law,Criminal Law,1
+Public User: TF-IDF + Logistic Regression,Employment Law,Cyber Law,0
+Public User: TF-IDF + Logistic Regression,Employment Law,Employment Law,3
+Public User: TF-IDF + Logistic Regression,Employment Law,Family Law,0
+Public User: TF-IDF + Logistic Regression,Employment Law,General,0
+Public User: TF-IDF + Logistic Regression,Employment Law,Property Law,0
+Public User: TF-IDF + Logistic Regression,Family Law,Consumer Rights,0
+Public User: TF-IDF + Logistic Regression,Family Law,Criminal Law,0
+Public User: TF-IDF + Logistic Regression,Family Law,Cyber Law,0
+Public User: TF-IDF + Logistic Regression,Family Law,Employment Law,0
+Public User: TF-IDF + Logistic Regression,Family Law,Family Law,4
+Public User: TF-IDF + Logistic Regression,Family Law,General,1
+Public User: TF-IDF + Logistic Regression,Family Law,Property Law,0
+Public User: TF-IDF + Logistic Regression,General,Consumer Rights,0
+Public User: TF-IDF + Logistic Regression,General,Criminal Law,0
+Public User: TF-IDF + Logistic Regression,General,Cyber Law,0
+Public User: TF-IDF + Logistic Regression,General,Employment Law,0
+Public User: TF-IDF + Logistic Regression,General,Family Law,0
+Public User: TF-IDF + Logistic Regression,General,General,5
+Public User: TF-IDF + Logistic Regression,General,Property Law,0
+Public User: TF-IDF + Logistic Regression,Property Law,Consumer Rights,0
+Public User: TF-IDF + Logistic Regression,Property Law,Criminal Law,0
+Public User: TF-IDF + Logistic Regression,Property Law,Cyber Law,1
+Public User: TF-IDF + Logistic Regression,Property Law,Employment Law,0
+Public User: TF-IDF + Logistic Regression,Property Law,Family Law,0
+Public User: TF-IDF + Logistic Regression,Property Law,General,0
+Public User: TF-IDF + Logistic Regression,Property Law,Property Law,4
+Public User: keyword rules + TF-IDF + Logistic Regression,Consumer Rights,Consumer Rights,5
+Public User: keyword rules + TF-IDF + Logistic Regression,Consumer Rights,Criminal Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Consumer Rights,Cyber Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Consumer Rights,Employment Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Consumer Rights,Family Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Consumer Rights,General,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Consumer Rights,Property Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Criminal Law,Consumer Rights,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Criminal Law,Criminal Law,3
+Public User: keyword rules + TF-IDF + Logistic Regression,Criminal Law,Cyber Law,2
+Public User: keyword rules + TF-IDF + Logistic Regression,Criminal Law,Employment Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Criminal Law,Family Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Criminal Law,General,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Criminal Law,Property Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Cyber Law,Consumer Rights,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Cyber Law,Criminal Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Cyber Law,Cyber Law,3
+Public User: keyword rules + TF-IDF + Logistic Regression,Cyber Law,Employment Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Cyber Law,Family Law,2
+Public User: keyword rules + TF-IDF + Logistic Regression,Cyber Law,General,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Cyber Law,Property Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Employment Law,Consumer Rights,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Employment Law,Criminal Law,1
+Public User: keyword rules + TF-IDF + Logistic Regression,Employment Law,Cyber Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Employment Law,Employment Law,4
+Public User: keyword rules + TF-IDF + Logistic Regression,Employment Law,Family Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Employment Law,General,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Employment Law,Property Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Family Law,Consumer Rights,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Family Law,Criminal Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Family Law,Cyber Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Family Law,Employment Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Family Law,Family Law,5
+Public User: keyword rules + TF-IDF + Logistic Regression,Family Law,General,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Family Law,Property Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,General,Consumer Rights,0
+Public User: keyword rules + TF-IDF + Logistic Regression,General,Criminal Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,General,Cyber Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,General,Employment Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,General,Family Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,General,General,5
+Public User: keyword rules + TF-IDF + Logistic Regression,General,Property Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Property Law,Consumer Rights,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Property Law,Criminal Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Property Law,Cyber Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Property Law,Employment Law,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Property Law,Family Law,1
+Public User: keyword rules + TF-IDF + Logistic Regression,Property Law,General,0
+Public User: keyword rules + TF-IDF + Logistic Regression,Property Law,Property Law,4
+Public User: intent TF-IDF + Logistic Regression,Legal Information,Legal Information,4
+Public User: intent TF-IDF + Logistic Regression,Legal Information,Lawyer Search,1
+Public User: intent TF-IDF + Logistic Regression,Legal Information,Consultation Request,0
+Public User: intent TF-IDF + Logistic Regression,Legal Information,General Legal Assistance,0
+Public User: intent TF-IDF + Logistic Regression,Lawyer Search,Legal Information,0
+Public User: intent TF-IDF + Logistic Regression,Lawyer Search,Lawyer Search,5
+Public User: intent TF-IDF + Logistic Regression,Lawyer Search,Consultation Request,0
+Public User: intent TF-IDF + Logistic Regression,Lawyer Search,General Legal Assistance,0
+Public User: intent TF-IDF + Logistic Regression,Consultation Request,Legal Information,0
+Public User: intent TF-IDF + Logistic Regression,Consultation Request,Lawyer Search,0
+Public User: intent TF-IDF + Logistic Regression,Consultation Request,Consultation Request,5
+Public User: intent TF-IDF + Logistic Regression,Consultation Request,General Legal Assistance,0
+Public User: intent TF-IDF + Logistic Regression,General Legal Assistance,Legal Information,0
+Public User: intent TF-IDF + Logistic Regression,General Legal Assistance,Lawyer Search,0
+Public User: intent TF-IDF + Logistic Regression,General Legal Assistance,Consultation Request,0
+Public User: intent TF-IDF + Logistic Regression,General Legal Assistance,General Legal Assistance,5
+Lawyer: aggregate case-category Random Forest,Banking/Finance,Banking/Finance,4
+Lawyer: aggregate case-category Random Forest,Banking/Finance,Consumer,0
+Lawyer: aggregate case-category Random Forest,Banking/Finance,Contract,2
+Lawyer: aggregate case-category Random Forest,Banking/Finance,Corporate,2
+Lawyer: aggregate case-category Random Forest,Banking/Finance,Criminal,3
+Lawyer: aggregate case-category Random Forest,Banking/Finance,Cyber,1
+Lawyer: aggregate case-category Random Forest,Banking/Finance,Family,0
+Lawyer: aggregate case-category Random Forest,Banking/Finance,Intellectual Property,0
+Lawyer: aggregate case-category Random Forest,Banking/Finance,Labour/Employment,0
+Lawyer: aggregate case-category Random Forest,Banking/Finance,Motor Vehicle,2
+Lawyer: aggregate case-category Random Forest,Banking/Finance,Property,1
+Lawyer: aggregate case-category Random Forest,Banking/Finance,Tax,1
+Lawyer: aggregate case-category Random Forest,Consumer,Banking/Finance,1
+Lawyer: aggregate case-category Random Forest,Consumer,Consumer,1
+Lawyer: aggregate case-category Random Forest,Consumer,Contract,1
+Lawyer: aggregate case-category Random Forest,Consumer,Corporate,1
+Lawyer: aggregate case-category Random Forest,Consumer,Criminal,2
+Lawyer: aggregate case-category Random Forest,Consumer,Cyber,2
+Lawyer: aggregate case-category Random Forest,Consumer,Family,3
+Lawyer: aggregate case-category Random Forest,Consumer,Intellectual Property,1
+Lawyer: aggregate case-category Random Forest,Consumer,Labour/Employment,0
+Lawyer: aggregate case-category Random Forest,Consumer,Motor Vehicle,0
+Lawyer: aggregate case-category Random Forest,Consumer,Property,0
+Lawyer: aggregate case-category Random Forest,Consumer,Tax,2
+Lawyer: aggregate case-category Random Forest,Contract,Banking/Finance,2
+Lawyer: aggregate case-category Random Forest,Contract,Consumer,1
+Lawyer: aggregate case-category Random Forest,Contract,Contract,0
+Lawyer: aggregate case-category Random Forest,Contract,Corporate,1
+Lawyer: aggregate case-category Random Forest,Contract,Criminal,1
+Lawyer: aggregate case-category Random Forest,Contract,Cyber,3
+Lawyer: aggregate case-category Random Forest,Contract,Family,1
+Lawyer: aggregate case-category Random Forest,Contract,Intellectual Property,0
+Lawyer: aggregate case-category Random Forest,Contract,Labour/Employment,1
+Lawyer: aggregate case-category Random Forest,Contract,Motor Vehicle,5
+Lawyer: aggregate case-category Random Forest,Contract,Property,0
+Lawyer: aggregate case-category Random Forest,Contract,Tax,1
+Lawyer: aggregate case-category Random Forest,Corporate,Banking/Finance,2
+Lawyer: aggregate case-category Random Forest,Corporate,Consumer,2
+Lawyer: aggregate case-category Random Forest,Corporate,Contract,2
+Lawyer: aggregate case-category Random Forest,Corporate,Corporate,2
+Lawyer: aggregate case-category Random Forest,Corporate,Criminal,1
+Lawyer: aggregate case-category Random Forest,Corporate,Cyber,0
+Lawyer: aggregate case-category Random Forest,Corporate,Family,0
+Lawyer: aggregate case-category Random Forest,Corporate,Intellectual Property,1
+Lawyer: aggregate case-category Random Forest,Corporate,Labour/Employment,1
+Lawyer: aggregate case-category Random Forest,Corporate,Motor Vehicle,0
+Lawyer: aggregate case-category Random Forest,Corporate,Property,1
+Lawyer: aggregate case-category Random Forest,Corporate,Tax,3
+Lawyer: aggregate case-category Random Forest,Criminal,Banking/Finance,0
+Lawyer: aggregate case-category Random Forest,Criminal,Consumer,3
+Lawyer: aggregate case-category Random Forest,Criminal,Contract,0
+Lawyer: aggregate case-category Random Forest,Criminal,Corporate,1
+Lawyer: aggregate case-category Random Forest,Criminal,Criminal,1
+Lawyer: aggregate case-category Random Forest,Criminal,Cyber,3
+Lawyer: aggregate case-category Random Forest,Criminal,Family,1
+Lawyer: aggregate case-category Random Forest,Criminal,Intellectual Property,0
+Lawyer: aggregate case-category Random Forest,Criminal,Labour/Employment,3
+Lawyer: aggregate case-category Random Forest,Criminal,Motor Vehicle,3
+Lawyer: aggregate case-category Random Forest,Criminal,Property,0
+Lawyer: aggregate case-category Random Forest,Criminal,Tax,3
+Lawyer: aggregate case-category Random Forest,Cyber,Banking/Finance,1
+Lawyer: aggregate case-category Random Forest,Cyber,Consumer,1
+Lawyer: aggregate case-category Random Forest,Cyber,Contract,1
+Lawyer: aggregate case-category Random Forest,Cyber,Corporate,1
+Lawyer: aggregate case-category Random Forest,Cyber,Criminal,2
+Lawyer: aggregate case-category Random Forest,Cyber,Cyber,1
+Lawyer: aggregate case-category Random Forest,Cyber,Family,2
+Lawyer: aggregate case-category Random Forest,Cyber,Intellectual Property,1
+Lawyer: aggregate case-category Random Forest,Cyber,Labour/Employment,0
+Lawyer: aggregate case-category Random Forest,Cyber,Motor Vehicle,3
+Lawyer: aggregate case-category Random Forest,Cyber,Property,3
+Lawyer: aggregate case-category Random Forest,Cyber,Tax,1
+Lawyer: aggregate case-category Random Forest,Family,Banking/Finance,1
+Lawyer: aggregate case-category Random Forest,Family,Consumer,2
+Lawyer: aggregate case-category Random Forest,Family,Contract,1
+Lawyer: aggregate case-category Random Forest,Family,Corporate,2
+Lawyer: aggregate case-category Random Forest,Family,Criminal,1
+Lawyer: aggregate case-category Random Forest,Family,Cyber,3
+Lawyer: aggregate case-category Random Forest,Family,Family,3
+Lawyer: aggregate case-category Random Forest,Family,Intellectual Property,1
+Lawyer: aggregate case-category Random Forest,Family,Labour/Employment,2
+Lawyer: aggregate case-category Random Forest,Family,Motor Vehicle,0
+Lawyer: aggregate case-category Random Forest,Family,Property,0
+Lawyer: aggregate case-category Random Forest,Family,Tax,1
+Lawyer: aggregate case-category Random Forest,Intellectual Property,Banking/Finance,0
+Lawyer: aggregate case-category Random Forest,Intellectual Property,Consumer,0
+Lawyer: aggregate case-category Random Forest,Intellectual Property,Contract,0
+Lawyer: aggregate case-category Random Forest,Intellectual Property,Corporate,4
+Lawyer: aggregate case-category Random Forest,Intellectual Property,Criminal,1
+Lawyer: aggregate case-category Random Forest,Intellectual Property,Cyber,2
+Lawyer: aggregate case-category Random Forest,Intellectual Property,Family,6
+Lawyer: aggregate case-category Random Forest,Intellectual Property,Intellectual Property,1
+Lawyer: aggregate case-category Random Forest,Intellectual Property,Labour/Employment,1
+Lawyer: aggregate case-category Random Forest,Intellectual Property,Motor Vehicle,1
+Lawyer: aggregate case-category Random Forest,Intellectual Property,Property,3
+Lawyer: aggregate case-category Random Forest,Intellectual Property,Tax,0
+Lawyer: aggregate case-category Random Forest,Labour/Employment,Banking/Finance,1
+Lawyer: aggregate case-category Random Forest,Labour/Employment,Consumer,2
+Lawyer: aggregate case-category Random Forest,Labour/Employment,Contract,1
+Lawyer: aggregate case-category Random Forest,Labour/Employment,Corporate,3
+Lawyer: aggregate case-category Random Forest,Labour/Employment,Criminal,3
+Lawyer: aggregate case-category Random Forest,Labour/Employment,Cyber,3
+Lawyer: aggregate case-category Random Forest,Labour/Employment,Family,1
+Lawyer: aggregate case-category Random Forest,Labour/Employment,Intellectual Property,0
+Lawyer: aggregate case-category Random Forest,Labour/Employment,Labour/Employment,2
+Lawyer: aggregate case-category Random Forest,Labour/Employment,Motor Vehicle,0
+Lawyer: aggregate case-category Random Forest,Labour/Employment,Property,0
+Lawyer: aggregate case-category Random Forest,Labour/Employment,Tax,1
+Lawyer: aggregate case-category Random Forest,Motor Vehicle,Banking/Finance,2
+Lawyer: aggregate case-category Random Forest,Motor Vehicle,Consumer,1
+Lawyer: aggregate case-category Random Forest,Motor Vehicle,Contract,1
+Lawyer: aggregate case-category Random Forest,Motor Vehicle,Corporate,2
+Lawyer: aggregate case-category Random Forest,Motor Vehicle,Criminal,2
+Lawyer: aggregate case-category Random Forest,Motor Vehicle,Cyber,3
+Lawyer: aggregate case-category Random Forest,Motor Vehicle,Family,2
+Lawyer: aggregate case-category Random Forest,Motor Vehicle,Intellectual Property,0
+Lawyer: aggregate case-category Random Forest,Motor Vehicle,Labour/Employment,1
+Lawyer: aggregate case-category Random Forest,Motor Vehicle,Motor Vehicle,2
+Lawyer: aggregate case-category Random Forest,Motor Vehicle,Property,0
+Lawyer: aggregate case-category Random Forest,Motor Vehicle,Tax,1
+Lawyer: aggregate case-category Random Forest,Property,Banking/Finance,4
+Lawyer: aggregate case-category Random Forest,Property,Consumer,1
+Lawyer: aggregate case-category Random Forest,Property,Contract,1
+Lawyer: aggregate case-category Random Forest,Property,Corporate,1
+Lawyer: aggregate case-category Random Forest,Property,Criminal,2
+Lawyer: aggregate case-category Random Forest,Property,Cyber,2
+Lawyer: aggregate case-category Random Forest,Property,Family,1
+Lawyer: aggregate case-category Random Forest,Property,Intellectual Property,0
+Lawyer: aggregate case-category Random Forest,Property,Labour/Employment,1
+Lawyer: aggregate case-category Random Forest,Property,Motor Vehicle,1
+Lawyer: aggregate case-category Random Forest,Property,Property,1
+Lawyer: aggregate case-category Random Forest,Property,Tax,2
+Lawyer: aggregate case-category Random Forest,Tax,Banking/Finance,1
+Lawyer: aggregate case-category Random Forest,Tax,Consumer,2
+Lawyer: aggregate case-category Random Forest,Tax,Contract,3
+Lawyer: aggregate case-category Random Forest,Tax,Corporate,1
+Lawyer: aggregate case-category Random Forest,Tax,Criminal,1
+Lawyer: aggregate case-category Random Forest,Tax,Cyber,2
+Lawyer: aggregate case-category Random Forest,Tax,Family,2
+Lawyer: aggregate case-category Random Forest,Tax,Intellectual Property,1
+Lawyer: aggregate case-category Random Forest,Tax,Labour/Employment,2
+Lawyer: aggregate case-category Random Forest,Tax,Motor Vehicle,1
+Lawyer: aggregate case-category Random Forest,Tax,Property,1
+Lawyer: aggregate case-category Random Forest,Tax,Tax,0
+Lawyer personal history (criminal law): subcategory Random Forest,Criminal Matter A,Criminal Matter A,0
+Lawyer personal history (criminal law): subcategory Random Forest,Criminal Matter A,Criminal Matter B,3
+Lawyer personal history (criminal law): subcategory Random Forest,Criminal Matter A,Criminal Matter C,1
+Lawyer personal history (criminal law): subcategory Random Forest,Criminal Matter B,Criminal Matter A,0
+Lawyer personal history (criminal law): subcategory Random Forest,Criminal Matter B,Criminal Matter B,5
+Lawyer personal history (criminal law): subcategory Random Forest,Criminal Matter B,Criminal Matter C,3
+Lawyer personal history (criminal law): subcategory Random Forest,Criminal Matter C,Criminal Matter A,3
+Lawyer personal history (criminal law): subcategory Random Forest,Criminal Matter C,Criminal Matter B,1
+Lawyer personal history (criminal law): subcategory Random Forest,Criminal Matter C,Criminal Matter C,2
+Lawyer personal history (consumer law): subcategory Random Forest,Consumer Matter A,Consumer Matter A,1
+Lawyer personal history (consumer law): subcategory Random Forest,Consumer Matter A,Consumer Matter B,3
+Lawyer personal history (consumer law): subcategory Random Forest,Consumer Matter A,Consumer Matter C,0
+Lawyer personal history (consumer law): subcategory Random Forest,Consumer Matter B,Consumer Matter A,2
+Lawyer personal history (consumer law): subcategory Random Forest,Consumer Matter B,Consumer Matter B,3
+Lawyer personal history (consumer law): subcategory Random Forest,Consumer Matter B,Consumer Matter C,1
+Lawyer personal history (consumer law): subcategory Random Forest,Consumer Matter C,Consumer Matter A,3
+Lawyer personal history (consumer law): subcategory Random Forest,Consumer Matter C,Consumer Matter B,0
+Lawyer personal history (consumer law): subcategory Random Forest,Consumer Matter C,Consumer Matter C,1
+Lawyer personal history (corporate law): subcategory Random Forest,Corporate Matter A,Corporate Matter A,0
+Lawyer personal history (corporate law): subcategory Random Forest,Corporate Matter A,Corporate Matter B,1
+Lawyer personal history (corporate law): subcategory Random Forest,Corporate Matter A,Corporate Matter C,3
+Lawyer personal history (corporate law): subcategory Random Forest,Corporate Matter B,Corporate Matter A,2
+Lawyer personal history (corporate law): subcategory Random Forest,Corporate Matter B,Corporate Matter B,0
+Lawyer personal history (corporate law): subcategory Random Forest,Corporate Matter B,Corporate Matter C,2
+Lawyer personal history (corporate law): subcategory Random Forest,Corporate Matter C,Corporate Matter A,2
+Lawyer personal history (corporate law): subcategory Random Forest,Corporate Matter C,Corporate Matter B,0
+Lawyer personal history (corporate law): subcategory Random Forest,Corporate Matter C,Corporate Matter C,5
+Lawyer personal history (cyber law): subcategory Random Forest,Cyber Matter A,Cyber Matter A,2
+Lawyer personal history (cyber law): subcategory Random Forest,Cyber Matter A,Cyber Matter B,1
+Lawyer personal history (cyber law): subcategory Random Forest,Cyber Matter A,Cyber Matter C,1
+Lawyer personal history (cyber law): subcategory Random Forest,Cyber Matter B,Cyber Matter A,1
+Lawyer personal history (cyber law): subcategory Random Forest,Cyber Matter B,Cyber Matter B,3
+Lawyer personal history (cyber law): subcategory Random Forest,Cyber Matter B,Cyber Matter C,2
+Lawyer personal history (cyber law): subcategory Random Forest,Cyber Matter C,Cyber Matter A,0
+Lawyer personal history (cyber law): subcategory Random Forest,Cyber Matter C,Cyber Matter B,4
+Lawyer personal history (cyber law): subcategory Random Forest,Cyber Matter C,Cyber Matter C,3
+Lawyer personal history (employment law): subcategory Random Forest,Labour/Employment Matter A,Labour/Employment Matter A,3
+Lawyer personal history (employment law): subcategory Random Forest,Labour/Employment Matter A,Labour/Employment Matter B,1
+Lawyer personal history (employment law): subcategory Random Forest,Labour/Employment Matter A,Labour/Employment Matter C,4
+Lawyer personal history (employment law): subcategory Random Forest,Labour/Employment Matter B,Labour/Employment Matter A,3
+Lawyer personal history (employment law): subcategory Random Forest,Labour/Employment Matter B,Labour/Employment Matter B,1
+Lawyer personal history (employment law): subcategory Random Forest,Labour/Employment Matter B,Labour/Employment Matter C,0
+Lawyer personal history (employment law): subcategory Random Forest,Labour/Employment Matter C,Labour/Employment Matter A,3
+Lawyer personal history (employment law): subcategory Random Forest,Labour/Employment Matter C,Labour/Employment Matter B,2
+Lawyer personal history (employment law): subcategory Random Forest,Labour/Employment Matter C,Labour/Employment Matter C,0
+Lawyer personal history (family law): subcategory Random Forest,Family Matter A,Family Matter A,5
+Lawyer personal history (family law): subcategory Random Forest,Family Matter A,Family Matter B,0
+Lawyer personal history (family law): subcategory Random Forest,Family Matter A,Family Matter C,2
+Lawyer personal history (family law): subcategory Random Forest,Family Matter B,Family Matter A,1
+Lawyer personal history (family law): subcategory Random Forest,Family Matter B,Family Matter B,4
+Lawyer personal history (family law): subcategory Random Forest,Family Matter B,Family Matter C,1
+Lawyer personal history (family law): subcategory Random Forest,Family Matter C,Family Matter A,1
+Lawyer personal history (family law): subcategory Random Forest,Family Matter C,Family Matter B,2
+Lawyer personal history (family law): subcategory Random Forest,Family Matter C,Family Matter C,2
+Lawyer personal history (property law): subcategory Random Forest,Property Matter A,Property Matter A,1
+Lawyer personal history (property law): subcategory Random Forest,Property Matter A,Property Matter B,3
+Lawyer personal history (property law): subcategory Random Forest,Property Matter A,Property Matter C,2
+Lawyer personal history (property law): subcategory Random Forest,Property Matter B,Property Matter A,5
+Lawyer personal history (property law): subcategory Random Forest,Property Matter B,Property Matter B,2
+Lawyer personal history (property law): subcategory Random Forest,Property Matter B,Property Matter C,0
+Lawyer personal history (property law): subcategory Random Forest,Property Matter C,Property Matter A,1
+Lawyer personal history (property law): subcategory Random Forest,Property Matter C,Property Matter B,2
+Lawyer personal history (property law): subcategory Random Forest,Property Matter C,Property Matter C,2

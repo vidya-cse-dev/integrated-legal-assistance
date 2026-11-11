@@ -58,6 +58,24 @@ python -m app.lawyer.ml.train_models --as-of-date 2026-11-10
 python -m pytest tests/test_lawyer_ml.py -q
 ```
 
+## ML evaluation
+
+From the project root, evaluate the implemented Public User, Lawyer, and
+Court/Admin models and analytics with:
+
+```powershell
+python evaluation/evaluate_all_models.py
+```
+
+The evaluator writes timestamped CSV, JSON, TXT, confusion-matrix, comparison,
+and feature-importance reports under `evaluation/results/`. It uses local
+datasets and saved artifacts only; it does not call external model APIs. Install
+backend requirements first if needed:
+
+```powershell
+python -m pip install -r backend/requirements.txt
+```
+
 Omit `--as-of-date` to use the current date. Compatible case CSVs can be
 combined by repeating `--input <path>`; duplicate IDs with conflicting records
 are excluded rather than selected arbitrarily. The duration model derives days

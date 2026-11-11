@@ -1,0 +1,2855 @@
+{
+  "schema_version": 1,
+  "run_id": "20261111T161729.152745Z",
+  "evaluated_at": "2026-11-11T16:17:48.950689+00:00",
+  "project_root": "C:\\Projects\\integrated-legal-assistance",
+  "environment": {
+    "python": "3.14.5",
+    "pandas": "3.0.2",
+    "numpy": "2.4.4",
+    "scikit_learn": "1.9.1",
+    "matplotlib": "3.10.9",
+    "random_state": 42,
+    "test_size": 0.2,
+    "cross_validation_splits": 3
+  },
+  "total_run_time_seconds": 19.800651099998504,
+  "algorithm_inventory": [
+    {
+      "layer": "Public User",
+      "algorithm": "Curated keyword matching",
+      "purpose": "Rule-first legal-query category classification in English and selected Indic scripts",
+      "evaluation": "Evaluated as part of the rule-plus-logistic-regression holdout; rules are design-contaminated by synthetic seed set.",
+      "status": "evaluated"
+    },
+    {
+      "layer": "Public User",
+      "algorithm": "TF-IDF + Logistic Regression",
+      "purpose": "Legal-query category classification",
+      "evaluation": "Stratified holdout with training-only vectorizer and inner CV.",
+      "status": "evaluated"
+    },
+    {
+      "layer": "Public User",
+      "algorithm": "TF-IDF + Logistic Regression",
+      "purpose": "User intent classification",
+      "evaluation": "Stratified holdout and 3-fold cross-validation on manual synthetic seed set.",
+      "status": "evaluated"
+    },
+    {
+      "layer": "Public User",
+      "algorithm": "Sentence-Transformer embeddings + FAISS inner-product search",
+      "purpose": "Semantic legal document retrieval",
+      "evaluation": "Runtime/index diagnostics only; no relevance labels for Precision@K/Recall@K/MRR.",
+      "status": "runtime_only_no_relevance_labels"
+    },
+    {
+      "layer": "Public User",
+      "algorithm": "RAG / configured generative model",
+      "purpose": "Generate legal information using retrieved context",
+      "evaluation": "Not scored: no verified references/human judgments; external API deliberately not called.",
+      "status": "not_evaluable_no_reference_answers"
+    },
+    {
+      "layer": "Lawyer",
+      "algorithm": "RandomForestRegressor",
+      "purpose": "Aggregate and specialization-scoped case duration estimation",
+      "evaluation": "Held-out regression metrics where resolved date labels exist; non-attributed samples labeled explicitly.",
+      "status": "see individual Lawyer regression rows"
+    },
+    {
+      "layer": "Lawyer",
+      "algorithm": "RandomForestClassifier",
+      "purpose": "Aggregate case category and specialization subcategory classification",
+      "evaluation": "Held-out classification metrics, confusion matrices, and baseline where labels support it.",
+      "status": "see individual Lawyer classification rows"
+    },
+    {
+      "layer": "Lawyer",
+      "algorithm": "Case outcome prediction",
+      "purpose": "Predict a case's legal disposition/outcome",
+      "evaluation": "No reliable labeled outcome target or supported production outcome classifier is available.",
+      "status": "not_evaluable_no_reliable_outcome_labels"
+    },
+    {
+      "layer": "Lawyer",
+      "algorithm": "Weighted specialization/location ranking",
+      "purpose": "Rank lawyers for a query",
+      "evaluation": "Runtime and coverage only; relevance-ranking metrics lack ground truth.",
+      "status": "runtime_and_coverage_only"
+    },
+    {
+      "layer": "Lawyer",
+      "algorithm": "Pandas case analytics",
+      "purpose": "Summarize cases, status, category, filing trends, duration, court and hearings",
+      "evaluation": "Completeness, data quality, processing time; not a predictive model.",
+      "status": "data_quality_and_runtime_only"
+    },
+    {
+      "layer": "Court",
+      "algorithm": "RandomForestRegressor duration variants",
+      "purpose": "Estimate duration at filing or from historical activity features",
+      "evaluation": "Held-out regression metrics, CV, baseline, feature importance, leakage warnings.",
+      "status": "see Court regression rows"
+    },
+    {
+      "layer": "Court",
+      "algorithm": "RandomForestRegressor Justice-source model",
+      "purpose": "Estimate duration from Justice 2018 case fields",
+      "evaluation": "Not reproducible because source CSV is absent: datasets/court/cleaned/justice_2018_training_candidate.csv.",
+      "status": "not_evaluable_missing_source_data"
+    },
+    {
+      "layer": "Court",
+      "algorithm": "K-Means",
+      "purpose": "Exploratory duration-only clustering",
+      "evaluation": "Silhouette, Davies-Bouldin, inertia, and cluster-size diagnostics.",
+      "status": "evaluated"
+    },
+    {
+      "layer": "Court",
+      "algorithm": "Time-series analysis",
+      "purpose": "Descriptive monthly filing and disposition counts; no forecasting model",
+      "evaluation": "Data completeness and monthly summary only; MAE/RMSE/MAPE are not applicable.",
+      "status": "descriptive_only_no_forecast"
+    },
+    {
+      "layer": "Court",
+      "algorithm": "Pearson correlation analysis",
+      "purpose": "Exploratory numeric feature correlations",
+      "evaluation": "Descriptive association only; not a predictive algorithm.",
+      "status": "descriptive_only"
+    },
+    {
+      "layer": "Court",
+      "algorithm": "Random Forest pendency-risk classifier",
+      "purpose": "Pendency-risk classification",
+      "evaluation": "No implemented classifier or reliable risk labels found in the repository.",
+      "status": "not_implemented_or_no_labeled_target"
+    },
+    {
+      "layer": "All",
+      "algorithm": "SHAP explainability",
+      "purpose": "Local/global feature attribution",
+      "evaluation": "SHAP is not implemented; Random Forest impurity importances are exported where available.",
+      "status": "not_implemented"
+    }
+  ],
+  "evaluations": [
+    {
+      "name": "Public User: TF-IDF + Logistic Regression",
+      "layer": "Public User",
+      "task": "classification",
+      "purpose": "English legal-query category classification",
+      "status": "evaluated",
+      "source_rows": 140,
+      "training_rows": 105,
+      "test_rows": 35,
+      "features": [
+        "question (word and bigram TF-IDF)"
+      ],
+      "target_unit": null,
+      "training_time_seconds": 0.21787420008331537,
+      "prediction_time_ms_total": 1.6241999110206962,
+      "prediction_time_ms_per_row": 0.046405711743448465,
+      "model_size_bytes": 133236,
+      "artifact_path": "backend/app/user/legal_query_classifier_v2.joblib",
+      "model_sha256": "345f7c60c857486c3342536946e9bd37160b5edba1abecdbc39b381e42d8d2af",
+      "evaluation_protocol": "Stratified 75/25 holdout; C selected with 3-fold stratified CV inside the training split; vectorizer fit on training data only.",
+      "data_provenance": "140 synthetic starter examples; not real-world observations.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "vectorizer_fit_on_training_only": true,
+        "hyperparameter_selection_used_test_rows": false,
+        "warning": "Handwritten keyword rules were authored after inspecting this small seed dataset; integrated rule-plus-model scores are exploratory."
+      },
+      "metrics": {
+        "accuracy": 0.6857142857142857,
+        "precision_macro": 0.6758503401360544,
+        "recall_macro": 0.6857142857142857,
+        "f1_macro": 0.6654916512059369,
+        "precision_weighted": 0.6758503401360544,
+        "recall_weighted": 0.6857142857142857,
+        "f1_weighted": 0.665491651205937,
+        "per_class": {
+          "Consumer Rights": {
+            "precision": 0.8,
+            "recall": 0.8,
+            "f1-score": 0.8,
+            "support": 5.0
+          },
+          "Criminal Law": {
+            "precision": 0.5,
+            "recall": 0.2,
+            "f1-score": 0.2857142857142857,
+            "support": 5.0
+          },
+          "Cyber Law": {
+            "precision": 0.5,
+            "recall": 0.6,
+            "f1-score": 0.5454545454545454,
+            "support": 5.0
+          },
+          "Employment Law": {
+            "precision": 0.75,
+            "recall": 0.6,
+            "f1-score": 0.6666666666666666,
+            "support": 5.0
+          },
+          "Family Law": {
+            "precision": 0.6666666666666666,
+            "recall": 0.8,
+            "f1-score": 0.7272727272727273,
+            "support": 5.0
+          },
+          "General": {
+            "precision": 0.7142857142857143,
+            "recall": 1.0,
+            "f1-score": 0.8333333333333334,
+            "support": 5.0
+          },
+          "Property Law": {
+            "precision": 0.8,
+            "recall": 0.8,
+            "f1-score": 0.8,
+            "support": 5.0
+          },
+          "accuracy": 0.6857142857142857,
+          "macro avg": {
+            "precision": 0.6758503401360544,
+            "recall": 0.6857142857142857,
+            "f1-score": 0.6654916512059369,
+            "support": 35.0
+          },
+          "weighted avg": {
+            "precision": 0.6758503401360544,
+            "recall": 0.6857142857142857,
+            "f1-score": 0.665491651205937,
+            "support": 35.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            2,
+            1,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            3,
+            0,
+            2,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            3,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            4,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            4
+          ]
+        ],
+        "roc_auc_ovr_macro": 0.9352380952380953,
+        "majority_baseline_accuracy": 0.14285714285714285,
+        "beats_majority_baseline": true,
+        "best_parameters": {
+          "classifier__C": 8
+        },
+        "inner_cv_macro_f1_mean": 0.6805400948258091,
+        "inner_cv_macro_f1_std": 0.06964163709770976
+      },
+      "limitations": [
+        "The seed dataset is synthetic and only measures the narrow authored examples.",
+        "The existing deployed artifact is fitted on all seed rows, so it is not used for this holdout score.",
+        "A language translation stage and curated Indic-language rules are not evaluated by this English-only labeled set."
+      ],
+      "tfidf": {
+        "vocabulary_size": 1302,
+        "feature_dimensions": 1302,
+        "test_matrix_sparsity": 0.9940750493745886,
+        "training_processing_time_seconds": 0.21787420008331537
+      }
+    },
+    {
+      "name": "Public User: keyword rules + TF-IDF + Logistic Regression",
+      "layer": "Public User",
+      "task": "classification",
+      "purpose": "English rule-first legal-query classification path",
+      "status": "evaluated",
+      "source_rows": 140,
+      "training_rows": 105,
+      "test_rows": 35,
+      "features": [
+        "curated keyword rules",
+        "question (word and bigram TF-IDF)"
+      ],
+      "target_unit": null,
+      "training_time_seconds": 0.21787420008331537,
+      "prediction_time_ms_total": 673.9631000673398,
+      "prediction_time_ms_per_row": 19.256088573352567,
+      "model_size_bytes": 133236,
+      "artifact_path": "backend/app/user/legal_query_classifier_v2.joblib",
+      "model_sha256": "345f7c60c857486c3342536946e9bd37160b5edba1abecdbc39b381e42d8d2af",
+      "evaluation_protocol": "Same stratified holdout as base classifier; rule priority applied before training-fold-only Logistic Regression.",
+      "data_provenance": "140 synthetic starter examples; handwritten rules were tuned after seeing the seed examples.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "vectorizer_fit_on_training_only": true,
+        "keyword_rule_design_independent_of_test": false,
+        "keyword_rule_hits": 16,
+        "keyword_rule_hit_rate": 0.45714285714285713,
+        "warning": "Rule overlap with the synthetic test examples creates design leakage; do not treat this as independent performance."
+      },
+      "metrics": {
+        "accuracy": 0.8285714285714286,
+        "precision_macro": 0.8535714285714285,
+        "recall_macro": 0.8285714285714285,
+        "f1_macro": 0.8305250305250306,
+        "precision_weighted": 0.8535714285714285,
+        "recall_weighted": 0.8285714285714286,
+        "f1_weighted": 0.8305250305250306,
+        "per_class": {
+          "Consumer Rights": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 5.0
+          },
+          "Criminal Law": {
+            "precision": 0.75,
+            "recall": 0.6,
+            "f1-score": 0.6666666666666666,
+            "support": 5.0
+          },
+          "Cyber Law": {
+            "precision": 0.6,
+            "recall": 0.6,
+            "f1-score": 0.6,
+            "support": 5.0
+          },
+          "Employment Law": {
+            "precision": 1.0,
+            "recall": 0.8,
+            "f1-score": 0.8888888888888888,
+            "support": 5.0
+          },
+          "Family Law": {
+            "precision": 0.625,
+            "recall": 1.0,
+            "f1-score": 0.7692307692307693,
+            "support": 5.0
+          },
+          "General": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 5.0
+          },
+          "Property Law": {
+            "precision": 1.0,
+            "recall": 0.8,
+            "f1-score": 0.8888888888888888,
+            "support": 5.0
+          },
+          "accuracy": 0.8285714285714286,
+          "macro avg": {
+            "precision": 0.8535714285714285,
+            "recall": 0.8285714285714285,
+            "f1-score": 0.8305250305250306,
+            "support": 35.0
+          },
+          "weighted avg": {
+            "precision": 0.8535714285714285,
+            "recall": 0.8285714285714286,
+            "f1-score": 0.8305250305250306,
+            "support": 35.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            3,
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            3,
+            0,
+            2,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            4,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            5,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            4
+          ]
+        ],
+        "majority_baseline_accuracy": 0.14285714285714285,
+        "beats_majority_baseline": true
+      },
+      "limitations": [
+        "Combined rule and model performance is contaminated by keyword rules designed after inspecting these examples.",
+        "Do not interpret the held-out score as production accuracy."
+      ]
+    },
+    {
+      "name": "Public User: intent TF-IDF + Logistic Regression",
+      "layer": "Public User",
+      "task": "classification",
+      "purpose": "Intent classification for navigation and assistance routing",
+      "status": "evaluated",
+      "source_rows": 80,
+      "training_rows": 60,
+      "test_rows": 20,
+      "features": [
+        "utterance (word and bigram TF-IDF)"
+      ],
+      "target_unit": null,
+      "training_time_seconds": 0.006520400056615472,
+      "prediction_time_ms_total": 1.2208999833092093,
+      "prediction_time_ms_per_row": 0.06104499916546047,
+      "model_size_bytes": 31628,
+      "artifact_path": "backend/app/user/public_user_intent_classifier_v2.joblib",
+      "model_sha256": "a04867796bb2d236dc21cc6f98ae8a820dcf3520681a09af9a311edb22e5c1c1",
+      "evaluation_protocol": "Stratified 75/25 holdout, random_state=42; TF-IDF fit on training rows only.",
+      "data_provenance": "80 manually authored synthetic seed utterances; no real user requests.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "vectorizer_fit_on_training_only": true,
+        "label_source": "manual-seed"
+      },
+      "metrics": {
+        "accuracy": 0.95,
+        "precision_macro": 0.9583333333333334,
+        "recall_macro": 0.95,
+        "f1_macro": 0.9494949494949495,
+        "precision_weighted": 0.9583333333333334,
+        "recall_weighted": 0.95,
+        "f1_weighted": 0.9494949494949495,
+        "per_class": {
+          "Legal Information": {
+            "precision": 1.0,
+            "recall": 0.8,
+            "f1-score": 0.8888888888888888,
+            "support": 5.0
+          },
+          "Lawyer Search": {
+            "precision": 0.8333333333333334,
+            "recall": 1.0,
+            "f1-score": 0.9090909090909091,
+            "support": 5.0
+          },
+          "Consultation Request": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 5.0
+          },
+          "General Legal Assistance": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 5.0
+          },
+          "accuracy": 0.95,
+          "macro avg": {
+            "precision": 0.9583333333333334,
+            "recall": 0.95,
+            "f1-score": 0.9494949494949495,
+            "support": 20.0
+          },
+          "weighted avg": {
+            "precision": 0.9583333333333334,
+            "recall": 0.95,
+            "f1-score": 0.9494949494949495,
+            "support": 20.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            4,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            5,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            5
+          ]
+        ],
+        "roc_auc_ovr_macro_unavailable_reason": "Parameter 'labels' must be ordered",
+        "majority_baseline_accuracy": 0.25,
+        "beats_majority_baseline": true,
+        "cv_accuracy_mean": 0.8627730294396961,
+        "cv_accuracy_std": 0.07645119233633382,
+        "cv_f1_macro_mean": 0.8603271728271729,
+        "cv_f1_macro_std": 0.08080226809924414
+      },
+      "limitations": [
+        "Balanced class counts in short synthetic examples do not represent real traffic.",
+        "Indic-language translation and intent confidence calibration are not evaluated."
+      ],
+      "tfidf": {
+        "vocabulary_size": 540,
+        "feature_dimensions": 540,
+        "test_matrix_sparsity": 0.9826851851851852
+      }
+    },
+    {
+      "name": "Lawyer: aggregate case-duration Random Forest",
+      "layer": "Lawyer",
+      "task": "regression",
+      "purpose": "Historical filing-to-disposal duration regression",
+      "status": "evaluated",
+      "source_rows": 379,
+      "training_rows": 303,
+      "test_rows": 76,
+      "features": [
+        "case_category",
+        "case_sub_category",
+        "court_level",
+        "jurisdiction",
+        "court_type",
+        "filing_year",
+        "filing_month"
+      ],
+      "target_unit": "days",
+      "training_time_seconds": 0.2830121999140829,
+      "prediction_time_ms_total": 42.465200065635145,
+      "prediction_time_ms_per_row": 0.5587526324425677,
+      "model_size_bytes": 2349282,
+      "artifact_path": "backend/app/lawyer/ml/saved_models/case_duration_random_forest.joblib",
+      "model_sha256": "af559b655cb53baa2a199a2745932831f675345f2a8f896da29a251caeda9621",
+      "evaluation_protocol": "80/20 fixed-seed holdout; preprocessing fitted inside pipeline on training fold; 3-fold CV on eligible records.",
+      "data_provenance": "Historical case CSV provenance is not independently verified; lawyer_id is null for all rows, so results are aggregate dataset-only, not per-lawyer.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "excluded_target_or_post_outcome_features": [
+          "decision_date",
+          "disposal_date",
+          "duration_days",
+          "case_status",
+          "resolution_type",
+          "hearings"
+        ],
+        "saved_artifact_matches_reproducible_train_split": true
+      },
+      "metrics": {
+        "mae": 318.99496389747156,
+        "mse": 144172.94235330363,
+        "rmse": 379.70112240195397,
+        "r2": 0.1653429659912261,
+        "median_baseline": {
+          "mae": 361.9736842105263,
+          "mse": 177951.31578947368,
+          "rmse": 421.8427619261396,
+          "r2": -0.030209379169248596
+        },
+        "cv_fit_time_mean": 0.2533392906188965,
+        "cv_fit_time_std": 0.026550118261694566,
+        "cv_score_time_mean": 0.046990156173706055,
+        "cv_score_time_std": 0.002655806131057396,
+        "cv_r2_mean": 0.027789655056806823,
+        "cv_r2_std": 0.0549122229822971,
+        "cv_mae_mean": 304.7649967027232,
+        "cv_mae_std": 9.515858163403367,
+        "saved_artifact_match": true,
+        "eligible_duration_rows": 379,
+        "preprocessing_rows": 1000
+      },
+      "limitations": [
+        "Unverified synthetic/sample source provenance.",
+        "No lawyer-case links exist; do not interpret as lawyer-specific performance."
+      ]
+    },
+    {
+      "name": "Lawyer: aggregate case-category Random Forest",
+      "layer": "Lawyer",
+      "task": "classification",
+      "purpose": "Case category prediction from pre-outcome case metadata",
+      "status": "evaluated",
+      "source_rows": 1000,
+      "training_rows": 800,
+      "test_rows": 200,
+      "features": [
+        "case_complexity",
+        "court_level",
+        "jurisdiction",
+        "court_type"
+      ],
+      "target_unit": null,
+      "training_time_seconds": 0.6048367000184953,
+      "prediction_time_ms_total": 102.81970002688468,
+      "prediction_time_ms_per_row": 0.5140985001344234,
+      "model_size_bytes": 14783150,
+      "artifact_path": "backend/app/lawyer/ml/saved_models/case_category_random_forest.joblib",
+      "model_sha256": "449d2fc22caf971f498ac010a77bfcd808b3a9e5644e59132b95b7990a3fd55f",
+      "evaluation_protocol": "Stratified 80/20 fixed-seed holdout; preprocessing fitted within training fold; 3-fold stratified CV.",
+      "data_provenance": "Historical case CSV provenance is not independently verified; lawyer_id is null for all rows, so results are aggregate dataset-only, not per-lawyer.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "excluded_target_and_post_outcome_features": [
+          "case_category",
+          "case_sub_category",
+          "case_stage",
+          "case_status",
+          "resolution_type",
+          "decision_date",
+          "disposal_date",
+          "duration_days"
+        ],
+        "saved_artifact_matches_reproducible_train_split": true
+      },
+      "metrics": {
+        "accuracy": 0.09,
+        "precision_macro": 0.09293858066884382,
+        "recall_macro": 0.09103006699755926,
+        "f1_macro": 0.0881531694321734,
+        "precision_weighted": 0.09377150641755903,
+        "recall_weighted": 0.09,
+        "f1_weighted": 0.08772542246158543,
+        "per_class": {
+          "Banking/Finance": {
+            "precision": 0.21052631578947367,
+            "recall": 0.25,
+            "f1-score": 0.22857142857142856,
+            "support": 16.0
+          },
+          "Consumer": {
+            "precision": 0.0625,
+            "recall": 0.07142857142857142,
+            "f1-score": 0.06666666666666667,
+            "support": 14.0
+          },
+          "Contract": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 16.0
+          },
+          "Corporate": {
+            "precision": 0.09523809523809523,
+            "recall": 0.13333333333333333,
+            "f1-score": 0.1111111111111111,
+            "support": 15.0
+          },
+          "Criminal": {
+            "precision": 0.05,
+            "recall": 0.05555555555555555,
+            "f1-score": 0.05263157894736842,
+            "support": 18.0
+          },
+          "Cyber": {
+            "precision": 0.04,
+            "recall": 0.058823529411764705,
+            "f1-score": 0.047619047619047616,
+            "support": 17.0
+          },
+          "Family": {
+            "precision": 0.13636363636363635,
+            "recall": 0.17647058823529413,
+            "f1-score": 0.15384615384615385,
+            "support": 17.0
+          },
+          "Intellectual Property": {
+            "precision": 0.16666666666666666,
+            "recall": 0.05263157894736842,
+            "f1-score": 0.08,
+            "support": 19.0
+          },
+          "Labour/Employment": {
+            "precision": 0.14285714285714285,
+            "recall": 0.11764705882352941,
+            "f1-score": 0.12903225806451613,
+            "support": 17.0
+          },
+          "Motor Vehicle": {
+            "precision": 0.1111111111111111,
+            "recall": 0.11764705882352941,
+            "f1-score": 0.11428571428571428,
+            "support": 17.0
+          },
+          "Property": {
+            "precision": 0.1,
+            "recall": 0.058823529411764705,
+            "f1-score": 0.07407407407407407,
+            "support": 17.0
+          },
+          "Tax": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 17.0
+          },
+          "accuracy": 0.09,
+          "macro avg": {
+            "precision": 0.09293858066884382,
+            "recall": 0.09103006699755926,
+            "f1-score": 0.0881531694321734,
+            "support": 200.0
+          },
+          "weighted avg": {
+            "precision": 0.09377150641755903,
+            "recall": 0.09,
+            "f1-score": 0.08772542246158543,
+            "support": 200.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            4,
+            0,
+            2,
+            2,
+            3,
+            1,
+            0,
+            0,
+            0,
+            2,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            3,
+            1,
+            0,
+            0,
+            0,
+            2
+          ],
+          [
+            2,
+            1,
+            0,
+            1,
+            1,
+            3,
+            1,
+            0,
+            1,
+            5,
+            0,
+            1
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            1,
+            3
+          ],
+          [
+            0,
+            3,
+            0,
+            1,
+            1,
+            3,
+            1,
+            0,
+            3,
+            3,
+            0,
+            3
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            2,
+            1,
+            2,
+            1,
+            0,
+            3,
+            3,
+            1
+          ],
+          [
+            1,
+            2,
+            1,
+            2,
+            1,
+            3,
+            3,
+            1,
+            2,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            4,
+            1,
+            2,
+            6,
+            1,
+            1,
+            1,
+            3,
+            0
+          ],
+          [
+            1,
+            2,
+            1,
+            3,
+            3,
+            3,
+            1,
+            0,
+            2,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            1,
+            1,
+            2,
+            2,
+            3,
+            2,
+            0,
+            1,
+            2,
+            0,
+            1
+          ],
+          [
+            4,
+            1,
+            1,
+            1,
+            2,
+            2,
+            1,
+            0,
+            1,
+            1,
+            1,
+            2
+          ],
+          [
+            1,
+            2,
+            3,
+            1,
+            1,
+            2,
+            2,
+            1,
+            2,
+            1,
+            1,
+            0
+          ]
+        ],
+        "roc_auc_ovr_macro": 0.5065825185308238,
+        "majority_baseline_accuracy": 0.09375,
+        "beats_majority_baseline": false,
+        "cv_accuracy_mean": 0.0820011628394862,
+        "cv_accuracy_std": 0.001807941788885386,
+        "cv_f1_macro_mean": 0.08021768695447604,
+        "cv_f1_macro_std": 0.000842679623424218,
+        "saved_artifact_match": true
+      },
+      "limitations": [
+        "Unverified source provenance and unlinked lawyer IDs.",
+        "Prediction utility is poor if held-out performance does not beat majority baseline."
+      ]
+    },
+    {
+      "name": "Lawyer personal history (criminal law): duration Random Forest",
+      "layer": "Lawyer",
+      "task": "regression",
+      "purpose": "Per-specialization historical case duration estimate",
+      "status": "evaluated",
+      "source_rows": 31,
+      "training_rows": 24,
+      "test_rows": 7,
+      "features": [
+        "case_type",
+        "court_type",
+        "filing_year",
+        "filing_month"
+      ],
+      "target_unit": "days",
+      "training_time_seconds": 0.13450039993040264,
+      "prediction_time_ms_total": 36.511800019070506,
+      "prediction_time_ms_per_row": 5.215971431295786,
+      "model_size_bytes": null,
+      "artifact_path": null,
+      "model_sha256": null,
+      "evaluation_protocol": "80/20 fixed-seed holdout within one shared specialization-matched sample.",
+      "data_provenance": "90 shared historical examples of category Criminal; not lawyer-owned cases, because the source lawyer_id is null.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "excluded_outcome_fields": [
+          "decision_date",
+          "disposal_date",
+          "duration_days",
+          "case_status"
+        ],
+        "lawyer_case_attribution": false
+      },
+      "metrics": {
+        "mae": 322.0594472789116,
+        "mse": 151415.0213498669,
+        "rmse": 389.12083129776914,
+        "r2": -0.04060928022433696,
+        "median_baseline": {
+          "mae": 297.85714285714283,
+          "mse": 159396.42857142858,
+          "rmse": 399.2448228486233,
+          "r2": -0.09546200454430687
+        }
+      },
+      "limitations": [
+        "This is a shared specialization sample, not the lawyer's actual caseload.",
+        "Small sample; no per-lawyer or out-of-time validation."
+      ]
+    },
+    {
+      "name": "Lawyer personal history (criminal law): subcategory Random Forest",
+      "layer": "Lawyer",
+      "task": "classification",
+      "purpose": "Subcategory prediction within one specialization sample",
+      "status": "evaluated",
+      "source_rows": 90,
+      "training_rows": 72,
+      "test_rows": 18,
+      "features": [
+        "court_type",
+        "filing_year",
+        "filing_month"
+      ],
+      "target_unit": null,
+      "training_time_seconds": 0.29565139999613166,
+      "prediction_time_ms_total": 62.17059993650764,
+      "prediction_time_ms_per_row": 3.453922218694869,
+      "model_size_bytes": null,
+      "artifact_path": null,
+      "model_sha256": null,
+      "evaluation_protocol": "Stratified 80/20 fixed-seed holdout within one specialization sample.",
+      "data_provenance": "90 shared historical examples of category Criminal; not lawyer-owned cases, because the source lawyer_id is null.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "excluded_target_and_outcome_fields": [
+          "case_sub_category",
+          "case_status",
+          "decision_date",
+          "disposal_date",
+          "duration_days"
+        ],
+        "lawyer_case_attribution": false
+      },
+      "metrics": {
+        "accuracy": 0.3888888888888889,
+        "precision_macro": 0.2962962962962963,
+        "recall_macro": 0.3194444444444444,
+        "f1_macro": 0.30718954248366015,
+        "precision_weighted": 0.3580246913580247,
+        "recall_weighted": 0.3888888888888889,
+        "f1_weighted": 0.37254901960784315,
+        "per_class": {
+          "Criminal Matter A": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 4.0
+          },
+          "Criminal Matter B": {
+            "precision": 0.5555555555555556,
+            "recall": 0.625,
+            "f1-score": 0.5882352941176471,
+            "support": 8.0
+          },
+          "Criminal Matter C": {
+            "precision": 0.3333333333333333,
+            "recall": 0.3333333333333333,
+            "f1-score": 0.3333333333333333,
+            "support": 6.0
+          },
+          "accuracy": 0.3888888888888889,
+          "macro avg": {
+            "precision": 0.2962962962962963,
+            "recall": 0.3194444444444444,
+            "f1-score": 0.30718954248366015,
+            "support": 18.0
+          },
+          "weighted avg": {
+            "precision": 0.3580246913580247,
+            "recall": 0.3888888888888889,
+            "f1-score": 0.37254901960784315,
+            "support": 18.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            0,
+            3,
+            1
+          ],
+          [
+            0,
+            5,
+            3
+          ],
+          [
+            3,
+            1,
+            2
+          ]
+        ],
+        "roc_auc_ovr_macro": 0.41140873015873014,
+        "majority_baseline_accuracy": 0.4305555555555556,
+        "beats_majority_baseline": false
+      },
+      "limitations": [
+        "Shared, non-attributed examples; performance is not lawyer-specific.",
+        "Small specialty cohorts and generated labels require external validation."
+      ]
+    },
+    {
+      "name": "Lawyer personal history (consumer law): duration Random Forest",
+      "layer": "Lawyer",
+      "task": "regression",
+      "purpose": "Per-specialization historical case duration estimate",
+      "status": "evaluated",
+      "source_rows": 23,
+      "training_rows": 18,
+      "test_rows": 5,
+      "features": [
+        "case_type",
+        "court_type",
+        "filing_year",
+        "filing_month"
+      ],
+      "target_unit": "days",
+      "training_time_seconds": 0.1491625999333337,
+      "prediction_time_ms_total": 31.195600051432848,
+      "prediction_time_ms_per_row": 6.23912001028657,
+      "model_size_bytes": null,
+      "artifact_path": null,
+      "model_sha256": null,
+      "evaluation_protocol": "80/20 fixed-seed holdout within one shared specialization-matched sample.",
+      "data_provenance": "70 shared historical examples of category Consumer; not lawyer-owned cases, because the source lawyer_id is null.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "excluded_outcome_fields": [
+          "decision_date",
+          "disposal_date",
+          "duration_days",
+          "case_status"
+        ],
+        "lawyer_case_attribution": false
+      },
+      "metrics": {
+        "mae": 344.156130952381,
+        "mse": 191905.74661007302,
+        "rmse": 438.0704813270041,
+        "r2": -1.7997453695447163,
+        "median_baseline": {
+          "mae": 243.0,
+          "mse": 85185.0,
+          "rmse": 291.86469467888713,
+          "r2": -0.24277836134453779
+        }
+      },
+      "limitations": [
+        "This is a shared specialization sample, not the lawyer's actual caseload.",
+        "Small sample; no per-lawyer or out-of-time validation."
+      ]
+    },
+    {
+      "name": "Lawyer personal history (consumer law): subcategory Random Forest",
+      "layer": "Lawyer",
+      "task": "classification",
+      "purpose": "Subcategory prediction within one specialization sample",
+      "status": "evaluated",
+      "source_rows": 70,
+      "training_rows": 56,
+      "test_rows": 14,
+      "features": [
+        "court_type",
+        "filing_year",
+        "filing_month"
+      ],
+      "target_unit": null,
+      "training_time_seconds": 0.29782179999165237,
+      "prediction_time_ms_total": 69.59129997994751,
+      "prediction_time_ms_per_row": 4.970807141424822,
+      "model_size_bytes": null,
+      "artifact_path": null,
+      "model_sha256": null,
+      "evaluation_protocol": "Stratified 80/20 fixed-seed holdout within one specialization sample.",
+      "data_provenance": "70 shared historical examples of category Consumer; not lawyer-owned cases, because the source lawyer_id is null.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "excluded_target_and_outcome_fields": [
+          "case_sub_category",
+          "case_status",
+          "decision_date",
+          "disposal_date",
+          "duration_days"
+        ],
+        "lawyer_case_attribution": false
+      },
+      "metrics": {
+        "accuracy": 0.35714285714285715,
+        "precision_macro": 0.38888888888888884,
+        "recall_macro": 0.3333333333333333,
+        "f1_macro": 0.3444444444444444,
+        "precision_weighted": 0.4047619047619047,
+        "recall_weighted": 0.35714285714285715,
+        "f1_weighted": 0.36666666666666664,
+        "per_class": {
+          "Consumer Matter A": {
+            "precision": 0.16666666666666666,
+            "recall": 0.25,
+            "f1-score": 0.2,
+            "support": 4.0
+          },
+          "Consumer Matter B": {
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1-score": 0.5,
+            "support": 6.0
+          },
+          "Consumer Matter C": {
+            "precision": 0.5,
+            "recall": 0.25,
+            "f1-score": 0.3333333333333333,
+            "support": 4.0
+          },
+          "accuracy": 0.35714285714285715,
+          "macro avg": {
+            "precision": 0.38888888888888884,
+            "recall": 0.3333333333333333,
+            "f1-score": 0.3444444444444444,
+            "support": 14.0
+          },
+          "weighted avg": {
+            "precision": 0.4047619047619047,
+            "recall": 0.35714285714285715,
+            "f1-score": 0.36666666666666664,
+            "support": 14.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            1,
+            3,
+            0
+          ],
+          [
+            2,
+            3,
+            1
+          ],
+          [
+            3,
+            0,
+            1
+          ]
+        ],
+        "roc_auc_ovr_macro": 0.5375,
+        "majority_baseline_accuracy": 0.39285714285714285,
+        "beats_majority_baseline": false
+      },
+      "limitations": [
+        "Shared, non-attributed examples; performance is not lawyer-specific.",
+        "Small specialty cohorts and generated labels require external validation."
+      ]
+    },
+    {
+      "name": "Lawyer personal history (corporate law): duration Random Forest",
+      "layer": "Lawyer",
+      "task": "regression",
+      "purpose": "Per-specialization historical case duration estimate",
+      "status": "evaluated",
+      "source_rows": 25,
+      "training_rows": 20,
+      "test_rows": 5,
+      "features": [
+        "case_type",
+        "court_type",
+        "filing_year",
+        "filing_month"
+      ],
+      "target_unit": "days",
+      "training_time_seconds": 0.14023789996281266,
+      "prediction_time_ms_total": 30.438799993135035,
+      "prediction_time_ms_per_row": 6.087759998627007,
+      "model_size_bytes": null,
+      "artifact_path": null,
+      "model_sha256": null,
+      "evaluation_protocol": "80/20 fixed-seed holdout within one shared specialization-matched sample.",
+      "data_provenance": "75 shared historical examples of category Corporate; not lawyer-owned cases, because the source lawyer_id is null.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "excluded_outcome_fields": [
+          "decision_date",
+          "disposal_date",
+          "duration_days",
+          "case_status"
+        ],
+        "lawyer_case_attribution": false
+      },
+      "metrics": {
+        "mae": 332.8272857142857,
+        "mse": 158585.82889635488,
+        "rmse": 398.22836274724943,
+        "r2": -0.1400522551210237,
+        "median_baseline": {
+          "mae": 303.0,
+          "mse": 155745.0,
+          "rmse": 394.64541046362115,
+          "r2": -0.11962991718426497
+        }
+      },
+      "limitations": [
+        "This is a shared specialization sample, not the lawyer's actual caseload.",
+        "Small sample; no per-lawyer or out-of-time validation."
+      ]
+    },
+    {
+      "name": "Lawyer personal history (corporate law): subcategory Random Forest",
+      "layer": "Lawyer",
+      "task": "classification",
+      "purpose": "Subcategory prediction within one specialization sample",
+      "status": "evaluated",
+      "source_rows": 75,
+      "training_rows": 60,
+      "test_rows": 15,
+      "features": [
+        "court_type",
+        "filing_year",
+        "filing_month"
+      ],
+      "target_unit": null,
+      "training_time_seconds": 0.29331880004610866,
+      "prediction_time_ms_total": 69.38410003203899,
+      "prediction_time_ms_per_row": 4.625606668802599,
+      "model_size_bytes": null,
+      "artifact_path": null,
+      "model_sha256": null,
+      "evaluation_protocol": "Stratified 80/20 fixed-seed holdout within one specialization sample.",
+      "data_provenance": "75 shared historical examples of category Corporate; not lawyer-owned cases, because the source lawyer_id is null.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "excluded_target_and_outcome_fields": [
+          "case_sub_category",
+          "case_status",
+          "decision_date",
+          "disposal_date",
+          "duration_days"
+        ],
+        "lawyer_case_attribution": false
+      },
+      "metrics": {
+        "accuracy": 0.3333333333333333,
+        "precision_macro": 0.16666666666666666,
+        "recall_macro": 0.2380952380952381,
+        "f1_macro": 0.19607843137254902,
+        "precision_weighted": 0.23333333333333334,
+        "recall_weighted": 0.3333333333333333,
+        "f1_weighted": 0.27450980392156865,
+        "per_class": {
+          "Corporate Matter A": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 4.0
+          },
+          "Corporate Matter B": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 4.0
+          },
+          "Corporate Matter C": {
+            "precision": 0.5,
+            "recall": 0.7142857142857143,
+            "f1-score": 0.5882352941176471,
+            "support": 7.0
+          },
+          "accuracy": 0.3333333333333333,
+          "macro avg": {
+            "precision": 0.16666666666666666,
+            "recall": 0.2380952380952381,
+            "f1-score": 0.19607843137254902,
+            "support": 15.0
+          },
+          "weighted avg": {
+            "precision": 0.23333333333333334,
+            "recall": 0.3333333333333333,
+            "f1-score": 0.27450980392156865,
+            "support": 15.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            0,
+            5
+          ]
+        ],
+        "roc_auc_ovr_macro": 0.4805194805194805,
+        "majority_baseline_accuracy": 0.48333333333333334,
+        "beats_majority_baseline": false
+      },
+      "limitations": [
+        "Shared, non-attributed examples; performance is not lawyer-specific.",
+        "Small specialty cohorts and generated labels require external validation."
+      ]
+    },
+    {
+      "name": "Lawyer personal history (cyber law): duration Random Forest",
+      "layer": "Lawyer",
+      "task": "regression",
+      "purpose": "Per-specialization historical case duration estimate",
+      "status": "evaluated",
+      "source_rows": 31,
+      "training_rows": 24,
+      "test_rows": 7,
+      "features": [
+        "case_type",
+        "court_type",
+        "filing_year",
+        "filing_month"
+      ],
+      "target_unit": "days",
+      "training_time_seconds": 0.14905269991140813,
+      "prediction_time_ms_total": 30.84270004183054,
+      "prediction_time_ms_per_row": 4.406100005975792,
+      "model_size_bytes": null,
+      "artifact_path": null,
+      "model_sha256": null,
+      "evaluation_protocol": "80/20 fixed-seed holdout within one shared specialization-matched sample.",
+      "data_provenance": "83 shared historical examples of category Cyber; not lawyer-owned cases, because the source lawyer_id is null.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "excluded_outcome_fields": [
+          "decision_date",
+          "disposal_date",
+          "duration_days",
+          "case_status"
+        ],
+        "lawyer_case_attribution": false
+      },
+      "metrics": {
+        "mae": 339.17910714285716,
+        "mse": 185056.08272813866,
+        "rmse": 430.1814532591319,
+        "r2": -1.4502129414393634,
+        "median_baseline": {
+          "mae": 216.42857142857142,
+          "mse": 76082.14285714286,
+          "rmse": 275.8299165376063,
+          "r2": -0.007356517509727878
+        }
+      },
+      "limitations": [
+        "This is a shared specialization sample, not the lawyer's actual caseload.",
+        "Small sample; no per-lawyer or out-of-time validation."
+      ]
+    },
+    {
+      "name": "Lawyer personal history (cyber law): subcategory Random Forest",
+      "layer": "Lawyer",
+      "task": "classification",
+      "purpose": "Subcategory prediction within one specialization sample",
+      "status": "evaluated",
+      "source_rows": 83,
+      "training_rows": 66,
+      "test_rows": 17,
+      "features": [
+        "court_type",
+        "filing_year",
+        "filing_month"
+      ],
+      "target_unit": null,
+      "training_time_seconds": 0.29798229993321,
+      "prediction_time_ms_total": 64.57510008476675,
+      "prediction_time_ms_per_row": 3.7985352991039263,
+      "model_size_bytes": null,
+      "artifact_path": null,
+      "model_sha256": null,
+      "evaluation_protocol": "Stratified 80/20 fixed-seed holdout within one specialization sample.",
+      "data_provenance": "83 shared historical examples of category Cyber; not lawyer-owned cases, because the source lawyer_id is null.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "excluded_target_and_outcome_fields": [
+          "case_sub_category",
+          "case_status",
+          "decision_date",
+          "disposal_date",
+          "duration_days"
+        ],
+        "lawyer_case_attribution": false
+      },
+      "metrics": {
+        "accuracy": 0.47058823529411764,
+        "precision_macro": 0.5138888888888888,
+        "recall_macro": 0.4761904761904762,
+        "f1_macro": 0.4871794871794872,
+        "precision_weighted": 0.49509803921568624,
+        "recall_weighted": 0.47058823529411764,
+        "f1_weighted": 0.47575953458306397,
+        "per_class": {
+          "Cyber Matter A": {
+            "precision": 0.6666666666666666,
+            "recall": 0.5,
+            "f1-score": 0.5714285714285714,
+            "support": 4.0
+          },
+          "Cyber Matter B": {
+            "precision": 0.375,
+            "recall": 0.5,
+            "f1-score": 0.42857142857142855,
+            "support": 6.0
+          },
+          "Cyber Matter C": {
+            "precision": 0.5,
+            "recall": 0.42857142857142855,
+            "f1-score": 0.46153846153846156,
+            "support": 7.0
+          },
+          "accuracy": 0.47058823529411764,
+          "macro avg": {
+            "precision": 0.5138888888888888,
+            "recall": 0.4761904761904762,
+            "f1-score": 0.4871794871794872,
+            "support": 17.0
+          },
+          "weighted avg": {
+            "precision": 0.49509803921568624,
+            "recall": 0.47058823529411764,
+            "f1-score": 0.47575953458306397,
+            "support": 17.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            2,
+            1,
+            1
+          ],
+          [
+            1,
+            3,
+            2
+          ],
+          [
+            0,
+            4,
+            3
+          ]
+        ],
+        "roc_auc_ovr_macro": 0.6145798645798646,
+        "majority_baseline_accuracy": 0.3787878787878788,
+        "beats_majority_baseline": true
+      },
+      "limitations": [
+        "Shared, non-attributed examples; performance is not lawyer-specific.",
+        "Small specialty cohorts and generated labels require external validation."
+      ]
+    },
+    {
+      "name": "Lawyer personal history (employment law): duration Random Forest",
+      "layer": "Lawyer",
+      "task": "regression",
+      "purpose": "Per-specialization historical case duration estimate",
+      "status": "evaluated",
+      "source_rows": 36,
+      "training_rows": 28,
+      "test_rows": 8,
+      "features": [
+        "case_type",
+        "court_type",
+        "filing_year",
+        "filing_month"
+      ],
+      "target_unit": "days",
+      "training_time_seconds": 0.14349899999797344,
+      "prediction_time_ms_total": 31.944199930876493,
+      "prediction_time_ms_per_row": 3.9930249913595617,
+      "model_size_bytes": null,
+      "artifact_path": null,
+      "model_sha256": null,
+      "evaluation_protocol": "80/20 fixed-seed holdout within one shared specialization-matched sample.",
+      "data_provenance": "84 shared historical examples of category Labour/Employment; not lawyer-owned cases, because the source lawyer_id is null.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "excluded_outcome_fields": [
+          "decision_date",
+          "disposal_date",
+          "duration_days",
+          "case_status"
+        ],
+        "lawyer_case_attribution": false
+      },
+      "metrics": {
+        "mae": 417.8048660714286,
+        "mse": 198981.537511787,
+        "rmse": 446.07346649603244,
+        "r2": -0.27246386898025254,
+        "median_baseline": {
+          "mae": 420.0,
+          "mse": 213975.0,
+          "rmse": 462.5743183532782,
+          "r2": -0.36834532374100726
+        }
+      },
+      "limitations": [
+        "This is a shared specialization sample, not the lawyer's actual caseload.",
+        "Small sample; no per-lawyer or out-of-time validation."
+      ]
+    },
+    {
+      "name": "Lawyer personal history (employment law): subcategory Random Forest",
+      "layer": "Lawyer",
+      "task": "classification",
+      "purpose": "Subcategory prediction within one specialization sample",
+      "status": "evaluated",
+      "source_rows": 84,
+      "training_rows": 67,
+      "test_rows": 17,
+      "features": [
+        "court_type",
+        "filing_year",
+        "filing_month"
+      ],
+      "target_unit": null,
+      "training_time_seconds": 0.27714570006355643,
+      "prediction_time_ms_total": 66.36459997389466,
+      "prediction_time_ms_per_row": 3.9037999984643914,
+      "model_size_bytes": null,
+      "artifact_path": null,
+      "model_sha256": null,
+      "evaluation_protocol": "Stratified 80/20 fixed-seed holdout within one specialization sample.",
+      "data_provenance": "84 shared historical examples of category Labour/Employment; not lawyer-owned cases, because the source lawyer_id is null.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "excluded_target_and_outcome_fields": [
+          "case_sub_category",
+          "case_status",
+          "decision_date",
+          "disposal_date",
+          "duration_days"
+        ],
+        "lawyer_case_attribution": false
+      },
+      "metrics": {
+        "accuracy": 0.23529411764705882,
+        "precision_macro": 0.19444444444444442,
+        "recall_macro": 0.20833333333333334,
+        "f1_macro": 0.20098039215686278,
+        "precision_weighted": 0.2156862745098039,
+        "recall_weighted": 0.23529411764705882,
+        "f1_weighted": 0.22491349480968859,
+        "per_class": {
+          "Labour/Employment Matter A": {
+            "precision": 0.3333333333333333,
+            "recall": 0.375,
+            "f1-score": 0.35294117647058826,
+            "support": 8.0
+          },
+          "Labour/Employment Matter B": {
+            "precision": 0.25,
+            "recall": 0.25,
+            "f1-score": 0.25,
+            "support": 4.0
+          },
+          "Labour/Employment Matter C": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 5.0
+          },
+          "accuracy": 0.23529411764705882,
+          "macro avg": {
+            "precision": 0.19444444444444442,
+            "recall": 0.20833333333333334,
+            "f1-score": 0.20098039215686278,
+            "support": 17.0
+          },
+          "weighted avg": {
+            "precision": 0.2156862745098039,
+            "recall": 0.23529411764705882,
+            "f1-score": 0.22491349480968859,
+            "support": 17.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            3,
+            1,
+            4
+          ],
+          [
+            3,
+            1,
+            0
+          ],
+          [
+            3,
+            2,
+            0
+          ]
+        ],
+        "roc_auc_ovr_macro": 0.3040954415954416,
+        "majority_baseline_accuracy": 0.4626865671641791,
+        "beats_majority_baseline": false
+      },
+      "limitations": [
+        "Shared, non-attributed examples; performance is not lawyer-specific.",
+        "Small specialty cohorts and generated labels require external validation."
+      ]
+    },
+    {
+      "name": "Lawyer personal history (family law): duration Random Forest",
+      "layer": "Lawyer",
+      "task": "regression",
+      "purpose": "Per-specialization historical case duration estimate",
+      "status": "evaluated",
+      "source_rows": 41,
+      "training_rows": 32,
+      "test_rows": 9,
+      "features": [
+        "case_type",
+        "court_type",
+        "filing_year",
+        "filing_month"
+      ],
+      "target_unit": "days",
+      "training_time_seconds": 0.13811329996678978,
+      "prediction_time_ms_total": 31.828899984247983,
+      "prediction_time_ms_per_row": 3.53654444269422,
+      "model_size_bytes": null,
+      "artifact_path": null,
+      "model_sha256": null,
+      "evaluation_protocol": "80/20 fixed-seed holdout within one shared specialization-matched sample.",
+      "data_provenance": "86 shared historical examples of category Family; not lawyer-owned cases, because the source lawyer_id is null.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "excluded_outcome_fields": [
+          "decision_date",
+          "disposal_date",
+          "duration_days",
+          "case_status"
+        ],
+        "lawyer_case_attribution": false
+      },
+      "metrics": {
+        "mae": 268.0497817460318,
+        "mse": 89547.54876637968,
+        "rmse": 299.24496447957097,
+        "r2": 0.01185882920865955,
+        "median_baseline": {
+          "mae": 253.33333333333334,
+          "mse": 90800.0,
+          "rmse": 301.3303834663873,
+          "r2": -0.0019617459538991966
+        }
+      },
+      "limitations": [
+        "This is a shared specialization sample, not the lawyer's actual caseload.",
+        "Small sample; no per-lawyer or out-of-time validation."
+      ]
+    },
+    {
+      "name": "Lawyer personal history (family law): subcategory Random Forest",
+      "layer": "Lawyer",
+      "task": "classification",
+      "purpose": "Subcategory prediction within one specialization sample",
+      "status": "evaluated",
+      "source_rows": 86,
+      "training_rows": 68,
+      "test_rows": 18,
+      "features": [
+        "court_type",
+        "filing_year",
+        "filing_month"
+      ],
+      "target_unit": null,
+      "training_time_seconds": 0.2957530999556184,
+      "prediction_time_ms_total": 62.85730004310608,
+      "prediction_time_ms_per_row": 3.4920722246170044,
+      "model_size_bytes": null,
+      "artifact_path": null,
+      "model_sha256": null,
+      "evaluation_protocol": "Stratified 80/20 fixed-seed holdout within one specialization sample.",
+      "data_provenance": "86 shared historical examples of category Family; not lawyer-owned cases, because the source lawyer_id is null.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "excluded_target_and_outcome_fields": [
+          "case_sub_category",
+          "case_status",
+          "decision_date",
+          "disposal_date",
+          "duration_days"
+        ],
+        "lawyer_case_attribution": false
+      },
+      "metrics": {
+        "accuracy": 0.6111111111111112,
+        "precision_macro": 0.5936507936507937,
+        "recall_macro": 0.5936507936507937,
+        "f1_macro": 0.5936507936507937,
+        "precision_weighted": 0.6111111111111112,
+        "recall_weighted": 0.6111111111111112,
+        "f1_weighted": 0.6111111111111112,
+        "per_class": {
+          "Family Matter A": {
+            "precision": 0.7142857142857143,
+            "recall": 0.7142857142857143,
+            "f1-score": 0.7142857142857143,
+            "support": 7.0
+          },
+          "Family Matter B": {
+            "precision": 0.6666666666666666,
+            "recall": 0.6666666666666666,
+            "f1-score": 0.6666666666666666,
+            "support": 6.0
+          },
+          "Family Matter C": {
+            "precision": 0.4,
+            "recall": 0.4,
+            "f1-score": 0.4,
+            "support": 5.0
+          },
+          "accuracy": 0.6111111111111112,
+          "macro avg": {
+            "precision": 0.5936507936507937,
+            "recall": 0.5936507936507937,
+            "f1-score": 0.5936507936507937,
+            "support": 18.0
+          },
+          "weighted avg": {
+            "precision": 0.6111111111111112,
+            "recall": 0.6111111111111112,
+            "f1-score": 0.6111111111111112,
+            "support": 18.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            5,
+            0,
+            2
+          ],
+          [
+            1,
+            4,
+            1
+          ],
+          [
+            1,
+            2,
+            2
+          ]
+        ],
+        "roc_auc_ovr_macro": 0.7293188293188293,
+        "majority_baseline_accuracy": 0.36764705882352944,
+        "beats_majority_baseline": true
+      },
+      "limitations": [
+        "Shared, non-attributed examples; performance is not lawyer-specific.",
+        "Small specialty cohorts and generated labels require external validation."
+      ]
+    },
+    {
+      "name": "Lawyer personal history (property law): duration Random Forest",
+      "layer": "Lawyer",
+      "task": "regression",
+      "purpose": "Per-specialization historical case duration estimate",
+      "status": "evaluated",
+      "source_rows": 33,
+      "training_rows": 26,
+      "test_rows": 7,
+      "features": [
+        "case_type",
+        "court_type",
+        "filing_year",
+        "filing_month"
+      ],
+      "target_unit": "days",
+      "training_time_seconds": 0.14853450004011393,
+      "prediction_time_ms_total": 31.341399997472763,
+      "prediction_time_ms_per_row": 4.477342856781823,
+      "model_size_bytes": null,
+      "artifact_path": null,
+      "model_sha256": null,
+      "evaluation_protocol": "80/20 fixed-seed holdout within one shared specialization-matched sample.",
+      "data_provenance": "86 shared historical examples of category Property; not lawyer-owned cases, because the source lawyer_id is null.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "excluded_outcome_fields": [
+          "decision_date",
+          "disposal_date",
+          "duration_days",
+          "case_status"
+        ],
+        "lawyer_case_attribution": false
+      },
+      "metrics": {
+        "mae": 432.51321428571424,
+        "mse": 234157.94174624834,
+        "rmse": 483.8986895479759,
+        "r2": 0.11394224001743969,
+        "median_baseline": {
+          "mae": 480.0,
+          "mse": 293657.14285714284,
+          "rmse": 541.901414333957,
+          "r2": -0.11120378092855177
+        }
+      },
+      "limitations": [
+        "This is a shared specialization sample, not the lawyer's actual caseload.",
+        "Small sample; no per-lawyer or out-of-time validation."
+      ]
+    },
+    {
+      "name": "Lawyer personal history (property law): subcategory Random Forest",
+      "layer": "Lawyer",
+      "task": "classification",
+      "purpose": "Subcategory prediction within one specialization sample",
+      "status": "evaluated",
+      "source_rows": 86,
+      "training_rows": 68,
+      "test_rows": 18,
+      "features": [
+        "court_type",
+        "filing_year",
+        "filing_month"
+      ],
+      "target_unit": null,
+      "training_time_seconds": 0.3013104998972267,
+      "prediction_time_ms_total": 66.55910005792975,
+      "prediction_time_ms_per_row": 3.6977277809960976,
+      "model_size_bytes": null,
+      "artifact_path": null,
+      "model_sha256": null,
+      "evaluation_protocol": "Stratified 80/20 fixed-seed holdout within one specialization sample.",
+      "data_provenance": "86 shared historical examples of category Property; not lawyer-owned cases, because the source lawyer_id is null.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "excluded_target_and_outcome_fields": [
+          "case_sub_category",
+          "case_status",
+          "decision_date",
+          "disposal_date",
+          "duration_days"
+        ],
+        "lawyer_case_attribution": false
+      },
+      "metrics": {
+        "accuracy": 0.2777777777777778,
+        "precision_macro": 0.30952380952380953,
+        "recall_macro": 0.2841269841269841,
+        "f1_macro": 0.29466829466829464,
+        "precision_weighted": 0.29761904761904767,
+        "recall_weighted": 0.2777777777777778,
+        "f1_weighted": 0.2858499525166192,
+        "per_class": {
+          "Property Matter A": {
+            "precision": 0.14285714285714285,
+            "recall": 0.16666666666666666,
+            "f1-score": 0.15384615384615385,
+            "support": 6.0
+          },
+          "Property Matter B": {
+            "precision": 0.2857142857142857,
+            "recall": 0.2857142857142857,
+            "f1-score": 0.2857142857142857,
+            "support": 7.0
+          },
+          "Property Matter C": {
+            "precision": 0.5,
+            "recall": 0.4,
+            "f1-score": 0.4444444444444444,
+            "support": 5.0
+          },
+          "accuracy": 0.2777777777777778,
+          "macro avg": {
+            "precision": 0.30952380952380953,
+            "recall": 0.2841269841269841,
+            "f1-score": 0.29466829466829464,
+            "support": 18.0
+          },
+          "weighted avg": {
+            "precision": 0.29761904761904767,
+            "recall": 0.2777777777777778,
+            "f1-score": 0.2858499525166192,
+            "support": 18.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            1,
+            3,
+            2
+          ],
+          [
+            5,
+            2,
+            0
+          ],
+          [
+            1,
+            2,
+            2
+          ]
+        ],
+        "roc_auc_ovr_macro": 0.4474775224775225,
+        "majority_baseline_accuracy": 0.36764705882352944,
+        "beats_majority_baseline": false
+      },
+      "limitations": [
+        "Shared, non-attributed examples; performance is not lawyer-specific.",
+        "Small specialty cohorts and generated labels require external validation."
+      ]
+    },
+    {
+      "name": "Court: duration random forest Random Forest",
+      "layer": "Court",
+      "task": "regression",
+      "purpose": "Exploratory duration estimate using historical activity fields",
+      "status": "evaluated",
+      "source_rows": 506,
+      "training_rows": 404,
+      "test_rows": 102,
+      "features": [
+        "case_age_months",
+        "number_of_hearings",
+        "number_of_adjournments",
+        "document_count",
+        "case_complexity",
+        "case_category",
+        "case_stage",
+        "hearing_frequency",
+        "case_activity_frequency"
+      ],
+      "target_unit": "months",
+      "training_time_seconds": 0.10715210007037967,
+      "prediction_time_ms_total": 20.14979999512434,
+      "prediction_time_ms_per_row": 0.1975470587757288,
+      "model_size_bytes": 4866483,
+      "artifact_path": "datasets/court/models/random_forest_duration.joblib",
+      "model_sha256": "34a932d2ec76de8d9ebd646a79c5d30646492f0b1433b92aa418c4abc1def2e3",
+      "evaluation_protocol": "80/20 fixed-seed random holdout; preprocessing fitted on training split.",
+      "data_provenance": "court_admin_historical_case_dataset.csv; provenance not independently verified.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "features_available_at_case_filing": false,
+        "features_with_temporal_or_target_proxy_risk": [
+          "case_age_months",
+          "number_of_hearings",
+          "number_of_adjournments",
+          "document_count",
+          "case_stage",
+          "hearing_frequency",
+          "case_activity_frequency"
+        ],
+        "saved_artifact_matches_reproducible_train_split": false
+      },
+      "metrics": {
+        "mae": 12.837573387941035,
+        "mse": 213.20826327113966,
+        "rmse": 14.601652758203082,
+        "r2": -0.0691463005416717,
+        "median_baseline": {
+          "mae": 12.72549019607843,
+          "mse": 201.52450980392157,
+          "rmse": 14.195932861348759,
+          "r2": -0.010557380936659255
+        },
+        "saved_artifact_match": false,
+        "cv_fit_time_mean": 0.10765973726908366,
+        "cv_fit_time_std": 0.0009544875829761404,
+        "cv_score_time_mean": 0.03405618667602539,
+        "cv_score_time_std": 0.0011449501378312233,
+        "cv_r2_mean": -0.11474764575993983,
+        "cv_r2_std": 0.02032657492950131,
+        "cv_mae_mean": 12.402366704397727,
+        "cv_mae_std": 0.28351371481264553
+      },
+      "limitations": [
+        "Source provenance is not independently verified.",
+        "Random split is not future-year temporal validation.",
+        "Activity, stage, case-age, and hearing features may be measured after filing or encode realized duration; metrics are not a valid filing-time estimate."
+      ]
+    },
+    {
+      "name": "Court: filing time random forest Random Forest",
+      "layer": "Court",
+      "task": "regression",
+      "purpose": "Case duration estimate from filing-time metadata",
+      "status": "evaluated",
+      "source_rows": 506,
+      "training_rows": 404,
+      "test_rows": 102,
+      "features": [
+        "case_category",
+        "case_sub_category",
+        "case_complexity",
+        "court_level",
+        "jurisdiction",
+        "court_type"
+      ],
+      "target_unit": "months",
+      "training_time_seconds": 0.09778539999388158,
+      "prediction_time_ms_total": 20.439299987629056,
+      "prediction_time_ms_per_row": 0.2003852939963633,
+      "model_size_bytes": 4811523,
+      "artifact_path": "datasets/court/models/filing_duration_random_forest.joblib",
+      "model_sha256": "151ca9d3752c389604efcb44b9bf181494367689b3a8de2b05e8f97401ef18fc",
+      "evaluation_protocol": "80/20 fixed-seed random holdout; preprocessing fitted on training split.",
+      "data_provenance": "court_admin_historical_case_dataset.csv; provenance not independently verified.",
+      "leakage_check": {
+        "test_rows_used_for_fit": false,
+        "features_available_at_case_filing": true,
+        "features_with_temporal_or_target_proxy_risk": [],
+        "saved_artifact_matches_reproducible_train_split": false
+      },
+      "metrics": {
+        "mae": 12.863894802365392,
+        "mse": 214.50755719124777,
+        "rmse": 14.646076511859679,
+        "r2": -0.07566169195609018,
+        "median_baseline": {
+          "mae": 12.72549019607843,
+          "mse": 201.52450980392157,
+          "rmse": 14.195932861348759,
+          "r2": -0.010557380936659255
+        },
+        "saved_artifact_match": false,
+        "cv_fit_time_mean": 0.10875264803568523,
+        "cv_fit_time_std": 0.004701158813495895,
+        "cv_score_time_mean": 0.032409985860188804,
+        "cv_score_time_std": 0.000391382258767798,
+        "cv_r2_mean": -0.19703358389433778,
+        "cv_r2_std": 0.05091224820571915,
+        "cv_mae_mean": 12.714288853952317,
+        "cv_mae_std": 0.30450035696787114
+      },
+      "limitations": [
+        "Source provenance is not independently verified.",
+        "Random split is not future-year temporal validation."
+      ]
+    },
+    {
+      "name": "Court: Justice-source duration Random Forest",
+      "layer": "Court",
+      "task": "regression",
+      "purpose": "Case duration prediction from Justice 2018 records",
+      "status": "not_evaluable_missing_source_data",
+      "reason": "Required dataset is absent: datasets/court/cleaned/justice_2018_training_candidate.csv.",
+      "artifact_path": "datasets/court/models/justice_duration_random_forest.joblib",
+      "model_size_bytes": 4498579,
+      "archived_report_metrics_not_recomputed": {
+        "MAE_days": 61.799,
+        "RMSE_days": 105.171,
+        "R2": 0.3698
+      },
+      "data_provenance": "Old report/artifact exists, but its source rows are not present for a fresh test evaluation.",
+      "limitations": [
+        "Archived metrics are not current-run results and cannot be independently reproduced without the source dataset."
+      ]
+    },
+    {
+      "name": "Court: K-Means duration clustering",
+      "layer": "Court",
+      "task": "clustering",
+      "purpose": "Exploratory grouping of positive duration values",
+      "status": "evaluated",
+      "source_rows": 506,
+      "training_rows": 506,
+      "test_rows": null,
+      "features": [
+        "actual_case_duration_months"
+      ],
+      "target_unit": "months",
+      "training_time_seconds": 0.0816247999900952,
+      "prediction_time_ms_total": null,
+      "prediction_time_ms_per_row": null,
+      "model_size_bytes": null,
+      "evaluation_protocol": "Unsupervised internal validation on all usable duration values; no labels exist for external cluster validation.",
+      "data_provenance": "Historical case sample; source provenance not independently verified.",
+      "leakage_check": {
+        "supervised_target_leakage": "not_applicable",
+        "interpretation": "Clusters use the duration itself; groups do not imply case type, risk, or delay cause."
+      },
+      "metrics": {
+        "silhouette_score": 0.6090631738323854,
+        "davies_bouldin_index": 0.5028574721899579,
+        "inertia": 58.733855477683115,
+        "cluster_count": 3,
+        "cluster_sizes": {
+          "0": 170,
+          "1": 92,
+          "2": 244
+        },
+        "target_unit": "months",
+        "feature": "log1p(actual_case_duration_months), standardized"
+      },
+      "limitations": [
+        "One-dimensional clustering of the duration variable is exploratory only.",
+        "Silhouette and Davies-Bouldin score assess geometric separation, not legal meaning."
+      ]
+    },
+    {
+      "name": "Public User: weighted lawyer recommender",
+      "layer": "Public User",
+      "task": "ranking",
+      "purpose": "Prioritize lawyers using specialization, location, language, budget, experience, verification, availability",
+      "status": "runtime_and_coverage_only",
+      "source_rows": 100,
+      "candidate_results": 30,
+      "training_time_seconds": null,
+      "prediction_time_ms_per_query": 0.3647571595917855,
+      "data_provenance": "100 sample lawyer profiles; all are demo/sample records, not verified advocates.",
+      "evaluation_protocol": "Ran current ranking function for all supported legal categories against the supplied profile CSV.",
+      "metrics": {
+        "queries_run": 7,
+        "profiles": 100,
+        "average_query_latency_ms": 0.3647571595917855,
+        "p95_query_latency_ms": 0.47471007565036416,
+        "ranking_relevance_metrics": null
+      },
+      "leakage_check": {
+        "relevance_labels_available": false,
+        "precision_recall_ndcg_mrr_calculated": false
+      },
+      "limitations": [
+        "No labeled or human-reviewed query-to-lawyer relevance judgments; Precision@K, Recall@K, NDCG@K, and MRR cannot be calculated.",
+        "Synthetic/demo profiles and their listed experience or availability are not independently verified."
+      ]
+    },
+    {
+      "name": "Lawyer: weighted specialization/location ranking endpoint",
+      "layer": "Lawyer",
+      "task": "ranking",
+      "purpose": "Rank active profiles by specialization and location match",
+      "status": "runtime_and_coverage_only",
+      "source_rows": 100,
+      "candidate_results": 2000,
+      "training_time_seconds": null,
+      "prediction_time_ms_per_query": 0.2481939969584346,
+      "data_provenance": "100 sample lawyer profiles; all are demo/sample records, not verified advocates.",
+      "evaluation_protocol": "Called the actual Lawyer ranking endpoint function with an in-memory profile database for every profile's specialization/location pair.",
+      "metrics": {
+        "queries_run": 100,
+        "profiles": 100,
+        "profiles_ranked": 2000,
+        "average_query_latency_ms": 0.2481939969584346,
+        "p95_query_latency_ms": 0.3072250110562891,
+        "returned_scores_match_expected_weights": true,
+        "ranking_relevance_metrics": null
+      },
+      "leakage_check": {
+        "verified_experience_available": false,
+        "relevant_case_history_available": false,
+        "relevance_labels_available": false
+      },
+      "limitations": [
+        "No labeled or human-reviewed query-to-lawyer relevance judgments; ranking quality metrics cannot be calculated.",
+        "The endpoint intentionally does not score experience or case history because those data are not reliably verified or linked.",
+        "Synthetic/demo profiles are not independently verified."
+      ]
+    },
+    {
+      "name": "Lawyer: Pandas case analytics",
+      "layer": "Lawyer",
+      "task": "descriptive_analytics",
+      "purpose": "Status, category, filing trends, duration, court and hearing summaries",
+      "status": "data_quality_and_runtime_only",
+      "source_rows": 1000,
+      "training_time_seconds": null,
+      "processing_time_seconds": 0.019804200041107833,
+      "data_provenance": "Shared historical sample; no lawyer_id attribution in the file.",
+      "evaluation_protocol": "Recomputed category, status, filing-month and hearing summaries by case category.",
+      "metrics": {
+        "categories_processed": 12,
+        "mean_category_processing_ms": 1.6503500034256529,
+        "missing_cells": 1988,
+        "missing_lawyer_id_rows": 1000,
+        "exact_duplicate_rows": 0,
+        "invalid_filing_dates": 0
+      },
+      "limitations": [
+        "This is operational data processing, not a predictive model; classification/regression scores do not apply.",
+        "No analytics can be attributed to individual lawyers using this dataset."
+      ]
+    },
+    {
+      "name": "Public User: Sentence-Transformer + FAISS legal retrieval",
+      "layer": "Public User",
+      "task": "retrieval",
+      "status": "runtime_only_no_relevance_labels",
+      "purpose": "Retrieve legal document passages for RAG context",
+      "source_rows": 8,
+      "training_time_seconds": null,
+      "prediction_time_ms_per_query": 105.65578751266003,
+      "evaluation_protocol": "Local-only retrieval benchmark on eight synthetic legal-query examples; no remote model or API calls.",
+      "metrics": {
+        "queries_benchmarked": 8,
+        "mean_latency_ms": 105.65578751266003,
+        "p95_latency_ms": 350.481895037228,
+        "queries_with_context": 8,
+        "mean_top1_cosine_similarity": 0.40151720494031906,
+        "precision_at_k": null,
+        "recall_at_k": null,
+        "mrr": null
+      },
+      "limitations": [
+        "No labeled query-to-document relevance judgments; cosine similarity and context hit rate are not retrieval accuracy.",
+        "Synthetic query examples are not representative of actual users.",
+        "RAG answer faithfulness, relevance, and completeness require reference answers or human review; no such set is present."
+      ]
+    },
+    {
+      "name": "Lawyer: case outcome prediction",
+      "layer": "Lawyer",
+      "task": "classification",
+      "status": "not_evaluable_no_reliable_outcome_labels",
+      "reason": "The available case data does not provide a reliable, verified outcome label suitable for supervised prediction; no outcome model is trained."
+    },
+    {
+      "name": "Public User: retrieval relevance metrics",
+      "layer": "Public User",
+      "task": "retrieval",
+      "status": "not_evaluable_no_relevance_labels",
+      "reason": "No labeled query-to-document relevance judgments are available to calculate Precision@K, Recall@K, NDCG, or MRR."
+    },
+    {
+      "name": "Public User: RAG answer quality",
+      "layer": "Public User",
+      "task": "generation",
+      "status": "not_evaluable_no_reference_answers",
+      "reason": "No verified reference answers or human judgments are available; external generation APIs are not called by this evaluator."
+    },
+    {
+      "name": "Court: pendency-risk classification",
+      "layer": "Court",
+      "task": "classification",
+      "status": "not_implemented_or_no_labeled_target",
+      "reason": "No implemented pendency-risk classifier with reliable labeled targets was found."
+    },
+    {
+      "name": "Court service: kmeans",
+      "layer": "Court",
+      "task": "clustering",
+      "purpose": "Grouped positive durations in duration_days into three exploratory groups. Groups do not describe case types, delay causes, or case outcomes.",
+      "status": "evaluated",
+      "source_rows": 506,
+      "processing_time_seconds": 0.6014903000323102,
+      "metrics": {
+        "groups": 3,
+        "duration_column": "duration_days"
+      },
+      "data": [
+        {
+          "group": 1,
+          "count": 88,
+          "mean": 175.91,
+          "median": 180.0,
+          "minimum": 90.0,
+          "maximum": 270.0
+        },
+        {
+          "group": 2,
+          "count": 162,
+          "mean": 517.96,
+          "median": 510.0,
+          "minimum": 300.0,
+          "maximum": 720.0
+        },
+        {
+          "group": 3,
+          "count": 256,
+          "mean": 1109.77,
+          "median": 1095.0,
+          "minimum": 750.0,
+          "maximum": 1440.0
+        }
+      ],
+      "limitations": [
+        "Court analysis suite elapsed time is shared across multiple routines, not a per-algorithm runtime."
+      ]
+    },
+    {
+      "name": "Court service: time_series",
+      "layer": "Court",
+      "task": "descriptive_analysis",
+      "purpose": "Historical monthly counts only; this analysis does not forecast future filings or decisions.",
+      "status": "evaluated",
+      "source_rows": 1000,
+      "processing_time_seconds": 0.6014903000323102,
+      "metrics": {
+        "valid_filing_dates": 1000,
+        "valid_decision_dates": 506,
+        "months": 99,
+        "peak_filing_month": "2021-11",
+        "peak_filings": 30
+      },
+      "data": [
+        {
+          "month": "2027-04",
+          "filed": 0,
+          "decided": 2
+        },
+        {
+          "month": "2027-05",
+          "filed": 0,
+          "decided": 9
+        },
+        {
+          "month": "2027-06",
+          "filed": 0,
+          "decided": 8
+        },
+        {
+          "month": "2027-07",
+          "filed": 0,
+          "decided": 3
+        },
+        {
+          "month": "2027-08",
+          "filed": 0,
+          "decided": 5
+        },
+        {
+          "month": "2027-09",
+          "filed": 0,
+          "decided": 6
+        },
+        {
+          "month": "2027-10",
+          "filed": 0,
+          "decided": 3
+        },
+        {
+          "month": "2027-11",
+          "filed": 0,
+          "decided": 9
+        },
+        {
+          "month": "2027-12",
+          "filed": 0,
+          "decided": 9
+        },
+        {
+          "month": "2028-01",
+          "filed": 0,
+          "decided": 3
+        },
+        {
+          "month": "2028-02",
+          "filed": 0,
+          "decided": 7
+        },
+        {
+          "month": "2028-03",
+          "filed": 0,
+          "decided": 4
+        },
+        {
+          "month": "2028-04",
+          "filed": 0,
+          "decided": 3
+        },
+        {
+          "month": "2028-05",
+          "filed": 0,
+          "decided": 4
+        },
+        {
+          "month": "2028-06",
+          "filed": 0,
+          "decided": 4
+        },
+        {
+          "month": "2028-07",
+          "filed": 0,
+          "decided": 5
+        },
+        {
+          "month": "2028-09",
+          "filed": 0,
+          "decided": 4
+        },
+        {
+          "month": "2028-10",
+          "filed": 0,
+          "decided": 3
+        },
+        {
+          "month": "2028-11",
+          "filed": 0,
+          "decided": 5
+        },
+        {
+          "month": "2028-12",
+          "filed": 0,
+          "decided": 2
+        },
+        {
+          "month": "2029-03",
+          "filed": 0,
+          "decided": 3
+        },
+        {
+          "month": "2029-04",
+          "filed": 0,
+          "decided": 4
+        },
+        {
+          "month": "2029-06",
+          "filed": 0,
+          "decided": 1
+        },
+        {
+          "month": "2029-07",
+          "filed": 0,
+          "decided": 2
+        }
+      ],
+      "limitations": [
+        "Court analysis suite elapsed time is shared across multiple routines, not a per-algorithm runtime."
+      ]
+    },
+    {
+      "name": "Court service: correlation",
+      "layer": "Court",
+      "task": "descriptive_analysis",
+      "purpose": "Pearson correlations show linear association only, not causation.",
+      "status": "evaluated",
+      "source_rows": 1000,
+      "processing_time_seconds": 0.6014903000323102,
+      "metrics": {
+        "numeric_columns": 7,
+        "pairs": 21
+      },
+      "data": [
+        {
+          "first": "case_age_months",
+          "second": "filing_year",
+          "value": -0.9812
+        },
+        {
+          "first": "number_of_hearings",
+          "second": "number_of_adjournments",
+          "value": 0.3123
+        },
+        {
+          "first": "case_age_months",
+          "second": "filing_month",
+          "value": -0.1523
+        },
+        {
+          "first": "filing_month",
+          "second": "duration_days",
+          "value": 0.0746
+        },
+        {
+          "first": "document_count",
+          "second": "duration_days",
+          "value": -0.0646
+        },
+        {
+          "first": "number_of_adjournments",
+          "second": "document_count",
+          "value": 0.0598
+        },
+        {
+          "first": "filing_year",
+          "second": "filing_month",
+          "value": -0.041
+        },
+        {
+          "first": "case_age_months",
+          "second": "document_count",
+          "value": -0.0392
+        },
+        {
+          "first": "filing_year",
+          "second": "duration_days",
+          "value": -0.0389
+        },
+        {
+          "first": "document_count",
+          "second": "filing_year",
+          "value": 0.0378
+        },
+        {
+          "first": "number_of_hearings",
+          "second": "duration_days",
+          "value": -0.0319
+        },
+        {
+          "first": "number_of_hearings",
+          "second": "filing_month",
+          "value": -0.0281
+        },
+        {
+          "first": "number_of_hearings",
+          "second": "document_count",
+          "value": 0.0263
+        },
+        {
+          "first": "case_age_months",
+          "second": "duration_days",
+          "value": 0.0248
+        },
+        {
+          "first": "number_of_hearings",
+          "second": "filing_year",
+          "value": 0.0241
+        },
+        {
+          "first": "case_age_months",
+          "second": "number_of_adjournments",
+          "value": 0.0189
+        },
+        {
+          "first": "case_age_months",
+          "second": "number_of_hearings",
+          "value": -0.0182
+        },
+        {
+          "first": "number_of_adjournments",
+          "second": "filing_year",
+          "value": -0.0162
+        },
+        {
+          "first": "number_of_adjournments",
+          "second": "filing_month",
+          "value": -0.0151
+        },
+        {
+          "first": "number_of_adjournments",
+          "second": "duration_days",
+          "value": 0.0133
+        }
+      ],
+      "limitations": [
+        "Court analysis suite elapsed time is shared across multiple routines, not a per-algorithm runtime."
+      ]
+    }
+  ],
+  "dataset_quality": [
+    {
+      "dataset": "datasets/legal_query_classification.csv",
+      "status": "available",
+      "rows": 140,
+      "columns": [
+        "question",
+        "category",
+        "source"
+      ],
+      "missing_cells": 0,
+      "missing_cell_rate": 0.0,
+      "duplicate_rows": 0,
+      "duplicate_key_columns": [
+        "question"
+      ],
+      "duplicate_key_rows": 0,
+      "invalid_dates": {},
+      "sha256": "b1feecec6ded3e79fa02fa0ca114ba442d6020aa4787a4d1fa56298ede08ba20"
+    },
+    {
+      "dataset": "datasets/raw/public_user/intent_classification_seed.csv",
+      "status": "available",
+      "rows": 80,
+      "columns": [
+        "utterance",
+        "intent",
+        "source"
+      ],
+      "missing_cells": 0,
+      "missing_cell_rate": 0.0,
+      "duplicate_rows": 0,
+      "duplicate_key_columns": [
+        "utterance"
+      ],
+      "duplicate_key_rows": 0,
+      "invalid_dates": {},
+      "sha256": "0fa372eab31d2f5869bbd6010653e2e6e11b8e527794e95d78d2c6efd04e5aa1"
+    },
+    {
+      "dataset": "datasets/court/court_admin_historical_case_dataset.csv",
+      "status": "available",
+      "rows": 1000,
+      "columns": [
+        "case_id",
+        "lawyer_id",
+        "case_category",
+        "case_sub_category",
+        "case_stage",
+        "case_status",
+        "filing_date",
+        "case_age_months",
+        "number_of_hearings",
+        "number_of_adjournments",
+        "document_count",
+        "case_complexity",
+        "actual_case_duration_months",
+        "resolution_type",
+        "current_action_required",
+        "court_level",
+        "jurisdiction",
+        "court_type",
+        "last_hearing_date",
+        "next_hearing_date",
+        "disposal_date",
+        "pending_reason",
+        "hearing_frequency",
+        "last_activity_type",
+        "case_activity_frequency"
+      ],
+      "missing_cells": 1988,
+      "missing_cell_rate": 0.07952,
+      "duplicate_rows": 0,
+      "duplicate_key_columns": [
+        "case_id"
+      ],
+      "duplicate_key_rows": 0,
+      "invalid_dates": {
+        "filing_date": 0,
+        "last_hearing_date": 0,
+        "next_hearing_date": 0,
+        "disposal_date": 0
+      },
+      "sha256": "067bdc8a2660027f356be115682ced024d53202b697318c7748594f3125adf4e"
+    },
+    {
+      "dataset": "datasets/court/nyayamarga_sample_upload.csv",
+      "status": "available",
+      "rows": 5,
+      "columns": [
+        "case_number",
+        "title",
+        "case_type",
+        "court_name",
+        "filing_date",
+        "status",
+        "decision_date",
+        "next_hearing_date",
+        "description"
+      ],
+      "missing_cells": 6,
+      "missing_cell_rate": 0.13333333333333333,
+      "duplicate_rows": 0,
+      "duplicate_key_columns": [
+        "case_number"
+      ],
+      "duplicate_key_rows": 0,
+      "invalid_dates": {
+        "filing_date": 0,
+        "decision_date": 0,
+        "next_hearing_date": 0
+      },
+      "sha256": "0e72877d5a9138505c0fa0afaab848ff0dbba40f0c9d1dffcc046112dcff09de"
+    },
+    {
+      "dataset": "datasets/sample_lawyers_100.csv",
+      "status": "available",
+      "rows": 100,
+      "columns": [
+        "lawyer_id",
+        "lawyer_name",
+        "specialization",
+        "city",
+        "experience_years",
+        "languages",
+        "consultation_fee_inr",
+        "availability",
+        "is_sample_data"
+      ],
+      "missing_cells": 0,
+      "missing_cell_rate": 0.0,
+      "duplicate_rows": 0,
+      "duplicate_key_columns": [
+        "lawyer_id"
+      ],
+      "duplicate_key_rows": 0,
+      "invalid_dates": {},
+      "sha256": "68939c9252000586579cc59361c88a085c3af7f209d07e12cb59858a83f22ffe"
+    },
+    {
+      "dataset": "datasets/court/cleaned/justice_2018_training_candidate.csv",
+      "status": "missing",
+      "rows": null,
+      "columns": [],
+      "missing_cells": null,
+      "missing_cell_rate": null,
+      "duplicate_rows": null,
+      "duplicate_key_rows": null,
+      "invalid_dates": {},
+      "sha256": null
+    }
+  ],
+  "generated_files": {
+    "json": "evaluation_report.json",
+    "txt": "evaluation_report.txt",
+    "model_metrics_csv": "model_metrics.csv",
+    "dataset_quality_csv": "dataset_quality.csv",
+    "confusion_matrices_csv": "confusion_matrices.csv",
+    "cross_validation_csv": "cross_validation.csv",
+    "feature_importance_csv": "feature_importance.csv",
+    "charts": [
+      "confusion_matrix_01.png",
+      "confusion_matrix_02.png",
+      "confusion_matrix_03.png",
+      "confusion_matrix_04.png",
+      "confusion_matrix_05.png",
+      "confusion_matrix_06.png",
+      "confusion_matrix_07.png",
+      "confusion_matrix_08.png",
+      "confusion_matrix_09.png",
+      "confusion_matrix_10.png",
+      "confusion_matrix_11.png",
+      "model_comparison.png",
+      "random_forest_feature_importance.png",
+      "court_duration_clustering_input.png"
+    ]
+  }
+}

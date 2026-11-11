@@ -1,0 +1,55 @@
+model,fold,metric,value
+Public User: TF-IDF + Logistic Regression,1,macro_f1,0.7095547309833024
+Public User: TF-IDF + Logistic Regression,2,macro_f1,0.6010822510822511
+Public User: TF-IDF + Logistic Regression,3,macro_f1,0.7309833024118738
+Public User: keyword rules + TF-IDF + Logistic Regression,1,logistic_inner_cv_macro_f1 (rules not cross-validated),0.7095547309833024
+Public User: keyword rules + TF-IDF + Logistic Regression,2,logistic_inner_cv_macro_f1 (rules not cross-validated),0.6010822510822511
+Public User: keyword rules + TF-IDF + Logistic Regression,3,logistic_inner_cv_macro_f1 (rules not cross-validated),0.7309833024118738
+Public User: intent TF-IDF + Logistic Regression,1,accuracy,0.9259259259259259
+Public User: intent TF-IDF + Logistic Regression,2,accuracy,0.7777777777777778
+Public User: intent TF-IDF + Logistic Regression,3,accuracy,0.8846153846153846
+Public User: intent TF-IDF + Logistic Regression,1,f1_macro,0.9258241758241759
+Public User: intent TF-IDF + Logistic Regression,2,f1_macro,0.7700320512820512
+Public User: intent TF-IDF + Logistic Regression,3,f1_macro,0.8851252913752914
+Lawyer: aggregate case-duration Random Forest,1,fit_time,0.34621167182922363
+Lawyer: aggregate case-duration Random Forest,2,fit_time,0.2745187282562256
+Lawyer: aggregate case-duration Random Forest,3,fit_time,0.2921919822692871
+Lawyer: aggregate case-duration Random Forest,1,score_time,0.08043670654296875
+Lawyer: aggregate case-duration Random Forest,2,score_time,0.04582786560058594
+Lawyer: aggregate case-duration Random Forest,3,score_time,0.04542040824890137
+Lawyer: aggregate case-duration Random Forest,1,r2,0.0765774856643121
+Lawyer: aggregate case-duration Random Forest,2,r2,-0.03167793871552904
+Lawyer: aggregate case-duration Random Forest,3,r2,0.03846941822163763
+Lawyer: aggregate case-duration Random Forest,1,mae,306.629695421595
+Lawyer: aggregate case-duration Random Forest,2,mae,294.4548154722262
+Lawyer: aggregate case-duration Random Forest,3,mae,313.2104792143483
+Lawyer: aggregate case-category Random Forest,1,accuracy,0.08083832335329341
+Lawyer: aggregate case-category Random Forest,2,accuracy,0.08408408408408409
+Lawyer: aggregate case-category Random Forest,3,accuracy,0.08108108108108109
+Lawyer: aggregate case-category Random Forest,1,f1_macro,0.0796741474502534
+Lawyer: aggregate case-category Random Forest,2,f1_macro,0.08118840774439075
+Lawyer: aggregate case-category Random Forest,3,f1_macro,0.07979050566878396
+Court: duration random forest Random Forest,1,fit_time,0.0864410400390625
+Court: duration random forest Random Forest,2,fit_time,0.0853884220123291
+Court: duration random forest Random Forest,3,fit_time,0.0869448184967041
+Court: duration random forest Random Forest,1,score_time,0.020606279373168945
+Court: duration random forest Random Forest,2,score_time,0.02046346664428711
+Court: duration random forest Random Forest,3,score_time,0.02388596534729004
+Court: duration random forest Random Forest,1,r2,-0.09452709905566992
+Court: duration random forest Random Forest,2,r2,-0.11453722307934733
+Court: duration random forest Random Forest,3,r2,-0.13517861514480245
+Court: duration random forest Random Forest,1,mae,12.729739711143559
+Court: duration random forest Random Forest,2,mae,12.238219410930949
+Court: duration random forest Random Forest,3,mae,12.239140991118669
+Court: filing time random forest Random Forest,1,fit_time,0.08939409255981445
+Court: filing time random forest Random Forest,2,fit_time,0.08469080924987793
+Court: filing time random forest Random Forest,3,fit_time,0.08079147338867188
+Court: filing time random forest Random Forest,1,score_time,0.018876075744628906
+Court: filing time random forest Random Forest,2,score_time,0.019183874130249023
+Court: filing time random forest Random Forest,3,score_time,0.01963043212890625
+Court: filing time random forest Random Forest,1,r2,-0.17166134315789106
+Court: filing time random forest Random Forest,2,r2,-0.1637931970214308
+Court: filing time random forest Random Forest,3,r2,-0.2556462115036917
+Court: filing time random forest Random Forest,1,mae,12.954343353227966
+Court: filing time random forest Random Forest,2,mae,12.371773749754519
+Court: filing time random forest Random Forest,3,mae,12.816749458874458

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 export function BrandMark({ size = 36 }) {
   return (
     <svg
@@ -24,22 +26,52 @@ export function BrandMark({ size = 36 }) {
 }
 
 export function NyayaMargaBrand() {
+  const { t } = useTranslation()
+
   return (
-    <a className="platform-navbar-brand" href="/" aria-label="NyayaMarga home">
+    <a className="platform-navbar-brand" href="/" aria-label={t('brand.home')}>
       <span className="platform-navbar-mark"><BrandMark /></span>
       <span className="platform-navbar-brand-copy">
         <strong>NyayaMarga</strong>
-        <small>Your Legal Companion</small>
+        <small>{t('brand.tagline')}</small>
       </span>
     </a>
   )
 }
 
-export default function PlatformNavbar({ className = '', leadingAction, children }) {
+export default function PlatformNavbar({
+  className = '',
+  leadingAction,
+  children,
+  homeHref = '/',
+}) {
+  const { t } = useTranslation()
+
   return (
     <header className={`platform-navbar ${className}`.trim()}>
       <NyayaMargaBrand />
       <div className="platform-navbar-actions">
+        <a
+          className="platform-navbar-home"
+          href={homeHref}
+          aria-label={t('publicNav.home')}
+          title={t('publicNav.home')}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m3 10 9-7 9 7" />
+            <path d="M5 9v12h14V9M9 21v-7h6v7" />
+          </svg>
+        </a>
         {leadingAction}
         {children}
       </div>

@@ -224,6 +224,10 @@
 }
 
 .brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-color);
   font-size: 38px;
   line-height: 1;
 }
@@ -260,6 +264,23 @@
   font-size: 15px;
   text-decoration: none;
   transition: color 0.25s ease;
+}
+
+.navbar nav a.active {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.navbar nav > .preference-controls {
+  position: relative;
+  z-index: 1;
+  top: auto;
+  right: auto;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  margin: 0;
 }
 
 .navbar nav a::after {
@@ -883,6 +904,7 @@ footer small {
   }
 
   .brand-icon {
+    display: inline-flex;
     font-size: 30px;
   }
 
@@ -894,6 +916,7 @@ footer small {
     order: 3;
     width: 100%;
     justify-content: center;
+    flex-wrap: wrap;
     gap: 20px;
   }
 

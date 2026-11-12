@@ -357,7 +357,10 @@ class LawyerProfileTests(unittest.TestCase):
         self.assertTrue(
             all(lawyer["photo_attribution"] == "Generated Photos" for lawyer in lawyers)
         )
-        self.assertIn("imported directory profiles", recommendation.json()["eligibility_notice"])
+        self.assertIn(
+            "cannot independently verify professional qualifications",
+            recommendation.json()["eligibility_notice"],
+        )
 
         property_result = self.client.get(
             "/api/v1/lawyers/recommendations",
@@ -380,11 +383,11 @@ class LawyerProfileTests(unittest.TestCase):
             )
         )
         self.assertIn(
-            "imported directory profiles",
+            "cannot independently verify professional qualifications",
             property_result.json()["eligibility_notice"],
         )
         self.assertIn(
-            "imported directory profiles",
+            "cannot independently verify professional qualifications",
             recommendation.json()["eligibility_notice"],
         )
 
@@ -403,7 +406,7 @@ class LawyerProfileTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200, response.text)
             if response.json()["lawyers"]:
                 self.assertIn(
-                    "imported directory profiles",
+                    "cannot independently verify professional qualifications",
                     response.json()["eligibility_notice"],
                 )
             else:

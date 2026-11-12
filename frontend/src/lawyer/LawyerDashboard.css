@@ -6,6 +6,15 @@
   gap: 8px;
 }
 
+.platform-navbar.lawyer-navbar .platform-navbar-actions > .preference-controls {
+  position: static;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  margin: 0;
+  justify-content: center;
+}
+
 .lawyer-notification-wrap {
   position: relative;
 }

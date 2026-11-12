@@ -1,4 +1,6 @@
 .auth-page {
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
   background: #f5f8fd;
   color: #14294b;
@@ -39,16 +41,33 @@
 }
 
 .auth-brand-icon {
+  display: inline-flex;
+  align-items: center;
   font-size: 38px;
   color: #173d78;
 }
 
 .auth-navbar nav {
   display: flex;
+  align-items: center;
   gap: 27px;
 }
 
+.auth-navbar nav > .preference-controls {
+  position: relative;
+  top: auto;
+  right: auto;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  margin: 0;
+  box-shadow: none;
+}
+
 .auth-navbar nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   color: #334967;
   font-size: 14px;
   text-decoration: none;
@@ -69,11 +88,13 @@
 
 .auth-layout {
   display: grid;
+  flex: 1 0 auto;
   grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
   gap: 35px;
   align-items: center;
   max-width: 1500px;
-  min-height: calc(100vh - 66px);
+  width: 100%;
+  min-height: 0;
   margin: 0 auto;
   padding: 36px 5%;
   background:
@@ -459,6 +480,11 @@
   font-size: 11px;
   line-height: 1.6;
   text-align: center;
+}
+
+.auth-footer {
+  flex: 0 0 auto;
+  margin-top: auto;
 }
 
 @media (max-width: 1000px) {

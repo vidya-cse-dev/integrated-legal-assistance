@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import useConsultationRequests from '../useConsultationRequests'
 import { cleanDisplayText as cleanLawyerDisplayText } from '../../displayText'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 
 function MyCases() {
+  const { t } = useTranslation()
   const { requests, loading, updatingId, error, updateStatus } = useConsultationRequests()
   const [historicalExamples, setHistoricalExamples] = useState([])
   const [historicalNotice, setHistoricalNotice] = useState('')
@@ -45,15 +47,15 @@ function MyCases() {
   return (
     <div className="lawyer-requests-page">
       <header className="lawyer-requests-header">
-        <h1>My Cases</h1>
-        <p>Track matters from your accepted consultation requests.</p>
+        <h1>{t('lawyerPages.myCases')}</h1>
+        <p>{t('lawyerPages.trackCases')}</p>
       </header>
 
       {error && <p className="lawyer-request-error" role="alert">{error}</p>}
       {loading ? (
-        <p className="lawyer-requests-empty" role="status">Loading cases...</p>
+        <p className="lawyer-requests-empty" role="status">{t('lawyerPages.loadingCases')}</p>
       ) : cases.length === 0 ? (
-        <p className="lawyer-requests-empty">Cases appear here after you accept a consultation request.</p>
+        <p className="lawyer-requests-empty">{t('lawyerPages.noCasesYet')}</p>
       ) : (
         <div className="lawyer-request-grid">
           {cases.map((caseItem) => (
@@ -61,17 +63,17 @@ function MyCases() {
             <div className="lawyer-request-heading">
               <div>
                 <h2>{caseItem.subject}</h2>
-                <p className="lawyer-request-id">Case ID: {caseItem.id}</p>
+                <p className="lawyer-request-id">{t('lawyerPages.caseId', { id: caseItem.id })}</p>
               </div>
               <span className={`lawyer-request-status status-${caseItem.status.toLowerCase()}`}>
-                {caseItem.status === 'Accepted' ? 'Ongoing' : 'Completed'}
+                {caseItem.status === 'Accepted' ? t('lawyerPages.ongoing') : t('lawyerPages.completed')}
               </span>
             </div>
 
             <dl className="lawyer-request-details">
-              <div><dt>Client</dt><dd>{caseItem.client_name}</dd></div>
-              <div><dt>Preferred date</dt><dd>{new Date(caseItem.requested_date).toLocaleString()}</dd></div>
-              <div><dt>Details</dt><dd>{caseItem.description}</dd></div>
+              <div><dt>{t('lawyerPages.client')}</dt><dd>{caseItem.client_name}</dd></div>
+              <div><dt>{t('lawyerPages.preferredDate')}</dt><dd>{new Date(caseItem.requested_date).toLocaleString()}</dd></div>
+              <div><dt>{t('lawyerPages.details')}</dt><dd>{caseItem.description}</dd></div>
             </dl>
 
             {caseItem.status === 'Accepted' && (
@@ -81,7 +83,7 @@ function MyCases() {
                   disabled={updatingId === caseItem.id}
                   onClick={() => updateStatus(caseItem.id, 'Completed')}
                 >
-                  {updatingId === caseItem.id ? 'Updating...' : 'Mark completed'}
+                  {updatingId === caseItem.id ? t('lawyerPages.updating') : t('lawyerPages.markCompleted')}
                 </button>
               </div>
             )}
@@ -94,7 +96,7 @@ function MyCases() {
           <p className="lawyer-requests-empty">
             {cleanLawyerDisplayText(historicalNotice)}
             {historicalCount > historicalExamples.length
-              ? ` Showing ${historicalExamples.length} of ${historicalCount} historical cases.`
+              ? ` ${t('lawyerPages.historicalCount', { shown: historicalExamples.length, total: historicalCount })}`
               : ''}
           </p>
         )}
@@ -122,15 +124,15 @@ function MyCases() {
                   )}
                 </div>
                 <dl className="lawyer-request-details">
-                  <div><dt>Filing date</dt><dd>{caseItem.filing_date || '—'}</dd></div>
+                  <div><dt>{t('lawyerPages.filingDate')}</dt><dd>{caseItem.filing_date || '—'}</dd></div>
                   <div>
-                    <dt>Court</dt>
+                    <dt>{t('lawyerPages.court')}</dt>
                     <dd>{[caseItem.court_level, caseItem.court_type].filter(Boolean).join(' · ') || '—'}</dd>
                   </div>
-                  <div><dt>Jurisdiction</dt><dd>{caseItem.jurisdiction || '—'}</dd></div>
-                  <div><dt>Stage</dt><dd>{caseItem.stage || '—'}</dd></div>
-                  <div><dt>Hearings</dt><dd>{caseItem.number_of_hearings || '—'}</dd></div>
-                  <div><dt>Resolution</dt><dd>{caseItem.resolution_type || '—'}</dd></div>
+                  <div><dt>{t('lawyerPages.jurisdiction')}</dt><dd>{caseItem.jurisdiction || '—'}</dd></div>
+                  <div><dt>{t('lawyerPages.stage')}</dt><dd>{caseItem.stage || '—'}</dd></div>
+                  <div><dt>{t('lawyerPages.hearings')}</dt><dd>{caseItem.number_of_hearings || '—'}</dd></div>
+                  <div><dt>{t('lawyerPages.resolution')}</dt><dd>{caseItem.resolution_type || '—'}</dd></div>
                 </dl>
               </article>
             ))}

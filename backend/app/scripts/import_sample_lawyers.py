@@ -80,10 +80,7 @@ def load_sample_lawyers(csv_path: Path = SAMPLE_LAWYERS_CSV) -> list[dict[str, A
             "location": city,
             "languages": ", ".join(languages),
             "consultation_fee": fee,
-            "description": (
-                "Sample profile from the supplied NyayaMarga dataset. "
-                "Demo data only; this profile is not a verified advocate."
-            ),
+            "description": "",
             "availability": availability,
         })
 

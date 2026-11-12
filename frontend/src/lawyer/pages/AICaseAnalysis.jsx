@@ -1,8 +1,10 @@
 
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 function AICaseAnalysis() {
+  const { t } = useTranslation()
   const [caseDetails, setCaseDetails] = useState('')
   const [analysis, setAnalysis] = useState('')
   const [sources, setSources] = useState([])
@@ -13,7 +15,7 @@ function AICaseAnalysis() {
     e.preventDefault()
 
     if (!caseDetails.trim()) {
-      setError('Please enter the case details.')
+      setError(t('lawyerPages.enterCaseDetails'))
       return
     }
 
@@ -70,16 +72,13 @@ function AICaseAnalysis() {
   return (
     <div className="lawyer-dashboard">
       <header className="lawyer-header">
-        <h1>AI Case Analysis</h1>
-        <p>
-          Analyse case details using Retrieval-Augmented Generation (RAG)
-          and a Large Language Model (LLM).
-        </p>
+        <h1>{t('lawyerPages.aiAnalysis')}</h1>
+        <p>{t('lawyerPages.aiAnalysisDescription')}</p>
       </header>
 
       <form onSubmit={handleAnalyse} className="ai-analysis-form">
         <label htmlFor="caseDetails">
-          <strong>Case Details</strong>
+          <strong>{t('lawyerPages.caseDetails')}</strong>
         </label>
 
         <textarea
@@ -87,7 +86,7 @@ function AICaseAnalysis() {
           rows={8}
           value={caseDetails}
           onChange={(e) => setCaseDetails(e.target.value)}
-          placeholder="Enter the facts and circumstances of the case..."
+          placeholder={t('lawyerPages.caseDetailsPlaceholder')}
           required
           disabled={loading}
         />
@@ -96,25 +95,25 @@ function AICaseAnalysis() {
           type="submit"
           disabled={loading || !caseDetails.trim()}
         >
-          {loading ? 'Analysing Case...' : 'Analyse Case with AI'}
+          {loading ? t('lawyerPages.analysingCase') : t('lawyerPages.analyseWithAi')}
         </button>
       </form>
 
       {loading && (
         <p role="status">
-          Please wait while the AI analyses your case...
+          {t('lawyerPages.waitForAnalysis')}
         </p>
       )}
 
       {error && (
         <div role="alert" className="ai-analysis-error">
-          <strong>Analysis failed:</strong> {error}
+          <strong>{t('lawyerPages.analysisFailed')}:</strong> {error}
         </div>
       )}
 
       {analysis && (
         <section className="ai-analysis-result">
-          <h2>Analysis Results</h2>
+          <h2>{t('lawyerPages.analysisResults')}</h2>
 
           <pre
             style={{
@@ -128,7 +127,7 @@ function AICaseAnalysis() {
           </pre>
 
           <div className="ai-analysis-sources">
-            <h3>Legal Sources Retrieved</h3>
+            <h3>{t('lawyerPages.legalSources')}</h3>
 
             {sources.length > 0 ? (
               <div>
@@ -151,33 +150,33 @@ function AICaseAnalysis() {
 
                     {source.section_number && (
                       <p>
-                        <strong>Section:</strong>{' '}
+                        <strong>{t('lawyerPages.section')}:</strong>{' '}
                         {source.section_number}
                       </p>
                     )}
 
                     {source.source && (
                       <p>
-                        <strong>Document:</strong> {source.source}
+                        <strong>{t('lawyerPages.document')}:</strong> {source.source}
                       </p>
                     )}
 
                     {source.chunk_id != null && (
                       <p>
-                        <strong>Reference ID:</strong> {source.chunk_id}
+                        <strong>{t('lawyerPages.referenceId')}:</strong> {source.chunk_id}
                       </p>
                     )}
 
                     {typeof source.relevance_score === 'number' && (
                       <p>
-                        <strong>Retrieval score:</strong>{' '}
+                        <strong>{t('lawyerPages.retrievalScore')}:</strong>{' '}
                         {source.relevance_score.toFixed(4)}
                       </p>
                     )}
 
                     {source.text && (
                       <details>
-                        <summary>View retrieved legal text</summary>
+                        <summary>{t('lawyerPages.viewLegalText')}</summary>
                         <p
                           style={{
                             whiteSpace: 'pre-wrap',
@@ -194,16 +193,13 @@ function AICaseAnalysis() {
               </div>
             ) : (
               <p>
-                No source details were returned by the server. Refer to
-                the analysis and verify the applicable legal provisions.
+                {t('lawyerPages.noSourceDetails')}
               </p>
             )}
           </div>
 
           <p>
-            This is preliminary AI-assisted legal research. Verify
-            applicable laws and legal references before relying on
-            the results.
+            {t('lawyerPages.aiDisclaimer')}
           </p>
         </section>
       )}

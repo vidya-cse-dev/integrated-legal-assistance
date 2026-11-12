@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { requireAuth, getAccessToken, logout } from "./authUtils";
 import PlatformNavbar, { BrandMark } from "../components/PlatformNavbar";
 import PreferenceControls from "../components/PreferenceControls";
@@ -9,25 +10,25 @@ import "./Dashboard.css";
 const services = [
   {
     icon: "chat",
-    title: "AI Legal Assistant",
-    description: "Get instant answers to your legal questions using AI.",
-    action: "Ask a Question",
+    title: "assistant",
+    description: "assistantDescription",
+    action: "assistantAction",
     href: "/legal-query.html",
     color: "blue",
   },
   {
     icon: "search",
-    title: "Find a Lawyer",
-    description: "Search and connect with verified legal professionals.",
-    action: "Search Lawyers",
+    title: "lawyer",
+    description: "lawyerDescription",
+    action: "lawyerAction",
     href: "/lawyers.html",
     color: "green",
   },
   {
     icon: "calendar",
-    title: "Consultations",
-    description: "Request and schedule a consultation with a lawyer.",
-    action: "Book a Consultation",
+    title: "consultations",
+    description: "consultationDescription",
+    action: "consultationAction",
     href: "/consultation.html",
     color: "orange",
   },
@@ -120,6 +121,7 @@ function StatCard({ icon, color, number, title, subtitle }) {
 }
 
 export default function Dashboard() {
+  const { t } = useTranslation()
   const [user, setUser] = useState(null);
   const [queries, setQueries] = useState([]);
   const [consultationCount, setConsultationCount] = useState(0);
@@ -288,7 +290,7 @@ export default function Dashboard() {
     return (
       <div className="dashboard-loading">
         <BrandMark size={42} />
-        <p>Loading your NyayaMarga dashboard...</p>
+        <p>{t('userDashboard.loading')}</p>
         {error && <p className="dashboard-error">{error}</p>}
       </div>
     );
@@ -312,7 +314,7 @@ export default function Dashboard() {
           <div className="dashboard-action-wrapper">
             <button
               className="topbar-icon"
-              aria-label="Notifications"
+              aria-label={t('userDashboard.notifications')}
               aria-expanded={notificationsOpen}
               onClick={() => {
                 setNotificationsOpen(!notificationsOpen);
@@ -327,22 +329,23 @@ export default function Dashboard() {
 
             {notificationsOpen && (
               <div className="notification-dropdown">
-                <strong>Notifications</strong>
+                <strong>{t('userDashboard.notifications')}</strong>
                 <p>
                   {pendingQueries
-                    ? `You have ${pendingQueries} ${
-                        pendingQueries === 1 ? "query" : "queries"
-                      } awaiting an update.`
+                    ? t(pendingQueries === 1 ? 'userDashboard.queryAwaitingOne' : 'userDashboard.queryAwaitingMany', { count: pendingQueries })
                     : updatedConsultations.length
-                      ? `You have ${updatedConsultations.length} consultation status ${updatedConsultations.length === 1 ? 'update' : 'updates'}.`
-                      : "You're all caught up."}
+                      ? t(updatedConsultations.length === 1 ? 'userDashboard.consultationUpdateOne' : 'userDashboard.consultationUpdateMany', { count: updatedConsultations.length })
+                      : t('userDashboard.allCaughtUp')}
                 </p>
                 {updatedConsultations.slice(0, 5).map((request) => (
                   <p className="consultation-notification" key={request.id}>
-                    {request.lawyer_name || 'A lawyer'} {request.status.toLowerCase()} your request.
+                    {t('userDashboard.requestStatus', {
+                      lawyer: request.lawyer_name || t('userDashboard.aLawyer'),
+                      status: t(`lawyerPages.status.${request.status.toLowerCase()}`, { defaultValue: request.status.toLowerCase() }),
+                    })}
                   </p>
                 ))}
-                <a href="/legal-query.html">View legal queries →</a>
+                <a href="/legal-query.html">{t('userDashboard.viewQueries')} →</a>
               </div>
             )}
           </div>
@@ -350,7 +353,7 @@ export default function Dashboard() {
           <div className="dashboard-action-wrapper">
             <button
               className="profile-trigger"
-              aria-label="Open profile menu"
+              aria-label={t('userDashboard.openProfile')}
               aria-expanded={profileOpen}
               onClick={() => {
                 setProfileOpen(!profileOpen);
@@ -376,11 +379,11 @@ export default function Dashboard() {
 
                 <a href="/profile.html">
                   <Icon name="user" size={18} />
-                  My Profile
+                  {t('profilePage.title')}
                 </a>
                 <button onClick={logout}>
                   <Icon name="logout" size={18} />
-                  Logout
+                  {t('userDashboard.logout')}
                 </button>
               </div>
             )}
@@ -391,8 +394,8 @@ export default function Dashboard() {
           <button
             className="topbar-logout"
             onClick={logout}
-            aria-label="Logout"
-            title="Logout"
+            aria-label={t('userDashboard.logout')}
+            title={t('userDashboard.logout')}
           >
             <Icon name="logout" size={30} />
           </button>
@@ -402,11 +405,10 @@ export default function Dashboard() {
       <main className="dashboard-body">
         <section className="dashboard-welcome">
           <h1>
-            Welcome back, <span>{firstName}!</span>
+            {t('userDashboard.welcomeBack', { name: firstName })}
           </h1>
           <p>
-            Get legal guidance, connect with lawyers and manage your legal
-            matters all in one place.
+            {t('userDashboard.intro')}
           </p>
         </section>
 
@@ -417,47 +419,47 @@ export default function Dashboard() {
             icon="file"
             color="blue"
             number={loading ? "…" : queries.length}
-            title="Legal Queries"
-            subtitle="Total submitted queries"
+            title={t('userDashboard.legalQueries')}
+            subtitle={t('userDashboard.totalQueries')}
           />
           <StatCard
             icon="calendar"
             color="green"
             number={loading ? "…" : consultationCount}
-            title="Consultations"
-            subtitle="Upcoming & past"
+            title={t('userDashboard.consultations')}
+            subtitle={t('userDashboard.upcomingPast')}
           />
           <StatCard
             icon="scale"
             color="orange"
             number="—"
-            title="Ongoing Cases"
-            subtitle="Cases in progress"
+            title={t('userDashboard.ongoingCases')}
+            subtitle={t('userDashboard.casesInProgress')}
           />
           <StatCard
             icon="bell"
             color="purple"
             number={loading ? "…" : notificationCount}
-            title="Notifications"
-            subtitle="Query updates to check"
+            title={t('userDashboard.notifications')}
+            subtitle={t('userDashboard.queryUpdates')}
           />
         </section>
 
         <section className="consultation-updates" aria-labelledby="consultation-updates-title">
           <div className="section-heading-row">
-            <h2 id="consultation-updates-title">Your consultation requests</h2>
+            <h2 id="consultation-updates-title">{t('userDashboard.consultationRequests')}</h2>
             <button type="button" className="consultation-refresh" onClick={refreshQueries}>
-              Refresh status
+              {t('userDashboard.refreshStatus')}
             </button>
           </div>
           {consultationRequests.length === 0 ? (
-            <p className="consultation-updates-empty">Your submitted consultation requests will appear here.</p>
+            <p className="consultation-updates-empty">{t('userDashboard.noConsultationRequests')}</p>
           ) : (
             <div className="consultation-update-list">
               {consultationRequests.map((request) => (
                 <article className="consultation-update-row" key={request.id}>
                   <div>
-                    <strong>{request.lawyer_name || 'General consultation'}</strong>
+                    <strong>{request.lawyer_name || t('userDashboard.generalConsultation')}</strong>
                     <p>{request.subject}</p>
                     <small>{new Date(request.requested_date).toLocaleString()}</small>
                   </div>
@@ -472,12 +474,12 @@ export default function Dashboard() {
 
         <section className="consultation-updates" aria-labelledby="court-case-updates-title">
           <div className="section-heading-row">
-            <h2 id="court-case-updates-title">Court case updates</h2>
+            <h2 id="court-case-updates-title">{t('userDashboard.courtCaseUpdates')}</h2>
           </div>
           {courtCasesError ? (
             <p className="dashboard-error" role="alert">{courtCasesError}</p>
           ) : courtCases.length === 0 ? (
-            <p className="consultation-updates-empty">Court cases explicitly linked to your account will appear here.</p>
+            <p className="consultation-updates-empty">{t('userDashboard.noCourtCases')}</p>
           ) : (
             <div className="consultation-update-list">
               {courtCases.map((caseItem) => (
@@ -485,10 +487,12 @@ export default function Dashboard() {
                   <div>
                     <strong>{caseItem.title}</strong>
                     <p>{caseItem.case_number} · {caseItem.case_type} · {caseItem.court_name}</p>
-                    <small>{caseItem.decision_date ? `Decision date: ${caseItem.decision_date}` : `Dataset: ${caseItem.dataset_filename}`}</small>
+                    <small>{caseItem.decision_date ? t('userDashboard.decisionDate', { date: caseItem.decision_date }) : t('userDashboard.dataset', { filename: caseItem.dataset_filename })}</small>
                   </div>
                   <span className={`consultation-update-status status-${caseItem.status}`}>
-                    {caseItem.status === 'closed' ? 'Closed' : caseItem.status.replaceAll('_', ' ')}
+                    {t(`userDashboard.caseStatus.${caseItem.status.toLowerCase()}`, {
+                      defaultValue: caseItem.status.replaceAll('_', ' '),
+                    })}
                   </span>
                 </article>
               ))}
@@ -498,7 +502,7 @@ export default function Dashboard() {
 
         <section className="services-section">
           <div className="section-heading-row">
-            <h2>Our Services</h2>
+            <h2>{t('userDashboard.services')}</h2>
           </div>
 
           <div className="service-grid">
@@ -507,13 +511,13 @@ export default function Dashboard() {
                 <div className={`service-icon ${service.color}`}>
                   <Icon name={service.icon} size={34} />
                 </div>
-                <h3>{service.title}</h3>
-                <p>{service.description}</p>
+                <h3>{t(`userDashboard.${service.title}`)}</h3>
+                <p>{t(`userDashboard.${service.description}`)}</p>
                 <a
                   href={service.href}
                   className={`service-action ${service.color}`}
                 >
-                  {service.action} <Icon name="arrow" size={17} />
+                  {t(`userDashboard.${service.action}`)} <Icon name="arrow" size={17} />
                 </a>
               </article>
             ))}
@@ -522,32 +526,31 @@ export default function Dashboard() {
 
         <section className="legal-banner legal-banner-centered">
           <div className="legal-banner-content">
-            <span className="banner-eyebrow">KNOW YOUR RIGHTS</span>
+            <span className="banner-eyebrow">{t('userDashboard.knowRights')}</span>
             <h2>
-              Legal Guidance Made <span>Simple</span>
+              {t('userDashboard.guidanceMade')} <span>{t('userDashboard.simple')}</span>
             </h2>
             <p>
-              Access reliable legal information, find trusted lawyers and get
-              professional guidance — all in one place.
+              {t('userDashboard.bannerDescription')}
             </p>
             <a href="/legal-query.html" className="banner-button">
-              Explore Services <Icon name="arrow" size={18} />
+              {t('userDashboard.exploreServices')} <Icon name="arrow" size={18} />
             </a>
           </div>
         </section>
 
         <section className="recent-queries">
           <div className="section-heading-row">
-            <h2>My Recent Queries</h2>
-            <button onClick={refreshQueries}>Refresh ↻</button>
+            <h2>{t('userDashboard.recentQueries')}</h2>
+            <button onClick={refreshQueries}>{t('userDashboard.refresh')} ↻</button>
           </div>
 
           {loading ? (
-            <p className="muted-text">Loading queries...</p>
+            <p className="muted-text">{t('userDashboard.loadingQueries')}</p>
           ) : queries.length === 0 ? (
             <div className="recent-empty">
-              <p>You haven't submitted any legal queries yet.</p>
-              <a href="/legal-query.html">Ask your first question →</a>
+              <p>{t('userDashboard.noQueries')}</p>
+              <a href="/legal-query.html">{t('userDashboard.askFirst')} →</a>
             </div>
           ) : (
             <div className="recent-query-list">
@@ -558,7 +561,7 @@ export default function Dashboard() {
                     <p>
                       {query.question ||
                         query.description ||
-                        "Legal query submitted"}
+                        t('userDashboard.querySubmitted')}
                     </p>
                   </div>
                   <span className="query-status">
@@ -575,8 +578,7 @@ export default function Dashboard() {
             <Icon name="scale" size={19} /> NyayaMarga
           </strong>
           <span>
-            General legal information. AI-generated information is not a
-            substitute for advice from a qualified lawyer.
+            {t('userDashboard.footerDisclaimer')}
           </span>
         </footer>
       </main>

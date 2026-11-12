@@ -17,30 +17,30 @@ import { cleanDisplayText } from '../displayText'
 
 const quickQuestionGroups = [
   {
-    title: 'Getting Started',
+    titleKey: 'chat.faqGroups.gettingStarted',
     questions: [
-      { text: 'What is NyayaMarga?', popular: true },
-      { text: 'How does NyayaMarga work?' },
-      { text: 'What services are available?' },
-      { text: 'How do I create an account?' },
+      { textKey: 'chat.faqQuestions.whatIsNyayaMarga', popular: true },
+      { textKey: 'chat.faqQuestions.howItWorks' },
+      { textKey: 'chat.faqQuestions.services' },
+      { textKey: 'chat.faqQuestions.createAccount' },
     ],
   },
   {
-    title: 'Legal Assistance',
+    titleKey: 'chat.faqGroups.legalAssistance',
     questions: [
-      { text: 'How can I ask a legal question?', popular: true },
-      { text: 'How can I find a lawyer?', popular: true },
-      { text: 'How do I book a consultation?', popular: true },
-      { text: 'How can I check my legal rights?' },
+      { textKey: 'chat.faqQuestions.askLegalQuestion', popular: true },
+      { textKey: 'chat.faqQuestions.findLawyer', popular: true },
+      { textKey: 'chat.faqQuestions.bookConsultation', popular: true },
+      { textKey: 'chat.faqQuestions.checkRights' },
     ],
   },
   {
-    title: 'Account and Support',
+    titleKey: 'chat.faqGroups.accountSupport',
     questions: [
-      { text: 'How can I view my previous questions?', popular: true },
-      { text: 'How do I update my profile?' },
-      { text: 'Is my personal information secure?' },
-      { text: 'Can I use NyayaMarga for free?' },
+      { textKey: 'chat.faqQuestions.previousQuestions', popular: true },
+      { textKey: 'chat.faqQuestions.updateProfile' },
+      { textKey: 'chat.faqQuestions.personalDataSecurity' },
+      { textKey: 'chat.faqQuestions.freeUse' },
     ],
   },
 ]
@@ -267,20 +267,20 @@ function LegalChat() {
                     <span>
                       {' · '}
                       {hasVerifiedSource
-                        ? 'Section'
-                        : 'Unverified dataset section reference'}
+                        ? t('chat.section')
+                          : t('chat.unverifiedSectionReference')}
                       : {document.section_reference}
                     </span>
                   )}
                   <span>
                     {' · '}
                     {hasVerifiedSource
-                      ? 'Verified official source'
-                      : 'Unverified dataset record'}
+                      ? t('chat.verifiedOfficialSource')
+                      : t('chat.unverifiedDatasetRecord')}
                   </span>
                   {hasVerifiedSource && (
                     <a href={document.source_url} target="_blank" rel="noreferrer">
-                      {' '}View verified official source
+                      {' '}{t('chat.viewVerifiedSource')}
                     </a>
                   )}
                 </li>
@@ -291,19 +291,14 @@ function LegalChat() {
       )}
       {item.lawyers?.length > 0 && (
         <div className="chat-lawyer-recommendations">
-          <p>Matching NyayaMarga lawyer profiles</p>
+          <p>{t('chat.matchingLawyers')}</p>
           {item.lawyers.map((lawyer) => (
             <article key={lawyer.id} className="chat-lawyer-profile">
               <strong>{lawyer.name}</strong>
-              {lawyer.is_sample_data && (
-                <span className="lawyer-sample-badge">
-                  Imported profile · not a verified advocate
-                </span>
-              )}
               <span>{lawyer.specialization}</span>
               {lawyer.experience !== null &&
                 lawyer.experience !== undefined && (
-                  <span>{lawyer.experience} years of experience</span>
+                  <span>{t('directory.yearsExperience', { count: lawyer.experience })}</span>
                 )}
               {(lawyer.city || lawyer.location) && (
                 <span>{lawyer.city || lawyer.location}</span>
@@ -311,7 +306,7 @@ function LegalChat() {
               {lawyer.languages && <span>{lawyer.languages}</span>}
               {lawyer.availability && <span>{lawyer.availability}</span>}
               {typeof lawyer.priority_score === 'number' && (
-                <span>Priority match: {lawyer.priority_score}%</span>
+                <span>{t('chat.priorityMatch', { score: lawyer.priority_score })}</span>
               )}
               {Array.isArray(lawyer.matching_reasons) &&
                 lawyer.matching_reasons.length > 0 && (
@@ -323,21 +318,21 @@ function LegalChat() {
                     type="button"
                     onClick={() => viewRecommendedLawyer(lawyer)}
                   >
-                    View Profile
+                    {t('directory.viewProfile')}
                   </button>
                   <button
                     type="button"
                     onClick={() => chooseRecommendedLawyer(lawyer)}
                   >
-                    Request Consultation
+                    {t('directory.requestConsultation')}
                   </button>
                 </>
               ) : (
-                <a href="/auth.html">Sign in to request a consultation</a>
+                <a href="/auth.html">{t('chat.signInToConsult')}</a>
               )}
             </article>
           ))}
-          <a href="/lawyers.html">Browse all lawyer profiles</a>
+          <a href="/lawyers.html">{t('chat.browseLawyers')}</a>
         </div>
       )}
       {item.recommendationMessage && (
@@ -381,10 +376,10 @@ function LegalChat() {
 
           <section
             className={`legal-chat-quick-questions${showAllQuickQuestions ? ' expanded' : ''}${showQuickQuestionList ? '' : ' collapsed'}`}
-            aria-label="Frequently Asked Questions"
+            aria-label={t('chat.faq')}
           >
             <div className="quick-questions-header">
-              <h4>Frequently Asked Questions</h4>
+              <h4>{t('chat.faq')}</h4>
               <button
                 type="button"
                 onClick={() => {
@@ -397,10 +392,10 @@ function LegalChat() {
                 aria-expanded={showQuickQuestionList}
               >
                 {!showQuickQuestionList
-                  ? 'Show questions'
+                  ? t('chat.showQuestions')
                   : showAllQuickQuestions
-                    ? 'Show fewer'
-                    : 'View all questions'}
+                    ? t('chat.showFewer')
+                    : t('chat.viewAllQuestions')}
               </button>
             </div>
             {showQuickQuestionList && (
@@ -412,20 +407,21 @@ function LegalChat() {
                     questions: group.questions.filter(question => question.popular),
                   })).filter(group => group.questions.length > 0)
                 ).map((group) => (
-                  <div className="quick-question-group" key={group.title}>
-                    <h5>{group.title}</h5>
+                  <div className="quick-question-group" key={group.titleKey}>
+                    <h5>{t(group.titleKey)}</h5>
                     <div className="quick-question-cards">
-                      {group.questions.map(({ text }) => (
-                        <button
+                      {group.questions.map(({ textKey }) => {
+                        const text = t(textKey)
+                        return (<button
                           type="button"
-                          key={text}
+                          key={textKey}
                           className="quick-question-card"
                           disabled={isLoading}
                           onClick={() => handleSend(null, text)}
                         >
                           {text}
-                        </button>
-                      ))}
+                        </button>)
+                      })}
                     </div>
                   </div>
                 ))}

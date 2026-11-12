@@ -1,9 +1,11 @@
 
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import './Lawyers.css'
 import { cleanDisplayText } from '../displayText'
 
 import { API_BASE } from './apiBase.js'
+import PublicPageNavbar from '../components/PublicPageNavbar'
 import {
   filterLawyerDirectory,
   LAWYER_BUDGET_FILTERS,
@@ -12,6 +14,7 @@ import {
 const avatarColors = ['blue', 'green', 'orange', 'pink', 'teal', 'purple']
 
 function Lawyers() {
+  const { t } = useTranslation()
   const [lawyers, setLawyers] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -99,52 +102,25 @@ function Lawyers() {
 
   return (
     <div className="lawyers-page">
-      <header className="lawyers-nav">
-        <a className="lawyers-brand" href="/">
-          NyayaMarga
-        </a>
-
-        <nav>
-          <a
-            href={
-              sessionStorage.getItem('access_token')
-                ? '/dashboard.html'
-                : '/'
-            }
-          >
-            Home
-          </a>
-          <a href="/legal-query.html">Legal Assistance</a>
-          <a className="nav-current" href="/lawyers.html">
-            Find a Lawyer
-          </a>
-        </nav>
-
-        <a className="lawyers-nav-button" href="/consultation.html">
-          Consultation
-        </a>
-      </header>
+      <PublicPageNavbar activePage="lawyers" />
 
       <main>
         <section className="lawyers-hero">
           <span className="lawyers-eyebrow">
-            YOUR LEGAL SUPPORT NETWORK
+            {t('directory.eyebrow')}
           </span>
 
-          <h1>Find the right lawyer for you</h1>
+          <h1>{t('directory.title')}</h1>
 
-          <p>
-            Explore legal professionals by specialization and location
-            to find support for your legal needs.
-          </p>
+          <p>{t('directory.description')}</p>
 
           <div className="lawyer-search">
             <span aria-hidden="true">⌕</span>
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search lawyer name, specialization or city..."
-              aria-label="Search lawyers"
+              placeholder={t('directory.searchPlaceholder')}
+              aria-label={t('directory.search')}
             />
           </div>
         </section>
@@ -152,48 +128,47 @@ function Lawyers() {
         <section className="lawyers-content">
           <div className="lawyers-title-row">
             <div>
-              <h2>Explore Lawyers</h2>
-              <p>
-                Find a professional whose experience matches your needs.
-              </p>
+              <h2>{t('directory.exploreTitle')}</h2>
+              <p>{t('directory.exploreDescription')}</p>
             </div>
 
             <span className="lawyer-count">
-              {filteredLawyers.length}{' '}
-              {filteredLawyers.length === 1 ? 'lawyer' : 'lawyers'} found
+              {t(filteredLawyers.length === 1 ? 'directory.oneLawyerFound' : 'directory.lawyersFound', {
+                count: filteredLawyers.length,
+              })}
             </span>
           </div>
 
           <div className="lawyer-filters">
             <label>
-              Specialization
+              {t('directory.specialization')}
               <select
                 value={specialization}
                 onChange={(event) => setSpecialization(event.target.value)}
               >
-                <option value="">All Categories</option>
+                <option value="">{t('directory.allCategories')}</option>
                 {categories.map((category) => <option key={category}>{category}</option>)}
               </select>
             </label>
 
             <label>
-              Location
+              {t('directory.location')}
               <select
                 value={location}
                 onChange={(event) => setLocation(event.target.value)}
               >
-                <option value="">All Locations</option>
+                <option value="">{t('directory.allLocations')}</option>
                 {locations.map((city) => <option key={city}>{city}</option>)}
               </select>
             </label>
 
             <label>
-              Consultation Budget
+              {t('directory.budget')}
               <select
                 value={budget}
                 onChange={(event) => setBudget(event.target.value)}
               >
-                <option value="">Any Budget</option>
+                <option value="">{t('directory.anyBudget')}</option>
                 {LAWYER_BUDGET_FILTERS.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
@@ -201,9 +176,9 @@ function Lawyers() {
             </label>
 
             <label>
-              Experience
+              {t('directory.experience')}
               <select value={experience} onChange={(event) => setExperience(event.target.value)}>
-                <option value="">Any Experience</option>
+                <option value="">{t('directory.anyExperience')}</option>
                 {LAWYER_EXPERIENCE_FILTERS.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
@@ -211,17 +186,17 @@ function Lawyers() {
             </label>
 
             <label>
-              Language
+              {t('directory.language')}
               <select value={language} onChange={(event) => setLanguage(event.target.value)}>
-                <option value="">Any Language</option>
+                <option value="">{t('directory.anyLanguage')}</option>
                 {languages.map((value) => <option key={value} value={value}>{value}</option>)}
               </select>
             </label>
 
             <label>
-              Availability
+              {t('directory.availability')}
               <select value={availability} onChange={(event) => setAvailability(event.target.value)}>
-                <option value="">Any Availability</option>
+                <option value="">{t('directory.anyAvailability')}</option>
                 {availabilities.map((value) => <option key={value} value={value}>{value}</option>)}
               </select>
             </label>
@@ -231,12 +206,12 @@ function Lawyers() {
               className="clear-filters"
               onClick={clearFilters}
             >
-              Clear filters
+              {t('directory.clearFilters')}
             </button>
           </div>
 
           {loading ? (
-            <p className="lawyer-directory-status" role="status">Loading lawyer profiles...</p>
+            <p className="lawyer-directory-status" role="status">{t('directory.loading')}</p>
           ) : loadError ? (
             <p className="lawyer-directory-status lawyer-directory-error" role="alert">{cleanDisplayText(loadError)}</p>
           ) : filteredLawyers.length > 0 ? (
@@ -248,7 +223,7 @@ function Lawyers() {
                       {lawyer.photo_url ? (
                         <img
                           src={`${API_BASE}${lawyer.photo_url}`}
-                          alt={`${lawyer.name} profile`}
+                          alt={t('directory.profilePhotoAlt', { name: lawyer.name })}
                           onError={(event) => { event.currentTarget.hidden = true }}
                         />
                       ) : lawyer.initials}
@@ -259,9 +234,6 @@ function Lawyers() {
                   {lawyer.lawyer_id && (
                     <span className="lawyer-source-id">{lawyer.lawyer_id}</span>
                   )}
-                  {lawyer.is_sample_data && (
-                    <span className="lawyer-sample-badge">Imported profile · not verified</span>
-                  )}
 
                   <span className="lawyer-specialty">
                     {lawyer.specialization}
@@ -269,7 +241,7 @@ function Lawyers() {
 
                   <div className="lawyer-detail">
                     <span aria-hidden="true">▤</span>
-                    {lawyer.experience} years of experience
+                    {t('directory.yearsExperience', { count: lawyer.experience })}
                   </div>
 
                   <div className="lawyer-detail">
@@ -288,13 +260,15 @@ function Lawyers() {
                     <div className="lawyer-detail lawyer-fee">
                       <span aria-hidden="true">₹</span>
                       <strong>₹{Number(lawyer.consultationFee).toLocaleString('en-IN')}</strong>
-                      <span className="fee-caption">consultation fee</span>
+                      <span className="fee-caption">{t('directory.consultationFee')}</span>
                     </div>
                   )}
 
-                  <p className="lawyer-description">
-                    {cleanDisplayText(lawyer.description)}
-                  </p>
+                  {cleanDisplayText(lawyer.description) && (
+                    <p className="lawyer-description">
+                      {cleanDisplayText(lawyer.description)}
+                    </p>
+                  )}
 
                   <div className="lawyer-card-actions">
                     <button
@@ -302,7 +276,7 @@ function Lawyers() {
                       className="profile-button"
                       onClick={() => setSelectedLawyer(lawyer)}
                     >
-                      View Profile
+                      {t('directory.viewProfile')}
                     </button>
 
                     <button
@@ -310,7 +284,7 @@ function Lawyers() {
                       className="consult-button"
                       onClick={() => requestConsultation(lawyer)}
                     >
-                      Request Consultation
+                      {t('directory.requestConsultation')}
                     </button>
                   </div>
                 </article>
@@ -319,16 +293,14 @@ function Lawyers() {
           ) : (
             <div className="no-lawyers">
               <div aria-hidden="true">⌕</div>
-              <h3>No matching lawyers found</h3>
-              <p>
-                Try another search term or choose a different budget.
-              </p>
+              <h3>{t('directory.noMatches')}</h3>
+              <p>{t('directory.noMatchesHint')}</p>
               <button
                 type="button"
                 className="profile-button"
                 onClick={clearFilters}
               >
-                Show all lawyers
+                {t('directory.showAll')}
               </button>
             </div>
           )}
@@ -337,14 +309,13 @@ function Lawyers() {
 
       <footer className="lawyers-footer">
         <strong>NyayaMarga</strong>
-        <p>Making legal information easier to access.</p>
+        <p>{t('directory.footerDescription')}</p>
         <small>
-          Confirm credentials and terms before engaging legal services.
+          {t('directory.verifyCredentials')}
         </small>
         {lawyers.some((lawyer) => lawyer.photo_attribution) && (
           <small className="generated-photo-attribution">
-            AI-generated demo portraits do not identify the listed lawyers.
-            {' '}Photo by{' '}
+            {t('directory.photoBy')}{' '}
             <a href="https://generated.photos" target="_blank" rel="noreferrer">
               Generated Photos
             </a>.
@@ -368,7 +339,7 @@ function Lawyers() {
               type="button"
               className="modal-close"
               onClick={() => setSelectedLawyer(null)}
-              aria-label="Close profile"
+              aria-label={t('directory.closeProfile')}
             >
               ×
             </button>
@@ -379,7 +350,7 @@ function Lawyers() {
               {selectedLawyer.photo_url ? (
                 <img
                   src={`${API_BASE}${selectedLawyer.photo_url}`}
-                  alt={`${selectedLawyer.name} profile`}
+                  alt={t('directory.profilePhotoAlt', { name: selectedLawyer.name })}
                   onError={(event) => { event.currentTarget.hidden = true }}
                 />
               ) : selectedLawyer.initials}
@@ -389,46 +360,43 @@ function Lawyers() {
             <h2 id="profile-title">{selectedLawyer.name}</h2>
             {selectedLawyer.photo_attribution && (
               <p className="lawyer-photo-attribution" role="note">
-                AI-generated demo portrait, not a photo of this lawyer. Photo by{' '}
+                {t('directory.generatedPortraitNotice')}{' '}
+                {t('directory.photoBy')}{' '}
                 <a href="https://generated.photos" target="_blank" rel="noreferrer">
                   Generated Photos
                 </a>.
               </p>
             )}
             {selectedLawyer.lawyer_id && (
-              <p><strong>Profile ID:</strong> {selectedLawyer.lawyer_id}</p>
+              <p>              <strong>{t('directory.profileId')}:</strong> {selectedLawyer.lawyer_id}</p>
             )}
-            {selectedLawyer.is_sample_data && (
-              <p className="lawyer-sample-notice" role="note">
-                This profile is not independently verified as an advocate.
-              </p>
-            )}
-
             <p className="lawyer-specialty">
               {selectedLawyer.specialization}
             </p>
 
-            <p>{cleanDisplayText(selectedLawyer.description)}</p>
+            {cleanDisplayText(selectedLawyer.description) && (
+              <p>{cleanDisplayText(selectedLawyer.description)}</p>
+            )}
 
             <p>
-              <strong>Experience:</strong> {selectedLawyer.experience} years
+              <strong>{t('directory.experience')}:</strong> {t('directory.yearsExperience', { count: selectedLawyer.experience })}
             </p>
 
             <p>
-              <strong>Location:</strong> {selectedLawyer.location}
+              <strong>{t('directory.location')}:</strong> {selectedLawyer.location}
             </p>
 
             <p>
-              <strong>Languages:</strong> {selectedLawyer.languages}
+              <strong>{t('directory.languages')}:</strong> {selectedLawyer.languages}
             </p>
 
             {selectedLawyer.availability && (
-              <p><strong>Availability:</strong> {selectedLawyer.availability}</p>
+              <p><strong>{t('directory.availability')}:</strong> {selectedLawyer.availability}</p>
             )}
 
             {selectedLawyer.consultationFee != null && (
               <p className="modal-fee">
-                <strong>Consultation fee:</strong>{' '}
+                <strong>{t('directory.consultationFee')}:</strong>{' '}
                 ₹{Number(selectedLawyer.consultationFee).toLocaleString('en-IN')}
               </p>
             )}
@@ -438,7 +406,7 @@ function Lawyers() {
               className="consult-button modal-consult"
               onClick={() => requestConsultation(selectedLawyer)}
             >
-              Request Consultation
+              {t('directory.requestConsultation')}
             </button>
           </section>
         </div>

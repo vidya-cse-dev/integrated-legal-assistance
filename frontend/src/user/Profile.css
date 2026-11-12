@@ -6,40 +6,6 @@
   font-family: Arial, sans-serif;
 }
 
-.profile-nav {
-  min-height: 76px;
-  padding: 0 7%;
-  background: #fff;
-  border-bottom: 1px solid #e5eaf2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-}
-
-.profile-brand {
-  color: #142e59;
-  font-size: 27px;
-  font-weight: 800;
-  text-decoration: none;
-}
-
-.profile-nav-links {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-
-.profile-nav-links a {
-  color: #344866;
-  font-size: 14px;
-  text-decoration: none;
-}
-
-.profile-nav-links a:hover {
-  color: #315da4;
-}
-
 .profile-container {
   max-width: 900px;
   margin: 0 auto;
@@ -214,17 +180,6 @@
 }
 
 @media (max-width: 600px) {
-  .profile-nav {
-    padding: 18px 5%;
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .profile-nav-links {
-    flex-wrap: wrap;
-    gap: 15px;
-  }
-
   .profile-container {
     padding: 30px 14px;
   }

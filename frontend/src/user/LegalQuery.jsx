@@ -1,5 +1,6 @@
 import ReactMarkdown from 'react-markdown'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   categoryAfterPrediction,
   classifyLegalQuestion,
@@ -12,6 +13,7 @@ import {
 } from './lawyerRecommendations.js'
 import { classifyUserIntent } from './userIntentClassification.js'
 import { API_BASE } from './apiBase.js'
+import PublicPageNavbar from '../components/PublicPageNavbar'
 import './LegalQuery.css'
 import { cleanDisplayText } from '../displayText'
 
@@ -31,6 +33,7 @@ async function fetchLegalQueryHistory(token, signal) {
 }
 
 function LegalQuery() {
+  const { t } = useTranslation()
   const [question, setQuestion] = useState(
     () => sessionStorage.getItem('legalQuestion') || ''
   )
@@ -396,39 +399,24 @@ function LegalQuery() {
 }
   return (
     <div className="legal-page">
-      <header className="legal-nav">
-        <a className="legal-brand" href="/">NyayaMarga</a>
-        <nav>
-          <a
-  href={
-    sessionStorage.getItem("access_token")
-      ? "/dashboard.html"
-      : "/"
-  }
->
-  Home
-</a>
-          <a className="selected" href="/legal-query.html">Legal Assistance</a>
-          <a href="/lawyers.html">Find a Lawyer</a>
-        </nav>
-      </header>
+      <PublicPageNavbar activePage="legal-assistance" />
 
       <main className="legal-main">
         <div className="legal-heading">
-          <span className="legal-eyebrow">LEGAL INFORMATION ASSISTANT</span>
-          <h1>How can we help you?</h1>
-          <p>Describe your legal concern to explore relevant general information and resources.</p>
+          <span className="legal-eyebrow">{t('legalQueryPage.eyebrow')}</span>
+          <h1>{t('legalQueryPage.title')}</h1>
+          <p>{t('legalQueryPage.description')}</p>
         </div>
 
         <div className="legal-layout">
           <section className="query-panel">
-            <h2>Ask a Legal Question</h2>
-            <p className="panel-description">Share your question below. Please avoid entering sensitive personal information.</p>
+            <h2>{t('legalQueryPage.formTitle')}</h2>
+            <p className="panel-description">{t('legalQueryPage.privacyPrompt')}</p>
 
             <form ref={queryForm} onSubmit={handleSubmit}>
 
 <label htmlFor="legal-language">
-  Select your preferred language
+  {t('legalQueryPage.questionLanguage')}
 </label>
 
 <select
@@ -438,7 +426,7 @@ function LegalQuery() {
   disabled={loading}
   required
 >
-  <option value="">-- Choose a language --</option>
+  <option value="">{t('legalQueryPage.chooseLanguage')}</option>
   <option value="English">English</option>
   <option value="Kannada">ಕನ್ನಡ (Kannada)</option>
   <option value="Hindi">हिन्दी (Hindi)</option>
@@ -450,7 +438,7 @@ function LegalQuery() {
 </select>
 
 <label htmlFor="legal-question">
-  Your question
+  {t('legalQueryPage.question')}
 </label>
 
               <textarea
@@ -474,12 +462,12 @@ function LegalQuery() {
                   setClassifiedQuestion('')
                   setClassifiedLanguage('')
                 }}
-                placeholder="What steps can a tenant take if a rental deposit is not returned?"
+                placeholder={t('legalQueryPage.questionPlaceholder')}
                 rows="6"
                 required
               />
 
-              <label htmlFor="legal-category">Legal category</label>
+              <label htmlFor="legal-category">{t('legalQueryPage.category')}</label>
               <select
                 id="legal-category"
                 value={category}
@@ -490,116 +478,115 @@ function LegalQuery() {
                   setCategory(selectedCategory.current)
                 }}
               >
-                <option>General</option>
-                <option>Family Law</option>
-                <option>Property Law</option>
-                <option>Consumer Rights</option>
-                <option>Employment Law</option>
-                <option>Cyber Law</option>
-                <option>Criminal Law</option>
+                <option value="General">{t('consultationPage.categories.General')}</option>
+                <option value="Family Law">{t('consultationPage.categories.Family Law')}</option>
+                <option value="Property Law">{t('consultationPage.categories.Property Law')}</option>
+                <option value="Consumer Rights">{t('consultationPage.categories.Consumer Rights')}</option>
+                <option value="Employment Law">{t('consultationPage.categories.Employment Law')}</option>
+                <option value="Cyber Law">{t('consultationPage.categories.Cyber Law')}</option>
+                <option value="Criminal Law">{t('consultationPage.categories.Criminal Law')}</option>
               </select>
               <p className="category-prediction" aria-live="polite">
-                {classificationLoading && 'Classifying your question...'}
+                {classificationLoading && t('legalQueryPage.classifying')}
                 {classification &&
                   classifiedQuestion === question.trim() &&
                   classifiedLanguage === (language || 'English') && (
                   <>
                     {classification.classification_method === 'multilingual_keyword_fallback'
-                      ? <>No matching {language} legal keywords were recognized. Please select the closest category manually.</>
+                      ? t('legalQueryPage.noKeywords', { language })
                       : classification.classification_method === 'keyword_match'
-                      ? <>Matched legal keyword <strong>{classification.matched_keyword}</strong>: </>
-                      : 'AI-predicted legal category: '}
+                      ? <>{t('legalQueryPage.matchedKeyword')} <strong>{classification.matched_keyword}</strong>: </>
+                      : t('legalQueryPage.predictedCategory')}
                     {classification.classification_method !== 'multilingual_keyword_fallback' && (
                       <>
                         <strong>{classification.predicted_category}</strong>
-                        {classification.is_uncertain && ' — prediction is uncertain; please review it.'}
+                        {classification.is_uncertain && ` — ${t('legalQueryPage.uncertainPrediction')}`}
                       </>
                     )}
                   </>
                 )}
                 {classificationError && (
                   <span role="status">
-                    {cleanDisplayText(classificationError)} You can still choose a category manually.
+                    {cleanDisplayText(classificationError)} {t('legalQueryPage.manualCategoryHint')}
                   </span>
                 )}
               </p>
 
               <button className="submit-question" type="submit" disabled={loading}>
-                Explore Legal Information →
+                {t('legalQueryPage.explore')} →
               </button>
             </form>
           </section>
 
           <aside className="guidance-panel">
             <div className="guidance-icon">⚖</div>
-            <h3>Before you begin</h3>
+            <h3>{t('legalQueryPage.beforeYouBegin')}</h3>
             <ul>
-              <li>Describe your question clearly.</li>
-              <li>Do not include passwords, ID numbers, or confidential documents.</li>
-              <li>For urgent matters, contact a qualified lawyer.</li>
+              <li>{t('legalQueryPage.tipClear')}</li>
+              <li>{t('legalQueryPage.tipPrivate')}</li>
+              <li>{t('legalQueryPage.tipUrgent')}</li>
             </ul>
             <div className="privacy-note">
-              <strong>Privacy matters</strong>
-              <p>Use only the information necessary to explain your question.</p>
+              <strong>{t('legalQueryPage.privacyTitle')}</strong>
+              <p>{t('legalQueryPage.privacyDetails')}</p>
             </div>
           </aside>
         </div>
 
         {(result || error || loading || intentAction || intentError || historyWarning) && (
   <section className="query-results" aria-live="polite">
-    <span className="legal-eyebrow">YOUR LEGAL GUIDANCE</span>
-    <h2>Guidance for your concern</h2>
+    <span className="legal-eyebrow">{t('legalQueryPage.guidanceEyebrow')}</span>
+    <h2>{t('legalQueryPage.guidanceTitle')}</h2>
 
-    {loading && <p>Analysing your question...</p>}
+    {loading && <p>{t('legalQueryPage.analysing')}</p>}
 
     {error && <p role="alert">{cleanDisplayText(error)}</p>}
     {historyWarning && <p role="status">{cleanDisplayText(historyWarning)}</p>}
     {historySaved && (
-      <p role="status">Your legal answer was saved to your account history.</p>
+      <p role="status">{t('legalQueryPage.answerSaved')}</p>
     )}
     {intentError && (
       <p role="status">
-        Request intent could not be detected. You can continue with legal
-        information. {cleanDisplayText(intentError)}
+        {t('legalQueryPage.intentUnavailable')} {cleanDisplayText(intentError)}
       </p>
     )}
 
     {intentAction && (
       <div className="intent-routing" role="status">
-        <p><strong>Original submitted question:</strong> {submittedQuestion}</p>
-        <p><strong>Suggested user intent:</strong> {detectedIntent || intentAction}</p>
+        <p><strong>{t('legalQueryPage.originalQuestion')}:</strong> {submittedQuestion}</p>
+        <p><strong>{t('legalQueryPage.suggestedIntent')}:</strong> {detectedIntent || intentAction}</p>
         <h3>
           {intentUncertain
-            ? 'Please review the suggested request type.'
+            ? t('legalQueryPage.reviewRequestType')
             : intentAction === 'Lawyer Search'
-            ? 'It sounds like you want to find a lawyer.'
-            : 'It sounds like you want to request a consultation.'}
+            ? t('legalQueryPage.intentLawyerSearch')
+            : t('legalQueryPage.intentConsultation')}
         </h3>
         <p>
           {intentUncertain
-            ? 'This model is experimental and its scores are not calibrated. Choose the option that best matches what you want.'
-            : 'This suggestion is based on manually labeled generated requests, not real user requests.'}
+            ? t('legalQueryPage.experimentalIntent')
+            : t('legalQueryPage.intentProvenance')}
         </p>
-        <label htmlFor="intent-review">Choose what you want to do</label>
+        <label htmlFor="intent-review">{t('legalQueryPage.chooseAction')}</label>
         <select
           id="intent-review"
           value={intentSelection}
           onChange={event => setIntentSelection(event.target.value)}
         >
-          <option value="Legal Information">Legal information</option>
-          <option value="Lawyer Search">Search for a lawyer</option>
-          <option value="Consultation Request">Request a consultation</option>
-          <option value="General Legal Assistance">General legal assistance</option>
+          <option value="Legal Information">{t('legalQueryPage.legalInformation')}</option>
+          <option value="Lawyer Search">{t('legalQueryPage.searchLawyer')}</option>
+          <option value="Consultation Request">{t('legalQueryPage.requestConsultation')}</option>
+          <option value="General Legal Assistance">{t('legalQueryPage.generalAssistance')}</option>
         </select>
         <div className="intent-routing-actions">
           {intentSelection === 'Lawyer Search' && (
             <a className="submit-question" href="/lawyers.html">
-              Continue to lawyer search
+              {t('legalQueryPage.continueLawyerSearch')}
             </a>
           )}
           {intentSelection === 'Consultation Request' && (
             <a className="submit-question" href="/consultation.html">
-              Continue to consultation
+              {t('legalQueryPage.continueConsultation')}
             </a>
           )}
           {(intentSelection === 'Legal Information' ||
@@ -613,7 +600,7 @@ function LegalQuery() {
                 queryForm.current?.requestSubmit()
               }}
             >
-              Continue with legal information
+              {t('legalQueryPage.continueLegalInfo')}
             </button>
           )}
         </div>
@@ -622,34 +609,34 @@ function LegalQuery() {
 
     {result && (
       <>
-        <p><strong>Original question:</strong> {submittedQuestion}</p>
-        <p><strong>Detected user intent:</strong> {detectedIntent || 'Unavailable'}</p>
+        <p><strong>{t('legalQueryPage.originalQuestion')}:</strong> {submittedQuestion}</p>
+        <p><strong>{t('legalQueryPage.detectedIntent')}:</strong> {detectedIntent || t('legalQueryPage.unavailable')}</p>
         <p>
-          <strong>Predicted legal category:</strong>{' '}
-          {submittedCategory || 'Unavailable'}
+          <strong>{t('legalQueryPage.predictedCategory')}:</strong>{' '}
+          {submittedCategory || t('legalQueryPage.unavailable')}
         </p>
-        <p><strong>Language:</strong> {language}</p>
-        <p><strong>Category used for guidance:</strong> {recommendationCategory}</p>
-        <h3>AI-generated response</h3>
+        <p><strong>{t('legalQueryPage.language')}:</strong> {language}</p>
+        <p><strong>{t('legalQueryPage.guidanceCategory')}:</strong> {recommendationCategory}</p>
+        <h3>{t('legalQueryPage.aiResponse')}</h3>
         <div className="ai-guidance-answer">
            <ReactMarkdown>{result}</ReactMarkdown>
         </div>
         <section className="recommended-lawyers" aria-live="polite">
-          <h2>Recommended Lawyers for Your Legal Issue</h2>
+          <h2>{t('legalQueryPage.recommendedLawyers')}</h2>
           <p>
-            Recommendations for <strong>{recommendationCategory}</strong>,
-            ranked by task fit and your preferences.
+            {t('legalQueryPage.recommendationsFor')} <strong>{recommendationCategory}</strong>,
+            {` ${t('legalQueryPage.recommendationsRanking')}`}
           </p>
           {recommendationDetails?.task && (
             <p className="recommendation-task-summary">
-              <strong>Task understood:</strong>{' '}
+              <strong>{t('legalQueryPage.taskUnderstood')}:</strong>{' '}
               {recommendationDetails.task.replaceAll('_', ' ')}
               {recommendationDetails.complexity && (
-                <> · <strong>Estimated complexity:</strong>{' '}
+                <> · <strong>{t('legalQueryPage.estimatedComplexity')}:</strong>{' '}
                   {recommendationDetails.complexity}</>
               )}
               {typeof recommendationDetails.classification?.confidence === 'number' && (
-                <> · Category confidence:{' '}
+                <> · {t('legalQueryPage.categoryConfidence')}{' '}
                   {(recommendationDetails.classification.confidence * 100).toFixed(0)}%</>
               )}
             </p>
@@ -660,7 +647,7 @@ function LegalQuery() {
             </p>
           )}
           <label className="recommendation-budget">
-            Maximum consultation budget
+            {t('legalQueryPage.maxBudget')}
             <select
               value={consultationBudget}
               onChange={(event) => {
@@ -677,21 +664,21 @@ function LegalQuery() {
                 }
               }}
             >
-              <option value="">Any budget</option>
+              <option value="">{t('legalQueryPage.anyBudget')}</option>
               {[500, 750, 1000, 1250, 1500, 1750, 2000, 2250].map((fee) => (
                 <option key={fee} value={fee}>Up to ₹{fee.toLocaleString('en-IN')}</option>
               ))}
             </select>
           </label>
           {recommendationsLoading && (
-            <p role="status">Loading recommended lawyers...</p>
+            <p role="status">{t('legalQueryPage.loadingRecommendations')}</p>
           )}
           {recommendationsError && (
             <p role="status">
               {cleanDisplayText(recommendationsError)}
               {(recommendationsError.startsWith('Sign in') ||
                 recommendationsError.startsWith('Your session has expired')) && (
-                <> <a href="/auth.html">Sign in</a></>
+                <> <a href="/auth.html">{t('publicNav.signIn')}</a></>
               )}
             </p>
           )}
@@ -699,9 +686,9 @@ function LegalQuery() {
             recommendations.length === 0 && (
               <p role="status">
                 {cleanDisplayText(recommendationsMessage) ||
-                  `No suitable ${recommendationCategory} lawyers are currently listed.`}
+                  t('legalQueryPage.noSuitableLawyers', { category: recommendationCategory })}
                 {recommendationDetails?.needs_clarification &&
-                  ' Please update your question with the requested details and try again.'}
+                  ` ${t('legalQueryPage.clarificationHint')}`}
               </p>
             )}
           {recommendations.length > 0 && (
@@ -723,7 +710,7 @@ function LegalQuery() {
                         {lawyer.photo_url ? (
                           <img
                             src={`${API_BASE}${lawyer.photo_url}`}
-                            alt={`${lawyer.name} profile`}
+                            alt={t('directory.profilePhotoAlt', { name: lawyer.name })}
                             onError={(event) => { event.currentTarget.hidden = true }}
                           />
                         ) : (
@@ -746,15 +733,15 @@ function LegalQuery() {
                         </h3>
                       </div>
                       <div className="recommended-lawyer-summary">
-                        <p><strong>Specialization:</strong> {lawyer.specialization || 'Not listed'}</p>
-                        <p><strong>Match:</strong> {lawyer.priority_score}%</p>
+                        <p><strong>{t('directory.specialization')}:</strong> {lawyer.specialization || t('legalQueryPage.notListed')}</p>
+                        <p><strong>{t('legalQueryPage.match')}:</strong> {lawyer.priority_score}%</p>
                         <p>
-                          <strong>Experience:</strong>{' '}
+                          <strong>{t('directory.experience')}:</strong>{' '}
                           {lawyer.experience === null || lawyer.experience === undefined
-                            ? 'Not listed'
-                            : `${lawyer.experience} years`}
+                            ? t('legalQueryPage.notListed')
+                            : t('legalQueryPage.yearsExperience', { count: lawyer.experience })}
                         </p>
-                        <p><strong>City:</strong> {lawyer.city || 'Not listed'}</p>
+                        <p><strong>{t('directory.location')}:</strong> {lawyer.city || t('legalQueryPage.notListed')}</p>
                       </div>
                     </div>
                     <div className="recommended-lawyer-actions">
@@ -763,14 +750,14 @@ function LegalQuery() {
                         className="recommended-view-profile"
                         onClick={() => viewRecommendedLawyer(lawyer)}
                       >
-                        View Profile
+                        {t('directory.viewProfile')}
                       </button>
                       <button
                         type="button"
                         className="submit-question"
                         onClick={() => chooseRecommendedLawyer(lawyer)}
                       >
-                        Request Consultation
+                        {t('directory.requestConsultation')}
                       </button>
                     </div>
                   </div>
@@ -781,41 +768,39 @@ function LegalQuery() {
                     inert={expandedRecommendationId !== lawyer.id}
                   >
                     <div className="recommended-lawyer-detail-info">
-                      <p><strong>Languages:</strong> {lawyer.languages || 'Not listed'}</p>
+                      <p><strong>{t('directory.languages')}:</strong> {lawyer.languages || t('legalQueryPage.notListed')}</p>
                       <p>
-                        <strong>Profile verification:</strong>{' '}
-                        {lawyer.is_sample_data
-                          ? 'Imported profile; not verified'
-                          : lawyer.is_verified === null
-                          ? 'Not listed'
+                        <strong>{t('legalQueryPage.profileVerification')}:</strong>{' '}
+                        {lawyer.is_verified === null
+                          ? t('legalQueryPage.notListed')
                           : lawyer.is_verified
-                            ? 'Verified'
-                            : 'Not verified'}
+                            ? t('legalQueryPage.verified')
+                            : t('legalQueryPage.notVerified')}
                       </p>
                       <p>
-                        <strong>Qualification verification:</strong>{' '}
+                        <strong>{t('legalQueryPage.qualificationVerification')}:</strong>{' '}
                         {lawyer.is_qualification_verified === true
-                          ? 'Verified'
+                          ? t('legalQueryPage.verified')
                           : lawyer.is_qualification_verified === false
-                            ? 'Not verified'
-                            : 'Not recorded'}
+                            ? t('legalQueryPage.notVerified')
+                            : t('legalQueryPage.notRecorded')}
                       </p>
                       <p>
-                        <strong>Legal authorization verification:</strong>{' '}
+                        <strong>{t('legalQueryPage.authorizationVerification')}:</strong>{' '}
                         {lawyer.is_legal_authorization_verified === true
-                          ? 'Verified'
+                          ? t('legalQueryPage.verified')
                           : lawyer.is_legal_authorization_verified === false
-                            ? 'Not verified'
-                            : 'Not recorded'}
+                            ? t('legalQueryPage.notVerified')
+                            : t('legalQueryPage.notRecorded')}
                       </p>
                       <p>
-                        <strong>Availability:</strong>{' '}
+                        <strong>{t('directory.availability')}:</strong>{' '}
                         {lawyer.availability ||
                         (lawyer.is_available === null
-                          ? 'Not listed'
+                          ? t('legalQueryPage.notListed')
                           : lawyer.is_available
-                            ? 'Available'
-                            : 'Currently unavailable')}
+                            ? t('legalQueryPage.available')
+                            : t('legalQueryPage.currentlyUnavailable'))}
                       </p>
                     </div>
                   </div>
@@ -825,8 +810,7 @@ function LegalQuery() {
           )}
           {recommendations.some((lawyer) => lawyer.photo_attribution) && (
             <p className="generated-photo-attribution" role="note">
-              AI-generated demo portraits do not identify the listed lawyers.
-              {' '}Photo by{' '}
+              {t('directory.photoBy')}{' '}
               <a href="https://generated.photos" target="_blank" rel="noreferrer">
                 Generated Photos
               </a>.
@@ -834,18 +818,13 @@ function LegalQuery() {
           )}
         </section>
         <section className="retrieved-legal-sources" aria-live="polite">
-          <h3>Retrieved legal-document records</h3>
+          <h3>{t('legalQueryPage.retrievedRecords')}</h3>
           <p className="retrieval-provenance-note">
-            These excerpts come from the KanoonGPT dataset. It does not provide
-            original official source URLs, so these records are not verified
-            legal citations. Questions in other supported languages are translated
-            to English for retrieval; legal terms may not translate precisely.
-            Generated guidance follows your selected language.
+            {t('legalQueryPage.retrievalProvenance')}
           </p>
           {retrievalStatus === 'insufficient_information' && (
             <p className="retrieval-provenance-note" role="status">
-              The local dataset did not return relevant excerpts. Verify legal
-              information with an official source or qualified lawyer.
+              {t('legalQueryPage.noRetrievedExcerpts')}
             </p>
           )}
           {retrievedDocuments.length ? (
@@ -857,32 +836,32 @@ function LegalQuery() {
                   /^https?:\/\//i.test(sourceUrl)
                 return (
                   <article className="retrieved-source-card" key={`${document.document_id || document.document_title || 'source'}-${index}`}>
-                    <h4>{document.act_name || document.document_title || 'Legal document'}</h4>
+                    <h4>{document.act_name || document.document_title || t('legalQueryPage.legalDocument')}</h4>
                     <p>
-                      <strong>Source status:</strong>{' '}
+                      <strong>{t('legalQueryPage.sourceStatus')}:</strong>{' '}
                       {isVerifiedUrl
-                        ? 'Verified official source.'
-                        : 'Unverified dataset record; not an official legal citation.'}
+                        ? t('legalQueryPage.verifiedOfficialSource')
+                        : t('legalQueryPage.unverifiedSource')}
                     </p>
                     {document.section_reference && (
                       <p>
                         <strong>
                           {isVerifiedUrl
-                            ? 'Section:'
-                            : 'Dataset section reference (unverified):'}
+                            ? `${t('legalQueryPage.section')}:`
+                            : `${t('legalQueryPage.datasetSectionReference')}:`}
                         </strong>{' '}
                         {document.section_reference}
                       </p>
                     )}
                     {document.excerpt && (
                       <details>
-                        <summary>View retrieved excerpt (unverified)</summary>
+                        <summary>{t('legalQueryPage.viewExcerpt')}</summary>
                         <p>{document.excerpt}</p>
                       </details>
                     )}
                     {isVerifiedUrl && (
                       <a href={sourceUrl} target="_blank" rel="noreferrer">
-                        View source
+                        {t('legalQueryPage.viewSource')}
                       </a>
                     )}
                   </article>
@@ -891,8 +870,7 @@ function LegalQuery() {
             </div>
           ) : (
             <p role="status">
-              No relevant dataset excerpts were retrieved. Legal information may
-              be insufficient for this question.
+              {t('legalQueryPage.noRelevantRecords')}
             </p>
           )}
         </section>
@@ -903,13 +881,13 @@ function LegalQuery() {
 
         {historyLoaded && (
           <section className="saved-query-history" aria-live="polite">
-            <h2>Saved Legal Question History</h2>
-            <p>Select a question to view its saved legal guidance.</p>
+            <h2>{t('legalQueryPage.historyTitle')}</h2>
+            <p>{t('legalQueryPage.historyDescription')}</p>
             {savedQueries.length === 0 ? (
-              !historyLoadFailed && <p>No saved legal questions yet.</p>
+              !historyLoadFailed && <p>{t('legalQueryPage.historyEmpty')}</p>
             ) : (
               <>
-                <div className="saved-query-cards" aria-label="Saved legal questions">
+                <div className="saved-query-cards" aria-label={t('legalQueryPage.savedQuestions')}>
                   {savedQueries.map((savedQuery) => (
                     <button
                       type="button"
@@ -925,13 +903,8 @@ function LegalQuery() {
                     >
                       <span>{savedQuery.question}</span>
                       <span className="saved-query-card-meta">
-                        {savedQuery.matched_keyword && (
-                          <span>
-                            <strong>Keyword:</strong> {savedQuery.matched_keyword}
-                          </span>
-                        )}
                         <span>
-                          <strong>Law:</strong> {savedQuery.category}
+                          <strong>{t('legalQueryPage.category')}:</strong> {savedQuery.category}
                         </span>
                       </span>
                     </button>
@@ -945,12 +918,12 @@ function LegalQuery() {
                       id="selected-saved-query"
                       key={savedQuery.id}
                     >
-                      <span className="legal-eyebrow">YOUR SAVED LEGAL GUIDANCE</span>
+                      <span className="legal-eyebrow">{t('legalQueryPage.savedGuidanceEyebrow')}</span>
                       <h3>{savedQuery.question}</h3>
                       <p>
-                        <strong>Legal category:</strong> {savedQuery.category}
+                        <strong>{t('legalQueryPage.category')}:</strong> {savedQuery.category}
                         {savedQuery.matched_keyword && (
-                          <> · <strong>Matched keyword:</strong> {savedQuery.matched_keyword}</>
+                          <> · <strong>{t('legalQueryPage.matchedKeywordLabel')}:</strong> {savedQuery.matched_keyword}</>
                         )}
                         {savedQuery.created_at && (
                           <> · {new Date(savedQuery.created_at).toLocaleString()}</>
@@ -958,18 +931,16 @@ function LegalQuery() {
                       </p>
                       {savedQuery.answer ? (
                         <>
-                          <h4>AI-generated response</h4>
+                          <h4>{t('legalQueryPage.aiResponse')}</h4>
                           <div className="ai-guidance-answer">
                             <ReactMarkdown>{savedQuery.answer}</ReactMarkdown>
                           </div>
                         </>
                       ) : (
-                        <p>The answer is unavailable for this older history record.</p>
+                        <p>{t('legalQueryPage.oldAnswerUnavailable')}</p>
                       )}
                       <p className="saved-query-disclaimer">
-                        <strong>Disclaimer:</strong> This is general legal
-                        information, not legal advice. Consult a qualified legal
-                        professional about your specific situation.
+                        <strong>{t('legalQueryPage.disclaimer')}:</strong> {t('legalQueryPage.savedDisclaimer')}
                       </p>
                     </article>
                   ))}
@@ -979,10 +950,7 @@ function LegalQuery() {
         )}
 
         <p className="legal-disclaimer">
-          <strong>Disclaimer:</strong> This page provides a demonstration of a legal
-          information interface, not legal advice. Laws and procedures vary by
-          jurisdiction. Please consult a qualified legal professional for advice
-          about your specific situation.
+          <strong>{t('legalQueryPage.disclaimer')}:</strong> {t('legalQueryPage.pageDisclaimer')}
         </p>
       </main>
     </div>

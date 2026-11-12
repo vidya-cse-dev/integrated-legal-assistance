@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiErrorMessage, readApiResponse } from '../../apiErrors'
 import PlatformNavbar from '../../components/PlatformNavbar'
+import PreferenceControls from '../../components/PreferenceControls'
 import '../CourtDashboard.css'
 import CourtStaffServices from '../components/CourtStaffServices'
 import CourtSidebar from '../components/CourtSidebar'
@@ -24,12 +25,6 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
   const [cases, setCases] = useState([])
   const [caseRefresh, setCaseRefresh] = useState(0)
   const [caseResult, setCaseResult] = useState({ key: '', error: '' })
-  const [datasetAnalyticsResult, setDatasetAnalyticsResult] = useState({
-    key: '',
-    data: null,
-    error: '',
-  })
-  const [selectedDatasetId, setSelectedDatasetId] = useState('')
   const [selectedCaseId, setSelectedCaseId] = useState(null)
   const [token, setToken] = useState(() => sessionStorage.getItem('courtToken') || '')
   const [accountEmail, setAccountEmail] = useState('')
@@ -72,7 +67,6 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
   const [filterCaseType, setFilterCaseType] = useState('all')
   const [activePage, setActivePage] = useState('dashboard')
   const caseRequestKey = `${token}:${caseRefresh}`
-  const datasetRequestKey = `${caseRequestKey}:${selectedDatasetId}`
   const casesLoading = Boolean(token) && caseResult.key !== caseRequestKey
   const caseLoadError = caseResult.key === caseRequestKey ? caseResult.error : ''
 
@@ -92,8 +86,6 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
               setToken('')
               setCases([])
               setSelectedCaseId(null)
-              setDatasetAnalyticsResult({ key: '', data: null, error: '' })
-              setSelectedDatasetId('')
               setCaseResult({ key: caseRequestKey, error: '' })
               setAccountError(result.detail || 'Your session has expired or is no longer approved. Please sign in again.')
             }
@@ -115,37 +107,6 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
     return () => { active = false }
   }, [token, caseRefresh, caseRequestKey, activePage])
 
-  useEffect(() => {
-    if (!token || activePage !== 'dashboard') return undefined
-    let active = true
-    const query = selectedDatasetId
-      ? `?dataset_id=${encodeURIComponent(selectedDatasetId)}`
-      : ''
-    fetch(`${API_BASE_URL}/admin/datasets/analytics/mine${query}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(async response => {
-        const result = await response.json()
-        if (!response.ok) throw new Error(result.detail || 'Could not load approved dataset statistics.')
-        if (active) {
-          setDatasetAnalyticsResult({
-            key: datasetRequestKey,
-            data: result,
-            error: '',
-          })
-        }
-      })
-      .catch(err => {
-        if (active) {
-          setDatasetAnalyticsResult(current => ({
-            ...current,
-            key: datasetRequestKey,
-            error: apiErrorMessage(err, 'Could not load approved dataset statistics.'),
-          }))
-        }
-      })
-    return () => { active = false }
-  }, [token, caseRefresh, selectedDatasetId, datasetRequestKey, activePage])
 
   useEffect(() => {
     if (!token || activePage !== 'dashboard') return undefined
@@ -276,8 +237,6 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
     sessionStorage.removeItem('activeDashboard')
     setToken('')
     setCases([])
-    setDatasetAnalyticsResult({ key: '', data: null, error: '' })
-    setSelectedDatasetId('')
     setAccountError('')
     setAccountMessage('')
   }
@@ -438,6 +397,7 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
             }}
           />
         </main>
+        <footer className="welcome-footer court-portal-footer">{t('welcome.footer')}</footer>
       </div>
     )
   }
@@ -450,29 +410,20 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
           onNavigate={setActivePage}
           onSignOut={handleSignOut}
         />
-      ) : <PlatformNavbar className="court-navbar" />}
+      ) : (
+        <PlatformNavbar className="court-navbar">
+          <PreferenceControls />
+        </PlatformNavbar>
+      )}
       <main className={token ? 'court-app-main' : 'court-portal-main'}>
-    <section className="court-section" id="court-analytics">
-      <div className={`court-section-heading${token ? ' court-dashboard-heading' : ''}`}>
+    <section className={`court-section${token ? '' : ' court-login-section'}`} id="court-analytics">
+      {token && <div className="court-section-heading court-dashboard-heading">
         <div>
-          {!token && <p className="court-eyebrow">{t('court.secureAccess')}</p>}
           <h2 className={token ? 'court-dashboard-title' : undefined}>
-            {token ? t('court.staffDashboard') : t('court.courtPortal')}
+            {t('court.staffDashboard')}
           </h2>
         </div>
-        {!token && <p>{t('court.requestAccess')}</p>}
-      </div>
-
-      {token && datasetAnalyticsResult.data?.selected_dataset && (
-        <div className="dataset-dashboard-shortcut">
-          <span>
-            {t('court.latestDataset')} <strong>{datasetAnalyticsResult.data.selected_dataset.filename}</strong>
-          </span>
-          <button type="button" onClick={() => setActivePage('dataset-analytics')}>
-            {t('court.openAnalytics')}
-          </button>
-        </div>
-      )}
+      </div>}
 
       <div className={`court-notice${token ? '' : ' court-auth-card'}`}>
         <div>
@@ -480,7 +431,6 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
             <>
               <div className="court-section-heading">
                 <h3>{t('court.registerCase')}</h3>
-                <button type="button" onClick={handleSignOut}>{t('court.signOut')}</button>
               </div>
               <p>
                 {t('court.authorizedCaseSubmission')}
@@ -596,7 +546,9 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
             <>
               <div className="court-auth-heading">
                 <p className="court-eyebrow">{t('court.portal')}</p>
-                <h3>{registrationResult ? t('court.registrationSubmitted') : pendingApproval ? t('court.approvalPending') : registrationOpen ? t('court.register') : t('court.signIn')}</h3>
+                {(registrationResult || pendingApproval || registrationOpen) && (
+                  <h3>{registrationResult ? t('court.registrationSubmitted') : pendingApproval ? t('court.approvalPending') : t('court.register')}</h3>
+                )}
                 <p>
                   {registrationResult
                     ? t('court.registrationAwaiting')
@@ -910,6 +862,7 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
       )}
     </section>
       </main>
+      <footer className="welcome-footer court-portal-footer">{t('welcome.footer')}</footer>
     </div>
   )
 }

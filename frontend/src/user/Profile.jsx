@@ -1,6 +1,8 @@
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { API_BASE } from './apiBase.js'
+import PublicPageNavbar from '../components/PublicPageNavbar'
 import './Profile.css'
 
 const emptyProfile = {
@@ -59,6 +61,7 @@ async function saveProfileToApi(token, profile) {
 }
 
 function Profile() {
+  const { t, i18n } = useTranslation()
   const [profile, setProfile] = useState(() => readLegacyProfile() || emptyProfile)
   const [savedProfile, setSavedProfile] = useState(emptyProfile)
   const [loading, setLoading] = useState(true)
@@ -110,11 +113,11 @@ function Profile() {
                 setProfile(saved)
                 setSavedProfile(saved)
                 sessionStorage.removeItem('NyayaMargaProfile')
-                setMessage('Your saved details were moved to your account.')
+                setMessage(i18n.t('profilePage.migrated'))
               }
             } catch (error) {
               if (active) {
-                setMessage(`Existing browser-saved details could not be uploaded: ${error.message}`)
+                setMessage(i18n.t('profilePage.migrationFailed', { error: error.message }))
               }
             }
             return
@@ -134,7 +137,7 @@ function Profile() {
       active = false
       if (saveTimer.current !== null) window.clearTimeout(saveTimer.current)
     }
-  }, [])
+  }, [i18n])
 
   async function saveProfile(profileToSave) {
     const token = sessionStorage.getItem('access_token')
@@ -144,12 +147,12 @@ function Profile() {
     }
 
     setSaving(true)
-    setMessage('Saving profile…')
+    setMessage(t('profilePage.saving'))
     try {
       const saved = await saveProfileToApi(token, profileToSave)
       setSavedProfile(saved)
       sessionStorage.removeItem('NyayaMargaProfile')
-      setMessage('Profile saved to your account.')
+      setMessage(t('profilePage.saved'))
     } catch (error) {
       setMessage(error.message || 'Unable to save your profile. Please try again.')
     } finally {
@@ -160,7 +163,7 @@ function Profile() {
   const handleChange = (e) => {
     const nextProfile = { ...profile, [e.target.name]: e.target.value }
     setProfile(nextProfile)
-    setMessage('Changes will save automatically.')
+    setMessage(t('profilePage.autoSave'))
     if (saveTimer.current !== null) window.clearTimeout(saveTimer.current)
     saveTimer.current = window.setTimeout(() => {
       saveTimer.current = null
@@ -177,28 +180,13 @@ function Profile() {
 
   return (
     <div className="profile-page">
-      <nav className="profile-nav">
-        <a href="/" className="profile-brand">NyayaMarga</a>
-        <div className="profile-nav-links">
-          <a
-  href={
-    sessionStorage.getItem("access_token")
-      ? "/dashboard.html"
-      : "/"
-  }
->
-  Home
-</a>
-          <a href="/lawyers.html">Find Lawyers</a>
-          <a href="/auth.html">Account</a>
-        </div>
-      </nav>
+      <PublicPageNavbar activePage="profile" />
 
       <main className="profile-container">
         <div className="profile-heading">
-          <span className="profile-tag">YOUR ACCOUNT</span>
-          <h1>My Profile</h1>
-          <p>Manage your details to make consultation requests easier.</p>
+          <span className="profile-tag">{t('profilePage.eyebrow')}</span>
+          <h1>{t('profilePage.title')}</h1>
+          <p>{t('profilePage.description')}</p>
         </div>
 
         <section className="profile-card">
@@ -209,20 +197,20 @@ function Profile() {
                 : 'U'}
             </div>
             <div>
-              <h2>Personal Information</h2>
-              <p>Enter your details below.</p>
+              <h2>{t('profilePage.personalInformation')}</h2>
+              <p>{t('profilePage.enterDetails')}</p>
             </div>
           </div>
 
           <form onSubmit={handleSubmit} className="profile-form">
             <div className="profile-field">
-              <label htmlFor="fullName">Full name *</label>
+              <label htmlFor="fullName">{t('profilePage.fullName')} *</label>
               <input
                 id="fullName"
                 name="fullName"
                 value={profile.fullName}
                 onChange={handleChange}
-                placeholder="Enter your full name"
+                placeholder={t('profilePage.enterFullName')}
                 autoComplete="name"
                 disabled={loading || saving}
                 required
@@ -230,14 +218,14 @@ function Profile() {
             </div>
 
             <div className="profile-field">
-              <label htmlFor="email">Email address *</label>
+              <label htmlFor="email">{t('profilePage.email')} *</label>
               <input
                 id="email"
                 name="email"
                 type="email"
                 value={profile.email}
                 onChange={handleChange}
-                placeholder="you@domain.com"
+                placeholder={t('profilePage.emailPlaceholder')}
                 autoComplete="email"
                 disabled={loading || saving}
                 required
@@ -245,63 +233,63 @@ function Profile() {
             </div>
 
             <div className="profile-field">
-              <label htmlFor="phone">Phone number *</label>
+              <label htmlFor="phone">{t('profilePage.phone')} *</label>
               <input
                 id="phone"
                 name="phone"
                 type="tel"
                 value={profile.phone}
                 onChange={handleChange}
-                placeholder="Enter your phone number"
+                placeholder={t('profilePage.enterPhone')}
                 autoComplete="tel"
                 pattern="[0-9+\-\s()]{7,20}"
-                title="Enter a valid phone number"
+                title={t('profilePage.validPhone')}
                 disabled={loading || saving}
                 required
               />
             </div>
 
             <div className="profile-field profile-full-width">
-              <label htmlFor="address">Address</label>
+              <label htmlFor="address">{t('profilePage.address')}</label>
               <input
                 id="address"
                 name="address"
                 value={profile.address}
                 onChange={handleChange}
-                placeholder="House number, street or locality"
+                placeholder={t('profilePage.addressPlaceholder')}
                 autoComplete="street-address"
                 disabled={loading || saving}
               />
             </div>
 
             <div className="profile-field">
-              <label htmlFor="city">City</label>
+              <label htmlFor="city">{t('profilePage.city')}</label>
               <input
                 id="city"
                 name="city"
                 value={profile.city}
                 onChange={handleChange}
-                placeholder="Enter your city"
+                placeholder={t('profilePage.enterCity')}
                 autoComplete="address-level2"
                 disabled={loading || saving}
               />
             </div>
 
             <div className="profile-field">
-              <label htmlFor="state">State</label>
+              <label htmlFor="state">{t('profilePage.state')}</label>
               <input
                 id="state"
                 name="state"
                 value={profile.state}
                 onChange={handleChange}
-                placeholder="Enter your state"
+                placeholder={t('profilePage.enterState')}
                 autoComplete="address-level1"
                 disabled={loading || saving}
               />
             </div>
 
             <div className="profile-field profile-full-width">
-              <label htmlFor="language">Preferred language</label>
+              <label htmlFor="language">{t('profilePage.preferredLanguage')}</label>
               <select
                 id="language"
                 name="language"
@@ -309,18 +297,18 @@ function Profile() {
                 onChange={handleChange}
                 disabled={loading || saving}
               >
-                <option>English</option>
-                <option>Kannada</option>
-                <option>Hindi</option>
-                <option>Tamil</option>
-                <option>Telugu</option>
-                <option>Other</option>
+                <option value="English">{t('profilePage.english')}</option>
+                <option value="Kannada">{t('profilePage.kannada')}</option>
+                <option value="Hindi">{t('profilePage.hindi')}</option>
+                <option value="Tamil">{t('profilePage.tamil')}</option>
+                <option value="Telugu">{t('profilePage.telugu')}</option>
+                <option value="Other">{t('profilePage.other')}</option>
               </select>
             </div>
 
             <div className="profile-full-width profile-actions">
               <button type="submit" className="profile-save" disabled={loading || saving}>
-                {saving ? 'Saving…' : 'Save Profile'}
+                {saving ? t('profilePage.saving') : t('profilePage.save')}
               </button>
               <button
                 type="button"
@@ -330,10 +318,10 @@ function Profile() {
                   if (saveTimer.current !== null) window.clearTimeout(saveTimer.current)
                   saveTimer.current = null
                   setProfile(savedProfile)
-                  setMessage('Changes reset to the last saved profile.')
+                  setMessage(t('profilePage.resetDone'))
                 }}
               >
-                Reset Changes
+                {t('profilePage.reset')}
               </button>
             </div>
           </form>
@@ -343,13 +331,13 @@ function Profile() {
           )}
 
           <p className="profile-note">
-            Profile details are saved to your account and available whenever you sign in.
+            {t('profilePage.note')}
           </p>
         </section>
       </main>
 
       <footer className="profile-footer">
-        NyayaMarga· Your Legal Companion.
+        NyayaMarga · {t('brand.tagline')}.
       </footer>
     </div>
   )

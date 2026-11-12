@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import CourtDashboard from './court/pages/CourtDashboard'
 import AdminDashboard from './admin/AdminDashboard'
-import PlatformNavbar from './components/PlatformNavbar'
+import PlatformNavbar, { BrandMark } from './components/PlatformNavbar'
 import PreferenceControls from './components/PreferenceControls'
 import { useAppTheme } from './preferences/themeContext'
 import LegalQuery from './user/LegalQuery.jsx'
@@ -39,11 +39,22 @@ function App() {
   const { theme, setTheme } = useAppTheme()
 
   const toggleTheme = () => setTheme(theme === 'light' ? 'dark' : 'light')
+  const hasPublicPageNavbar = [
+    '/legal-query.html',
+    '/lawyers.html',
+    '/consultation.html',
+    '/profile.html',
+  ].includes(path)
 
   const renderPage = (page) => (
     <>
       {page}
-      {path !== '/dashboard.html' && <PreferenceControls />}
+      {path !== '/' &&
+        path !== '/dashboard.html' &&
+        path !== '/lawyer-dashboard.html' &&
+        path !== '/auth.html' &&
+        path !== '/staff.html' &&
+        !hasPublicPageNavbar && <PreferenceControls />}
       <button
         type="button"
         className="theme-toggle theme-toggle-floating"
@@ -75,7 +86,7 @@ if (path === '/staff.html') {
               }}
             />
           )
-          : <AdminDashboard onHome={() => setStaffView('welcome')} initialTab={adminInitialTab} />}
+          : <AdminDashboard initialTab={adminInitialTab} />}
       </>
     )
   }
@@ -85,15 +96,9 @@ if (path === '/staff.html') {
       <main className="welcome-page">
         <PlatformNavbar
           className="welcome-navbar"
-          leadingAction={
-            <a className="welcome-home-button" href="/" aria-label="Home" title="Home">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="m3 10 9-7 9 7" />
-                <path d="M5 9v12h14V9M9 21v-7h6v7" />
-              </svg>
-            </a>
-          }
-        />
+        >
+          <PreferenceControls />
+        </PlatformNavbar>
         <section className="welcome-card">
           <p className="welcome-eyebrow">{t('welcome.eyebrow')}</p>
           <h1>{t('welcome.title')}</h1>
@@ -176,19 +181,26 @@ if (path === '/lawyer-dashboard.html') {
     <div className="app">
       <header className="navbar">
         <a className="brand" href="/">
-          <span className="brand-icon">⚖</span>
+          <span className="brand-icon"><BrandMark size={40} /></span>
           <span className="brand-name">
             <span>NyayaMarga</span>
-            <small>Your Legal Companion</small>
+            <small>{t('brand.tagline')}</small>
           </span>
         </a>
 
         <nav>
-          <a className="active" href="/">{t('home.home')}</a>
+          <a className="active" href="/" aria-label={t('publicNav.home')}>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m3 10 9-7 9 7" />
+              <path d="M5 9v12h14V9M9 21v-7h6v7" />
+            </svg>
+            {t('home.home')}
+          </a>
           <a href="#services">{t('home.servicesLink')}</a>
           <a href="#Work">{t('home.works')}</a>
           <a href="#contact">{t('home.contact')}</a>
           <a href="/staff.html">{t('home.staffPortal')}</a>
+          <PreferenceControls />
         </nav>
       </header>
 

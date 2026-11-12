@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Bar,
   BarChart,
@@ -59,6 +60,7 @@ function EmptyChart({ children = 'No supported records are available for this ch
 }
 
 function LawyerAnalytics() {
+  const { t } = useTranslation()
   const [overview, setOverview] = useState(null)
   const [trends, setTrends] = useState([])
   const [categories, setCategories] = useState([])
@@ -163,7 +165,7 @@ function LawyerAnalytics() {
   return (
     <section className="lawyer-analytics">
       <header className="lawyer-analytics-header">
-        <h2>Historical case analysis</h2>
+        <h2>{t('lawyerAnalytics.title')}</h2>
       </header>
 
       {overview?.source?.notice && (
@@ -180,15 +182,15 @@ function LawyerAnalytics() {
       )}
 
       <div className="lawyer-analytics-stats">
-        <article className="lawyer-analytics-stat"><span>Total cases</span><strong>{number(overview?.total_cases)}</strong></article>
-        <article className="lawyer-analytics-stat"><span>Pending</span><strong>{number(overview?.pending_cases)}</strong></article>
-        <article className="lawyer-analytics-stat"><span>Ongoing</span><strong>{number(overview?.ongoing_cases)}</strong></article>
-        <article className="lawyer-analytics-stat"><span>Completed</span><strong>{number(overview?.completed_cases)}</strong></article>
-        <article className="lawyer-analytics-stat"><span>Average duration</span><strong>{overview?.average_duration_days == null ? '—' : `${number(overview.average_duration_days)} days`}</strong><small>{number(overview?.duration_case_count)} date-valid resolved cases</small></article>
+        <article className="lawyer-analytics-stat"><span>{t('lawyerAnalytics.totalCases')}</span><strong>{number(overview?.total_cases)}</strong></article>
+        <article className="lawyer-analytics-stat"><span>{t('court.pending')}</span><strong>{number(overview?.pending_cases)}</strong></article>
+        <article className="lawyer-analytics-stat"><span>{t('lawyerAnalytics.ongoing')}</span><strong>{number(overview?.ongoing_cases)}</strong></article>
+        <article className="lawyer-analytics-stat"><span>{t('lawyerAnalytics.completed')}</span><strong>{number(overview?.completed_cases)}</strong></article>
+        <article className="lawyer-analytics-stat"><span>{t('lawyerAnalytics.averageDuration')}</span><strong>{overview?.average_duration_days == null ? '—' : t('lawyerAnalytics.days', { count: number(overview.average_duration_days) })}</strong><small>{t('lawyerAnalytics.resolvedCases', { count: number(overview?.duration_case_count) })}</small></article>
       </div>
 
       <div className="lawyer-analytics-grid">
-        <ChartCard title="Case status">
+        <ChartCard title={t('lawyerAnalytics.caseStatus')}>
           {statusItems.length === 0 ? <EmptyChart /> : (
             <div className="lawyer-analytics-chart">
               <ResponsiveContainer width="100%" height={280}>
@@ -204,7 +206,7 @@ function LawyerAnalytics() {
           )}
         </ChartCard>
 
-        <ChartCard title="Monthly filings and disposals" note="Future disposal dates and impossible date ranges are excluded.">
+        <ChartCard title={t('lawyerAnalytics.monthlyFilings')} note={t('lawyerAnalytics.invalidDatesExcluded')}>
           {trends.length === 0 ? <EmptyChart /> : (
             <div className="lawyer-analytics-chart">
               <ResponsiveContainer width="100%" height={280}>
@@ -214,15 +216,15 @@ function LawyerAnalytics() {
                   <YAxis allowDecimals={false} tick={{ fill: 'var(--chart-text)' }} />
                   <Tooltip />
                   <Legend />
-                  <Line type="monotone" dataKey="filed" name="Filed" stroke="#244c78" strokeWidth={2} dot={false} />
-                  <Line type="monotone" dataKey="disposed" name="Disposed" stroke="#66836f" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="filed" name={t('lawyerAnalytics.filed')} stroke="#244c78" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="disposed" name={t('lawyerAnalytics.disposed')} stroke="#66836f" strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
           )}
         </ChartCard>
 
-        <ChartCard title="Case categories">
+        <ChartCard title={t('lawyerAnalytics.caseCategories')}>
           {categories.length === 0 ? <EmptyChart /> : (
             <div className="lawyer-analytics-chart lawyer-analytics-chart-tall">
               <ResponsiveContainer width="100%" height={Math.max(260, categories.length * 34)}>
@@ -231,7 +233,7 @@ function LawyerAnalytics() {
                   <XAxis type="number" allowDecimals={false} />
                   <YAxis type="category" dataKey="label" width={130} tick={{ fill: 'var(--chart-text)', fontSize: 11 }} />
                   <Tooltip />
-                  <Bar dataKey="count" name="Cases" fill="#244c78" radius={[0, 5, 5, 0]} />
+                  <Bar dataKey="count" name={t('lawyerAnalytics.cases')} fill="#244c78" radius={[0, 5, 5, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -239,8 +241,8 @@ function LawyerAnalytics() {
         </ChartCard>
 
         <ChartCard
-          title="Court type distribution"
-          note="Counts use the court type recorded in historical cases matched to your specialization."
+          title={t('lawyerAnalytics.courtTypeDistribution')}
+          note={t('lawyerAnalytics.courtTypeNote')}
         >
           {(overview?.court_distribution || []).length === 0 ? <EmptyChart /> : (
             <div className="lawyer-analytics-chart lawyer-analytics-chart-tall">
@@ -250,7 +252,7 @@ function LawyerAnalytics() {
                   <XAxis type="number" allowDecimals={false} />
                   <YAxis type="category" dataKey="label" width={130} tick={{ fill: 'var(--chart-text)', fontSize: 11 }} />
                   <Tooltip />
-                  <Bar dataKey="count" name="Cases" fill="#66836f" radius={[0, 5, 5, 0]} />
+                  <Bar dataKey="count" name={t('lawyerAnalytics.cases')} fill="#66836f" radius={[0, 5, 5, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -258,7 +260,7 @@ function LawyerAnalytics() {
         </ChartCard>
 
         <ChartCard
-          title="Hearing trends"
+          title={t('lawyerAnalytics.hearingTrends')}
           note={cleanLawyerDisplayText(hearingData?.note)}
           className="lawyer-analytics-card-wide"
         >
@@ -271,8 +273,8 @@ function LawyerAnalytics() {
                   <YAxis allowDecimals={false} tick={{ fill: 'var(--chart-text)' }} />
                   <Tooltip />
                   <Legend />
-                  <Line type="monotone" dataKey="reported_hearings" name="Reported cumulative hearings" stroke="#c39a4a" strokeWidth={2} />
-                  <Line type="monotone" dataKey="cases_with_last_hearing" name="Cases with last-hearing date" stroke="#7794b2" strokeWidth={2} />
+                  <Line type="monotone" dataKey="reported_hearings" name={t('lawyerAnalytics.reportedHearings')} stroke="#c39a4a" strokeWidth={2} />
+                  <Line type="monotone" dataKey="cases_with_last_hearing" name={t('lawyerAnalytics.lastHearingCases')} stroke="#7794b2" strokeWidth={2} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -287,22 +289,22 @@ function LawyerAnalytics() {
 
       <div className="lawyer-analytics-grid lawyer-analytics-tools">
         <ChartCard
-          title="Estimate duration from matching historical cases"
-          note="Uses the historical records available in your profile's specialty context; these are not verified cases handled by you."
+          title={t('lawyerAnalytics.estimateDuration')}
+          note={t('lawyerAnalytics.durationNote')}
         >
           <form
             className="lawyer-analytics-form"
             onSubmit={event => submitPrediction(event, '/api/v1/lawyer/predict/case-duration', durationInput, setDurationResult)}
           >
-            <label>Filing date <input required type="date" value={durationInput.filing_date} onChange={event => setDurationInput({ ...durationInput, filing_date: event.target.value })} /></label>
-            <label>Case type <input value={durationInput.case_type} onChange={event => setDurationInput({ ...durationInput, case_type: event.target.value })} /></label>
-            <label>Court type <input value={durationInput.court_type} onChange={event => setDurationInput({ ...durationInput, court_type: event.target.value })} /></label>
+            <label>{t('lawyerPages.filingDate')} <input required type="date" value={durationInput.filing_date} onChange={event => setDurationInput({ ...durationInput, filing_date: event.target.value })} /></label>
+            <label>{t('lawyerPages.caseType')} <input value={durationInput.case_type} onChange={event => setDurationInput({ ...durationInput, case_type: event.target.value })} /></label>
+            <label>{t('lawyerAnalytics.courtType')} <input value={durationInput.court_type} onChange={event => setDurationInput({ ...durationInput, court_type: event.target.value })} /></label>
             {models && !durationMetrics?.supported && (
               <p className="lawyer-analytics-note lawyer-analytics-form-message">
-                {cleanLawyerDisplayText(durationMetrics?.reason) || 'Duration prediction is unavailable until sufficient resolved historical records exist.'}
+                {cleanLawyerDisplayText(durationMetrics?.reason) || t('lawyerAnalytics.durationUnavailable')}
               </p>
             )}
-            <button type="submit" disabled={predictionBusy || !models}>{predictionBusy ? 'Estimating…' : 'Estimate duration'}</button>
+            <button type="submit" disabled={predictionBusy || !models}>{predictionBusy ? t('lawyerAnalytics.estimating') : t('lawyerAnalytics.estimate')}</button>
           </form>
           {durationResult && (
             <div className="lawyer-prediction-result" role="status">
@@ -313,26 +315,26 @@ function LawyerAnalytics() {
         </ChartCard>
 
         <ChartCard
-          title="Predict case subcategory"
-          note="The specialization filter selects one broad category. This model predicts a more specific subcategory from the labels in those records."
+          title={t('lawyerAnalytics.predictSubcategory')}
+          note={t('lawyerAnalytics.subcategoryNote')}
         >
           <form
             className="lawyer-analytics-form"
             onSubmit={event => submitPrediction(event, '/api/v1/lawyer/predict/case-category', categoryInput, setCategoryResult)}
           >
-            <label>Filing date <input required type="date" value={categoryInput.filing_date} onChange={event => setCategoryInput({ ...categoryInput, filing_date: event.target.value })} /></label>
-            <label>Court type <input value={categoryInput.court_type} onChange={event => setCategoryInput({ ...categoryInput, court_type: event.target.value })} /></label>
+            <label>{t('lawyerPages.filingDate')} <input required type="date" value={categoryInput.filing_date} onChange={event => setCategoryInput({ ...categoryInput, filing_date: event.target.value })} /></label>
+            <label>{t('lawyerAnalytics.courtType')} <input value={categoryInput.court_type} onChange={event => setCategoryInput({ ...categoryInput, court_type: event.target.value })} /></label>
             {models && !categoryMetrics?.supported && (
               <p className="lawyer-analytics-note lawyer-analytics-form-message">
-                {cleanLawyerDisplayText(categoryMetrics?.reason) || 'Subcategory prediction is unavailable for the current historical records.'}
+                {cleanLawyerDisplayText(categoryMetrics?.reason) || t('lawyerAnalytics.subcategoryUnavailable')}
               </p>
             )}
-            <button type="submit" disabled={predictionBusy || !models}>{predictionBusy ? 'Predicting…' : 'Predict subcategory'}</button>
+            <button type="submit" disabled={predictionBusy || !models}>{predictionBusy ? t('lawyerAnalytics.predicting') : t('lawyerAnalytics.predictSubcategory')}</button>
           </form>
           {categoryResult && (
             <div className="lawyer-prediction-result" role="status">
               <strong>{categoryResult.predicted_subcategory}</strong>
-              <p>Model confidence: {categoryResult.confidence == null ? 'unavailable' : `${(categoryResult.confidence * 100).toFixed(1)}%`}</p>
+              <p>{t('lawyerAnalytics.modelConfidence')}: {categoryResult.confidence == null ? t('lawyerPages.unavailable') : `${(categoryResult.confidence * 100).toFixed(1)}%`}</p>
               <p>{cleanLawyerDisplayText(categoryResult.notice)}</p>
               {categoryResult.evaluation_warning && <p>{cleanLawyerDisplayText(categoryResult.evaluation_warning)}</p>}
             </div>
@@ -342,15 +344,15 @@ function LawyerAnalytics() {
       {predictionError && <p className="lawyer-analytics-error" role="alert">{cleanLawyerDisplayText(predictionError)}</p>}
 
       <div className="lawyer-analytics-grid">
-        <ChartCard title="Historical model evaluation">
-          {!models ? <EmptyChart>Personal case-history model report is not available.</EmptyChart> : (
+        <ChartCard title={t('lawyerAnalytics.modelEvaluation')}>
+          {!models ? <EmptyChart>{t('lawyerAnalytics.noModelReport')}</EmptyChart> : (
             <div className="lawyer-model-metrics">
               <p>
                 Training scope: historical cases matched to your specialization.
                 Records reviewed: {number(models.source?.case_count)}.
               </p>
               {!models.source?.available && (
-                <p>{cleanLawyerDisplayText(models.source?.reason || models.source?.notice) || 'Historical records are unavailable.'}</p>
+                <p>{cleanLawyerDisplayText(models.source?.reason || models.source?.notice) || t('lawyerAnalytics.historicalUnavailable')}</p>
               )}
               {Object.keys(models.case_status_counts || {}).length > 0 && (
                 <p>
@@ -359,31 +361,31 @@ function LawyerAnalytics() {
                 </p>
               )}
               <section>
-                <h3>Duration model · Random Forest Regressor</h3>
+                <h3>{t('lawyerAnalytics.durationModel')}</h3>
                 {durationMetrics?.supported ? (
                   <>
-                    <p>Eligible resolved cases: {number(durationMetrics.case_count)}</p>
-                    <p>MAE: {durationMetrics.mae_days == null ? '—' : `${number(durationMetrics.mae_days)} days`}</p>
-                    <p>RMSE: {durationMetrics.rmse_days == null ? '—' : `${number(durationMetrics.rmse_days)} days`}</p>
+                    <p>{t('lawyerAnalytics.eligibleCases')}: {number(durationMetrics.case_count)}</p>
+                    <p>MAE: {durationMetrics.mae_days == null ? '—' : t('lawyerAnalytics.days', { count: number(durationMetrics.mae_days) })}</p>
+                    <p>RMSE: {durationMetrics.rmse_days == null ? '—' : t('lawyerAnalytics.days', { count: number(durationMetrics.rmse_days) })}</p>
                     <p>R²: {durationMetrics.r2 == null ? '—' : Number(durationMetrics.r2).toFixed(3)}</p>
                     <p>{cleanLawyerDisplayText(durationMetrics.evaluation_note)}</p>
                   </>
-                ) : <p>{cleanLawyerDisplayText(durationMetrics?.reason) || 'Insufficient resolved historical records to evaluate a duration model.'}</p>}
+                ) : <p>{cleanLawyerDisplayText(durationMetrics?.reason) || t('lawyerAnalytics.insufficientDurationRecords')}</p>}
               </section>
               <section>
-                <h3>Subcategory model · Random Forest Classifier</h3>
+                <h3>{t('lawyerAnalytics.subcategoryModel')}</h3>
                 {categoryMetrics?.supported ? (
                   <>
-                    <p>Accuracy: {(Number(categoryMetrics.accuracy) * 100).toFixed(1)}%</p>
-                    <p>Macro precision: {(Number(categoryMetrics.precision_macro) * 100).toFixed(1)}%</p>
-                    <p>Macro recall: {(Number(categoryMetrics.recall_macro) * 100).toFixed(1)}%</p>
-                    <p>Macro F1: {(Number(categoryMetrics.f1_macro) * 100).toFixed(1)}%</p>
+                    <p>{t('lawyerAnalytics.accuracy')}: {(Number(categoryMetrics.accuracy) * 100).toFixed(1)}%</p>
+                    <p>{t('lawyerAnalytics.macroPrecision')}: {(Number(categoryMetrics.precision_macro) * 100).toFixed(1)}%</p>
+                    <p>{t('lawyerAnalytics.macroRecall')}: {(Number(categoryMetrics.recall_macro) * 100).toFixed(1)}%</p>
+                    <p>{t('lawyerAnalytics.macroF1')}: {(Number(categoryMetrics.f1_macro) * 100).toFixed(1)}%</p>
                     <p>{cleanLawyerDisplayText(categoryMetrics.evaluation_note)}</p>
                     <details>
-                      <summary>Confusion matrix</summary>
+                      <summary>{t('lawyerAnalytics.confusionMatrix')}</summary>
                       <div className="lawyer-confusion-wrap">
                         <table>
-                          <thead><tr><th>Actual \ Predicted</th>{categoryMetrics.labels.map(label => <th key={label}>{label}</th>)}</tr></thead>
+                          <thead><tr><th>{t('lawyerAnalytics.actualPredicted')}</th>{categoryMetrics.labels.map(label => <th key={label}>{label}</th>)}</tr></thead>
                           <tbody>{categoryMetrics.confusion_matrix.map((row, index) => (
                             <tr key={categoryMetrics.labels[index]}>
                               <th>{categoryMetrics.labels[index]}</th>
@@ -394,17 +396,17 @@ function LawyerAnalytics() {
                       </div>
                     </details>
                   </>
-                ) : <p>{cleanLawyerDisplayText(categoryMetrics?.reason) || 'Insufficient historical category labels to evaluate a classifier.'}</p>}
+                ) : <p>{cleanLawyerDisplayText(categoryMetrics?.reason) || t('lawyerAnalytics.insufficientCategoryRecords')}</p>}
               </section>
               <section>
-                <h3>Outcome prediction</h3>
-                <p>Outcome prediction is not enabled. These historical records cannot reliably predict a lawyer's case success or outcome.</p>
+                <h3>{t('lawyerAnalytics.outcomePrediction')}</h3>
+                <p>{t('lawyerAnalytics.outcomePredictionDisabled')}</p>
               </section>
             </div>
           )}
         </ChartCard>
 
-        <ChartCard title="Duration feature importance">
+        <ChartCard title={t('lawyerAnalytics.featureImportance')}>
           {durationFeatures.length === 0 ? <EmptyChart /> : (
             <div className="lawyer-analytics-chart lawyer-analytics-chart-tall">
               <ResponsiveContainer width="100%" height={Math.max(240, durationFeatures.length * 40)}>
@@ -413,7 +415,7 @@ function LawyerAnalytics() {
                   <XAxis type="number" />
                   <YAxis type="category" dataKey="feature" width={165} tick={{ fill: 'var(--chart-text)', fontSize: 10 }} />
                   <Tooltip />
-                  <Bar dataKey="importance" name="Importance" fill="#c39a4a" radius={[0, 5, 5, 0]} />
+                  <Bar dataKey="importance" name={t('lawyerAnalytics.importance')} fill="#c39a4a" radius={[0, 5, 5, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -422,13 +424,13 @@ function LawyerAnalytics() {
       </div>
 
       <ChartCard
-        title="Lawyer ranking"
-        note="Scores are based only on the requested specialization and/or location."
+        title={t('lawyerAnalytics.lawyerRanking')}
+        note={t('lawyerAnalytics.rankingNote')}
       >
         <form className="lawyer-ranking-form" onSubmit={submitRanking}>
-          <label>Specialization <input value={rankingInput.specialization} onChange={event => setRankingInput({ ...rankingInput, specialization: event.target.value })} /></label>
-          <label>Location <input value={rankingInput.location} onChange={event => setRankingInput({ ...rankingInput, location: event.target.value })} /></label>
-          <button type="submit" disabled={rankingBusy}>{rankingBusy ? 'Ranking…' : 'Rank lawyers'}</button>
+          <label>{t('directory.specialization')} <input value={rankingInput.specialization} onChange={event => setRankingInput({ ...rankingInput, specialization: event.target.value })} /></label>
+          <label>{t('directory.location')} <input value={rankingInput.location} onChange={event => setRankingInput({ ...rankingInput, location: event.target.value })} /></label>
+          <button type="submit" disabled={rankingBusy}>{rankingBusy ? t('lawyerAnalytics.ranking') : t('lawyerAnalytics.rankLawyers')}</button>
         </form>
         {rankingError && <p className="lawyer-analytics-error" role="alert">{cleanLawyerDisplayText(rankingError)}</p>}
           {ranking?.limitations?.map(item => <p className="lawyer-analytics-note" key={item}>{cleanLawyerDisplayText(item)}</p>)}

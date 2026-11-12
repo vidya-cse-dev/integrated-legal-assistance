@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import './LawyerProfile.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
@@ -22,6 +23,7 @@ async function readResponse(response) {
 }
 
 function LawyerProfile() {
+  const { t } = useTranslation()
   const token = sessionStorage.getItem('access_token')
   const [lawyer, setLawyer] = useState(emptyProfile)
   const [photoUrl, setPhotoUrl] = useState('')
@@ -83,7 +85,7 @@ function LawyerProfile() {
       previewUrlRef.current = ''
       setPreviewUrl('')
       setPhotoFile(null)
-      setError('Choose a photo that is 5 MB or smaller.')
+      setError(t('lawyerPages.photoTooLarge'))
       event.target.value = ''
       return
     }
@@ -127,7 +129,7 @@ function LawyerProfile() {
         previewUrlRef.current = ''
         setPreviewUrl('')
       }
-      setMessage('Professional profile saved.')
+      setMessage(t('lawyerPages.profileSaved'))
     } catch (failure) {
       setError(failure.message)
     } finally {
@@ -149,7 +151,7 @@ function LawyerProfile() {
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
       previewUrlRef.current = ''
       setPreviewUrl('')
-      setMessage('Profile photo removed.')
+      setMessage(t('lawyerPages.photoRemoved'))
     } catch (failure) {
       setError(failure.message)
     }
@@ -165,16 +167,16 @@ function LawyerProfile() {
     .toUpperCase()
 
   if (loading) {
-    return <p className="lawyer-profile-status" role="status">Loading professional profile...</p>
+    return <p className="lawyer-profile-status" role="status">{t('lawyerPages.loadingProfile')}</p>
   }
 
   return (
     <section className="lawyer-profile">
       <header className="lawyer-profile-heading">
         <div>
-          <span className="lawyer-profile-eyebrow">PUBLIC DIRECTORY</span>
-          <h1>My Professional Profile</h1>
-          <p>Keep your directory details and portrait up to date.</p>
+          <span className="lawyer-profile-eyebrow">{t('lawyerPages.publicDirectory')}</span>
+          <h1>{t('lawyerPages.professionalProfile')}</h1>
+          <p>{t('lawyerPages.updateDirectoryDetails')}</p>
         </div>
       </header>
 
@@ -185,22 +187,23 @@ function LawyerProfile() {
         <section className="lawyer-photo-section" aria-labelledby="lawyer-photo-title">
           <div className="lawyer-profile-photo">
             {displayedPhoto
-              ? <img src={displayedPhoto} alt={`${lawyer.name || 'Lawyer'} profile`} />
+              ? <img src={displayedPhoto} alt={t('lawyerPages.profilePhotoAlt', { name: lawyer.name || t('auth.lawyer') })} />
               : <span aria-hidden="true">{initials || 'LP'}</span>}
           </div>
           <div className="lawyer-photo-controls">
-            <h2 id="lawyer-photo-title">Profile photo</h2>
-            <p>JPEG, PNG, or WebP. Maximum file size 5 MB.</p>
+            <h2 id="lawyer-photo-title">{t('lawyerPages.profilePhoto')}</h2>
+            <p>{t('lawyerPages.photoRequirements')}</p>
             {photoUrl && photoAttribution && !previewUrl && (
               <p className="generated-photo-attribution" role="note">
-                AI-generated demo portrait, not a photo of you. Photo by{' '}
+                {t('lawyerPages.generatedPortraitNotice')}{' '}
+                {t('lawyerPages.photoBy')}{' '}
                 <a href="https://generated.photos" target="_blank" rel="noreferrer">
                   Generated Photos
                 </a>.
               </p>
             )}
             <label className="lawyer-photo-upload">
-              Choose photo
+              {t('lawyerPages.choosePhoto')}
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -209,7 +212,7 @@ function LawyerProfile() {
             </label>
             {(photoUrl || photoFile) && (
               <button type="button" className="lawyer-photo-remove" onClick={removePhoto}>
-                Remove photo
+                {t('lawyerPages.removePhoto')}
               </button>
             )}
           </div>
@@ -217,19 +220,19 @@ function LawyerProfile() {
 
         <div className="lawyer-profile-fields">
           <label>
-            Full name
+            {t('profilePage.fullName')}
             <input name="name" value={lawyer.name} onChange={handleChange} required minLength="2" maxLength="150" />
           </label>
           <label>
-            Legal specialization
+            {t('lawyerPages.legalSpecialization')}
             <input name="specialization" value={lawyer.specialization} onChange={handleChange} required minLength="2" maxLength="100" />
           </label>
           <label>
-            Years of experience
+            {t('directory.experience')}
             <input name="experience" type="number" min="0" max="80" value={lawyer.experience} onChange={handleChange} required />
           </label>
           <label>
-            Consultation fee (₹)
+            {t('lawyerPages.consultationFee')}
             <input
               name="consultation_fee"
               type="number"
@@ -242,26 +245,26 @@ function LawyerProfile() {
             />
           </label>
           <label>
-            City
+            {t('profilePage.city')}
             <input name="location" value={lawyer.location} onChange={handleChange} required minLength="2" maxLength="100" />
           </label>
           <label className="lawyer-profile-languages">
-            Languages spoken
-            <input name="languages" value={lawyer.languages} onChange={handleChange} required minLength="2" maxLength="255" placeholder="English, Kannada" />
+            {t('lawyerPages.languagesSpoken')}
+            <input name="languages" value={lawyer.languages} onChange={handleChange} required minLength="2" maxLength="255" placeholder={t('lawyerPages.languagesPlaceholder')} />
           </label>
           <label>
             Availability
             <select name="availability" value={lawyer.availability} onChange={handleChange}>
-              <option value="Available">Available</option>
-              <option value="Busy">Busy</option>
-              <option value="Unavailable">Unavailable</option>
+              <option value="Available">{t('lawyerPages.available')}</option>
+              <option value="Busy">{t('lawyerPages.busy')}</option>
+              <option value="Unavailable">{t('lawyerPages.unavailable')}</option>
             </select>
           </label>
         </div>
 
         <div className="lawyer-profile-actions">
           <button type="submit" disabled={saving}>
-            {saving ? 'Saving...' : 'Save profile'}
+            {saving ? t('profilePage.saving') : t('lawyerPages.saveProfile')}
           </button>
         </div>
       </form>

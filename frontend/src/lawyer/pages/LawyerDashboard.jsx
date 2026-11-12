@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import CaseRequests from './CaseRequests'
 import MyCases from './MyCases'
 import Consultations from './Consultations'
@@ -7,12 +8,14 @@ import LawyerProfile from './LawyerProfile'
 import AICaseAnalysis from './AICaseAnalysis'
 import LawyerAnalytics from './LawyerAnalytics'
 import PlatformNavbar from '../../components/PlatformNavbar'
+import PreferenceControls from '../../components/PreferenceControls'
 import { logout, requireAuth } from '../../user/authUtils'
 import '../LawyerDashboard.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 
 function LawyerDashboard() {
+  const { t } = useTranslation()
   const [activePage, setActivePage] = useState('dashboard')
   const [pendingRequests, setPendingRequests] = useState([])
   const [notificationsOpen, setNotificationsOpen] = useState(false)
@@ -81,22 +84,18 @@ function LawyerDashboard() {
     <div className="lawyer-app">
       <PlatformNavbar
         className="lawyer-navbar"
-        leadingAction={activePage !== 'dashboard' && (
-          <button
-            type="button"
-            className="lawyer-navbar-home"
-            onClick={() => setActivePage('dashboard')}
-          >
-            Home
-          </button>
-        )}
+        homeHref={
+          ['requests', 'consultations', 'cases', 'profile'].includes(activePage)
+            ? '/lawyer-dashboard.html'
+            : '/'
+        }
       >
         <div className="lawyer-navbar-controls">
           <div className="lawyer-notification-wrap">
             <button
               type="button"
               className="lawyer-navbar-icon"
-              aria-label="Notifications"
+              aria-label={t('userDashboard.notifications')}
               aria-expanded={notificationsOpen}
               onClick={() => {
                 setNotificationsOpen((open) => !open)
@@ -113,20 +112,20 @@ function LawyerDashboard() {
               )}
             </button>
             {notificationsOpen && (
-              <section className="lawyer-notification-popover" aria-label="Notifications">
-                <h2>Notifications</h2>
+              <section className="lawyer-notification-popover" aria-label={t('userDashboard.notifications')}>
+                <h2>{t('userDashboard.notifications')}</h2>
                 {notificationError ? (
                   <p className="lawyer-notification-error" role="alert">{notificationError}</p>
                 ) : pendingRequests.length === 0 ? (
-                  <p className="lawyer-notification-empty">You have no new consultation requests.</p>
+                  <p className="lawyer-notification-empty">{t('lawyerDashboard.noRequests')}</p>
                 ) : (
                   <>
-                    <p>{pendingRequests.length} consultation {pendingRequests.length === 1 ? 'request needs' : 'requests need'} your attention.</p>
+                    <p>{t(pendingRequests.length === 1 ? 'lawyerDashboard.requestAttentionOne' : 'lawyerDashboard.requestAttentionMany', { count: pendingRequests.length })}</p>
                     <ul>
                       {pendingRequests.slice(0, 5).map((request) => (
                         <li key={request.id}>
-                          <strong>New client request</strong>
-                          <span>Request #{request.id}</span>
+                          <strong>{t('lawyerDashboard.newClientRequest')}</strong>
+                          <span>{t('lawyerDashboard.requestNumber', { id: request.id })}</span>
                         </li>
                       ))}
                     </ul>
@@ -138,7 +137,7 @@ function LawyerDashboard() {
                         setActivePage('requests')
                       }}
                     >
-                      View requests
+                      {t('lawyerDashboard.viewRequests')}
                     </button>
                   </>
                 )}
@@ -149,7 +148,7 @@ function LawyerDashboard() {
             <button
               type="button"
               className="lawyer-profile-trigger"
-              aria-label="Open profile menu"
+              aria-label={t('userDashboard.openProfile')}
               aria-expanded={profileOpen}
               onClick={() => {
                 setProfileOpen((open) => !open)
@@ -180,13 +179,13 @@ function LawyerDashboard() {
                     <circle cx="12" cy="7" r="4" />
                     <path d="M4 21v-2a8 8 0 0 1 16 0v2" />
                   </svg>
-                  My Profile
+                  {t('profilePage.title')}
                 </button>
                 <button type="button" onClick={logout}>
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
                   </svg>
-                  Logout
+                  {t('userDashboard.logout')}
                 </button>
               </div>
             )}
@@ -194,8 +193,8 @@ function LawyerDashboard() {
           <button
             type="button"
             className="lawyer-navbar-logout"
-            aria-label="Log out"
-            title="Log out"
+            aria-label={t('userDashboard.logout')}
+            title={t('userDashboard.logout')}
             onClick={logout}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -203,6 +202,7 @@ function LawyerDashboard() {
             </svg>
           </button>
         </div>
+        <PreferenceControls />
       </PlatformNavbar>
       <div className="lawyer-dashboard">
         {activePage !== 'dashboard' ? (
@@ -212,32 +212,32 @@ function LawyerDashboard() {
         ) : (
           <>
             <header className="lawyer-header">
-              <h1>Lawyer Dashboard</h1>
-              <p>Welcome to the Integrated Legal Assistance Platform.</p>
+              <h1>{t('lawyerDashboard.title')}</h1>
+              <p>{t('lawyerDashboard.welcome')}</p>
             </header>
 
             <div className="lawyer-cards">
               <div className="lawyer-card">
-                <h2>Case Requests</h2>
-                <p>View and respond to incoming case requests.</p>
+                <h2>{t('lawyerDashboard.caseRequests')}</h2>
+                <p>{t('lawyerDashboard.caseRequestsDescription')}</p>
                 <button onClick={() => setActivePage('requests')}>
-                  View Requests
+                  {t('lawyerDashboard.viewRequests')}
                 </button>
               </div>
 
               <div className="lawyer-card">
-                <h2>Consultations</h2>
-                <p>Manage your client consultations.</p>
+                <h2>{t('userDashboard.consultations')}</h2>
+                <p>{t('lawyerDashboard.consultationsDescription')}</p>
                 <button onClick={() => setActivePage('consultations')}>
-                  View Consultations
+                  {t('lawyerDashboard.viewConsultations')}
                 </button>
               </div>
 
               <div className="lawyer-card">
-                <h2>My Cases</h2>
-                <p>Manage your ongoing and pending cases.</p>
+                <h2>{t('lawyerDashboard.myCases')}</h2>
+                <p>{t('lawyerDashboard.myCasesDescription')}</p>
                 <button onClick={() => setActivePage('cases')}>
-                  View Cases
+                  {t('lawyerDashboard.viewCases')}
                 </button>
               </div>
             </div>
@@ -249,12 +249,13 @@ function LawyerDashboard() {
                 className="ai-analysis-button"
                 onClick={() => setActivePage('aiAnalysis')}
               >
-                ✨ Open AI Case Analysis
+                ✨ {t('lawyerDashboard.openAnalysis')}
               </button>
             </div>
           </>
         )}
       </div>
+      <footer className="welcome-footer lawyer-footer">{t('welcome.footer')}</footer>
     </div>
   )
 }

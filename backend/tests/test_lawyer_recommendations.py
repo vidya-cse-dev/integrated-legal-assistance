@@ -319,10 +319,7 @@ class LawyerRecommendationTests(unittest.TestCase):
             "Consultation fee fits within ₹1100",
             result[0]["matching_reasons"],
         )
-        self.assertIn(
-            "Imported profile; not a verified advocate",
-            result[0]["matching_reasons"],
-        )
+        self.assertFalse(any("verified advocate" in reason for reason in result[0]["matching_reasons"]))
         self.assertIn(
             "Consultation fee exceeds budget by ₹900",
             result[1]["matching_reasons"],
@@ -962,7 +959,7 @@ class LawyerRecommendationTests(unittest.TestCase):
         self.assertTrue(response["lawyers"][0]["is_sample_data"])
         self.assertIn("source_lawyer_id IS NOT NULL", database.statement)
         self.assertIn(
-            "imported directory profiles",
+            "cannot independently verify professional qualifications",
             response["eligibility_notice"],
         )
 

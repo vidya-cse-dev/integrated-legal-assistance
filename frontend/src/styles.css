@@ -171,7 +171,7 @@ main button[disabled] {
   width: 100%;
   max-width: none;
   margin: 0 !important;
-  padding: 32px max(24px, calc((100vw - 1120px) / 2)) !important;
+  padding: 32px 0 0 !important;
   background: #f4f7fc;
 }
 
@@ -326,7 +326,7 @@ th {
   }
 
   .welcome-page {
-    padding: 20px !important;
+    padding: 32px 0 0 !important;
   }
 
   .welcome-actions {

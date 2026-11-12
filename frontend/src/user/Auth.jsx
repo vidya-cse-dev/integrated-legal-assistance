@@ -1,6 +1,8 @@
 
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { BrandMark } from '../components/PlatformNavbar'
+import PreferenceControls from '../components/PreferenceControls'
 import './Auth.css'
 
 import { API_BASE } from './apiBase.js'
@@ -135,16 +137,23 @@ function Auth() {
     <div className="auth-page">
       <header className="auth-navbar">
         <a className="auth-brand" href="/">
-          <span className="auth-brand-icon">⚖</span>
+          <span className="auth-brand-icon"><BrandMark size={36} /></span>
           <span>
             <span>NyayaMarga</span>
-            <small>Your Legal Companion</small>
+            <small>{t('brand.tagline')}</small>
           </span>
         </a>
 
         <nav>
-          <a href="/">{t('auth.home')}</a>
+          <a href="/" aria-label={t('publicNav.home')}>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m3 10 9-7 9 7" />
+              <path d="M5 9v12h14V9M9 21v-7h6v7" />
+            </svg>
+            {t('auth.home')}
+          </a>
           <a href="/staff.html">{t('auth.staffPortal')}</a>
+          <PreferenceControls />
         </nav>
       </header>
 
@@ -344,6 +353,7 @@ function Auth() {
           </div>
         </section>
       </main>
+      <footer className="welcome-footer auth-footer">{t('welcome.footer')}</footer>
     </div>
   )
 }

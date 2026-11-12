@@ -130,6 +130,79 @@ html[data-theme="dark"] .admin-tabs button.active {
   color: var(--heading);
 }
 
+html[data-theme="dark"] .court-portal-shell .court-login-section {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--text);
+}
+
+html[data-theme="dark"] .court-portal-shell .court-auth-heading .court-eyebrow {
+  color: var(--primary-blue);
+}
+
+html[data-theme="dark"] .court-portal-shell .court-auth-heading > p:not(.court-eyebrow),
+html[data-theme="dark"] .court-portal-shell .court-auth-form label,
+html[data-theme="dark"] .court-portal-shell .court-auth-form label span,
+html[data-theme="dark"] .court-portal-shell .court-auth-card details summary,
+html[data-theme="dark"] .court-portal-shell .court-auth-card details p {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .court-portal-shell .court-auth-form input,
+html[data-theme="dark"] .court-portal-shell .court-auth-form select,
+html[data-theme="dark"] .court-portal-shell .court-auth-form textarea,
+html[data-theme="dark"] .court-portal-shell .court-case-controls input,
+html[data-theme="dark"] .court-portal-shell .court-case-controls select,
+html[data-theme="dark"] .court-portal-shell .court-case-controls textarea {
+  border-color: var(--border);
+  background: var(--input-background);
+  color: var(--text);
+}
+
+html[data-theme="dark"] .court-portal-shell .court-auth-form input::placeholder,
+html[data-theme="dark"] .court-portal-shell .court-auth-form textarea::placeholder {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .court-portal-shell .court-auth-form > button[type='button'] {
+  border-color: var(--border);
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+html[data-theme="dark"] .court-portal-shell .court-auth-form > button[type='button']:hover {
+  background: var(--surface-hover);
+  color: var(--heading);
+}
+
+html[data-theme="dark"] .court-portal-shell .court-auth-card .court-analytics-button {
+  border-color: var(--primary-blue);
+  background: var(--primary-blue);
+  color: #101722;
+}
+
+html[data-theme="dark"] .court-portal-shell .court-auth-card .court-analytics-button:hover:not(:disabled) {
+  border-color: #b2caff;
+  background: #b2caff;
+  color: #101722;
+}
+
+html[data-theme="dark"] .court-portal-shell .court-auth-card > div > button:not(.court-analytics-button) {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+html[data-theme="dark"] .court-portal-shell .court-auth-card > div > button:not(.court-analytics-button):hover {
+  background: var(--surface-hover);
+  color: var(--heading);
+}
+
+html[data-theme="dark"] .court-portal-shell .court-auth-card details {
+  border-color: var(--border);
+}
+
 html[data-theme="dark"] .admin-page .notification-item strong,
 html[data-theme="dark"] .admin-page .stat-card > strong,
 html[data-theme="dark"] .admin-page .approval-title h3,
@@ -683,6 +756,61 @@ html[data-theme="dark"] .dataset-status-badge {
   min-width: 0;
 }
 
+.platform-navbar-home {
+  display: grid;
+  flex: 0 0 42px;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--heading);
+  text-decoration: none;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.platform-navbar-home:hover,
+.platform-navbar-home:focus-visible {
+  border-color: var(--primary-blue);
+  background: var(--surface-muted);
+  color: var(--primary-blue);
+}
+
+.platform-navbar-home:focus-visible {
+  outline: 2px solid var(--primary-blue);
+  outline-offset: 2px;
+}
+
+.public-page-navbar-links {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px clamp(10px, 1.8vw, 24px);
+}
+
+.public-page-navbar-links a {
+  padding: 8px 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.public-page-navbar-links a:hover,
+.public-page-navbar-links a[aria-current="page"] {
+  color: var(--primary-blue);
+}
+
+.public-page-navbar-links a:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--primary-blue);
+  outline-offset: 3px;
+}
+
 .platform-navbar-actions > .preference-controls {
   position: static;
   display: flex;
@@ -783,6 +911,29 @@ html[data-theme="dark"] .dataset-status-badge {
   margin: 30px auto !important;
   padding: 0 0 32px !important;
   color: var(--text);
+}
+
+.admin-login-shell {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-login-shell .admin-page {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto !important;
+  padding: 30px 0 !important;
+}
+
+.admin-login-shell .admin-login {
+  margin: 0 auto;
+}
+
+.admin-login-footer {
+  flex: 0 0 auto;
+  margin: 0;
 }
 
 .admin-header {
@@ -944,10 +1095,15 @@ html[data-theme="dark"] .dataset-status-badge {
 }
 
 .lawyer-app {
+  display: flex;
+  flex-direction: column;
   width: 100%;
+  min-height: 100vh;
 }
 
 .lawyer-dashboard {
+  flex: 1 0 auto;
+  width: 100%;
   max-width: 1240px;
   margin: 0 auto;
   padding: 34px clamp(18px, 3.2vw, 48px);
@@ -974,19 +1130,6 @@ html[data-theme="dark"] .dataset-status-badge {
 
 .lawyer-card h2 {
   font-size: 19px;
-}
-
-.lawyer-navbar-home {
-  min-height: 38px;
-  padding: 8px 11px;
-  border: 1px solid var(--primary-blue);
-  border-radius: 9px;
-  background: var(--primary-blue);
-  color: #fff;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
 }
 
 .lawyer-requests-page {
@@ -1145,15 +1288,21 @@ html[data-theme="dark"] .dataset-status-badge {
   color: var(--text-muted);
 }
 
-.court-app-shell,
+.court-app-shell {
+  display: flex;
+  flex-direction: column;
+}
+
 .court-portal-shell {
-  display: block;
+  display: flex;
+  flex-direction: column;
 }
 
 .platform-navbar.court-sidebar,
 .platform-navbar.court-navbar {
-  position: relative;
-  top: auto;
+  position: sticky;
+  top: 0;
+  z-index: 40;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -1174,10 +1323,41 @@ html[data-theme="dark"] .dataset-status-badge {
   margin: 0 10px 0 0;
 }
 
+.platform-navbar.court-workspace-navbar .court-sidebar-nav {
+  display: contents;
+}
+
+.platform-navbar.court-workspace-navbar .court-sidebar-nav button:first-child {
+  order: 0;
+}
+
+.platform-navbar.court-workspace-navbar .court-sidebar-nav button:last-child {
+  order: 1;
+}
+
+.platform-navbar.court-workspace-navbar .platform-navbar-home {
+  order: 2;
+}
+
+.platform-navbar.court-workspace-navbar .preference-controls {
+  order: 3;
+}
+
+.platform-navbar.court-workspace-navbar .court-sidebar-footer {
+  order: 4;
+}
+
 .platform-navbar.court-navbar .court-sidebar-nav button {
+  padding: 0 12px;
+  border: 1px solid transparent;
   min-height: 40px;
   border-radius: 9px;
   color: var(--text-muted);
+}
+
+.platform-navbar.court-navbar .court-sidebar-nav button:not(.active) {
+  border-color: var(--border);
+  background: var(--surface);
 }
 
 .platform-navbar.court-navbar .court-sidebar-nav button:hover,
@@ -1215,8 +1395,63 @@ html[data-theme="dark"] .dataset-status-badge {
   color: var(--primary-blue);
 }
 
+.court-logout-button {
+  display: grid;
+  flex: 0 0 42px;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--primary-blue);
+  cursor: pointer;
+}
+
+.court-logout-button:hover {
+  background: var(--surface-hover);
+}
+
+.court-logout-button svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .platform-navbar.court-navbar .preference-controls {
   order: 1;
+}
+
+.platform-navbar.court-navbar .platform-navbar-actions > .preference-controls {
+  position: relative;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  z-index: 1;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  margin: 0;
+  align-self: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.platform-navbar.court-workspace-navbar .court-sidebar-nav {
+  margin-right: 0;
+}
+
+.platform-navbar.court-workspace-navbar .court-sidebar-nav button,
+.platform-navbar.court-workspace-navbar .court-sidebar-footer {
+  flex: 0 0 auto;
 }
 
 .dashboard-without-sidebar h1,
@@ -1243,6 +1478,10 @@ html[data-theme="dark"] .dataset-status-badge {
   margin: 0 auto !important;
   padding: 30px clamp(18px, 3.2vw, 48px) !important;
   color: var(--text);
+}
+
+.court-app-main {
+  flex: 1;
 }
 
 .court-dashboard {
@@ -1331,23 +1570,6 @@ html[data-theme="dark"] .dataset-status-badge {
   margin: -32px 0 20px;
 }
 
-.welcome-navbar .welcome-home-button {
-  display: inline-grid;
-  flex: 0 0 38px;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--surface);
-  color: var(--text);
-  text-decoration: none;
-}
-
-.welcome-navbar .welcome-home-button:hover {
-  background: var(--surface-hover);
-}
-
 @media (max-width: 900px) {
   .admin-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1393,6 +1615,27 @@ html[data-theme="dark"] .dataset-status-badge {
     flex-wrap: wrap;
   }
 
+  .public-page-navbar .platform-navbar-actions {
+    flex-basis: 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+
+  .public-page-navbar-links {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .public-page-navbar-links::-webkit-scrollbar {
+    display: none;
+  }
+
   .platform-navbar-actions .topbar-actions {
     gap: 6px;
     margin-left: auto;
@@ -1401,6 +1644,12 @@ html[data-theme="dark"] .dataset-status-badge {
   .platform-navbar-actions .topbar-icon,
   .platform-navbar-actions .avatar-small,
   .platform-navbar-actions .topbar-logout {
+    width: 38px;
+    height: 38px;
+  }
+
+  .platform-navbar-home {
+    flex-basis: 38px;
     width: 38px;
     height: 38px;
   }
@@ -1452,6 +1701,11 @@ html[data-theme="dark"] .dataset-status-badge {
     margin: 0;
   }
 
+  .platform-navbar.court-workspace-navbar .court-sidebar-nav {
+    display: contents;
+    flex: none;
+  }
+
   .platform-navbar.court-navbar .court-sidebar-footer {
     flex-wrap: wrap;
     justify-content: flex-end;
@@ -1468,7 +1722,7 @@ html[data-theme="dark"] .dataset-status-badge {
   }
 
   .welcome-navbar {
-    margin: -24px -8px 20px;
+    margin: -32px 0 20px;
   }
 }
 
@@ -1476,6 +1730,11 @@ html[data-theme="dark"] .dataset-status-badge {
   .platform-navbar-actions > .preference-controls {
     width: 100%;
     justify-content: flex-start;
+  }
+
+  .public-page-navbar .platform-navbar-actions > .preference-controls {
+    width: 42px;
+    justify-content: center;
   }
 
   .platform-navbar-actions .preference-controls .theme-toggle {

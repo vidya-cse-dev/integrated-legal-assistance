@@ -513,9 +513,6 @@ def rank_lawyers(
             else:
                 reasons.append("Availability not listed")
 
-        if row.get("is_sample_data") or row.get("is_demo"):
-            reasons.append("Imported profile; not a verified advocate")
-
         ranked.append(
             {
                 **row,
@@ -653,10 +650,6 @@ def _rank_task_aware_lawyers(
                 "Listed experience matches the selected budget band: "
                 f"{budget_experience_range[0]}–"
                 f"{budget_experience_range[1]} years"
-            )
-        if row.get("is_sample_data") or row.get("is_demo"):
-            reasons.append(
-                "Imported directory profile; not a verified advocate"
             )
         if has_task_services:
             service_value = row.get("legal_services") or row.get("practice_areas")
@@ -1162,23 +1155,12 @@ async def _build_recommendations(
         "needs_clarification": False,
         "clarification": None,
         "eligibility_notice": (
-            (
-                "Some results are imported directory profiles, not verified "
-                "advocates. The system also cannot independently verify "
-                "professional qualifications or legal authorization from the "
-                "current database. Confirm credentials before engaging anyone."
-                if any(lawyer["is_sample_data"] for lawyer in lawyers)
-                else (
-                    "These profiles match the selected legal category, but "
-                    "the system cannot independently verify professional "
-                    "qualifications or legal authorization from the current "
-                    "database. Please check credentials directly before "
-                    "engaging a lawyer."
-                )
-            )
+            "These profiles match the selected legal category, but the "
+            "system cannot independently verify professional qualifications "
+            "or legal authorization from the current database. Please check "
+            "credentials directly before engaging a lawyer."
             if lawyers and (
-                any(lawyer["is_sample_data"] for lawyer in lawyers)
-                or not {
+                not {
                     "qualification_verified",
                     "legal_authorization_verified",
                 } <= available_fields

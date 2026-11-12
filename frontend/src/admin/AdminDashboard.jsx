@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiErrorMessage, readApiResponse } from '../apiErrors'
 import PlatformNavbar from '../components/PlatformNavbar'
+import PreferenceControls from '../components/PreferenceControls'
 import './AdminDashboard.css'
 
 const API = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
@@ -221,7 +222,7 @@ function DoughnutChart({ entries, t }) {
   )
 }
 
-export default function AdminDashboard({ onHome, initialTab = 'overview' }) {
+export default function AdminDashboard({ initialTab = 'overview' }) {
   const { t } = useTranslation()
   const [token, setToken] = useState(() => sessionStorage.getItem('adminToken') || '')
   const [tab, setTab] = useState(initialTab)
@@ -1614,11 +1615,12 @@ export default function AdminDashboard({ onHome, initialTab = 'overview' }) {
 
   if (!token) {
     return (
-      <div className="admin-shell">
-        <PlatformNavbar className="admin-navbar" />
+      <div className="admin-shell admin-login-shell">
+        <PlatformNavbar className="admin-navbar">
+          <PreferenceControls />
+        </PlatformNavbar>
         <main className="admin-page">
           <section className="admin-workspace admin-login">
-            <span className="admin-eyebrow">{t('admin.secureAccess')}</span>
             <h1>{t('admin.signIn')}</h1>
             <p>{t('admin.loginDescription')}</p>
             <form onSubmit={signIn} className="admin-login-form">
@@ -1634,9 +1636,9 @@ export default function AdminDashboard({ onHome, initialTab = 'overview' }) {
               </button>
             </form>
             {message && <div className="admin-message" role="alert">{message}</div>}
-            {onHome && <button className="secondary-button" type="button" onClick={onHome}>{t('admin.backToWelcome')}</button>}
           </section>
         </main>
+        <footer className="welcome-footer admin-login-footer">{t('welcome.footer')}</footer>
       </div>
     )
   }
@@ -1668,6 +1670,7 @@ export default function AdminDashboard({ onHome, initialTab = 'overview' }) {
             </div>
           )}
         </div>
+        <PreferenceControls />
       </PlatformNavbar>
 
       <main className="admin-page">

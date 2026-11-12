@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 
 function CaseRequests() {
+  const { t } = useTranslation()
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
   const [updatingId, setUpdatingId] = useState(null)
@@ -57,37 +59,37 @@ function CaseRequests() {
   return (
     <div className="lawyer-requests-page">
       <header className="lawyer-requests-header">
-        <h1>Case Requests</h1>
-        <p>Review and respond to client consultation requests.</p>
+        <h1>{t('lawyerPages.caseRequests')}</h1>
+        <p>{t('lawyerPages.caseRequestsDescription')}</p>
       </header>
 
       {error && <p className="lawyer-request-error" role="alert">{error}</p>}
-      {loading ? <p role="status">Loading requests...</p> : requests.length === 0 ? (
-        <p className="lawyer-requests-empty">No consultation requests have been assigned to your profile yet.</p>
+      {loading ? <p role="status">{t('lawyerPages.loadingRequests')}</p> : requests.length === 0 ? (
+        <p className="lawyer-requests-empty">{t('lawyerPages.noRequestsAssigned')}</p>
       ) : <div className="lawyer-request-grid">
         {requests.map((request) => (
           <article className="lawyer-card lawyer-request-card" key={request.id}>
             <div className="lawyer-request-heading">
               <div>
                 <h2>{request.client_name}</h2>
-                <p className="lawyer-request-id">Request ID: {request.id}</p>
+                <p className="lawyer-request-id">{t('lawyerPages.requestId', { id: request.id })}</p>
               </div>
               <span className={`lawyer-request-status status-${request.status.toLowerCase()}`}>
-                {request.status}
+                {t(`lawyerPages.status.${request.status.toLowerCase()}`, { defaultValue: request.status })}
               </span>
             </div>
 
             <dl className="lawyer-request-details">
               <div>
-                <dt>Case type</dt>
+                <dt>{t('lawyerPages.caseType')}</dt>
                 <dd>{request.subject}</dd>
               </div>
               <div>
-                <dt>Description</dt>
+                <dt>{t('lawyerPages.description')}</dt>
                 <dd>{request.description}</dd>
               </div>
               <div>
-                <dt>Preferred date</dt>
+                <dt>{t('lawyerPages.preferredDate')}</dt>
                 <dd>{new Date(request.requested_date).toLocaleString()}</dd>
               </div>
             </dl>
@@ -95,10 +97,10 @@ function CaseRequests() {
             {request.status === 'Pending' && (
               <div className="lawyer-request-actions">
                 <button disabled={updatingId === request.id} className="lawyer-request-accept" onClick={() => updateStatus(request.id, 'Accepted')}>
-                  Accept
+                  {t('lawyerPages.accept')}
                 </button>
                 <button disabled={updatingId === request.id} className="lawyer-request-reject" onClick={() => updateStatus(request.id, 'Rejected')}>
-                  Reject
+                  {t('lawyerPages.reject')}
                 </button>
               </div>
             )}

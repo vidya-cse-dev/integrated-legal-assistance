@@ -80,7 +80,7 @@ class SampleLawyerImportTests(unittest.TestCase):
         self.assertEqual(len(rows), 100)
         self.assertEqual({row["is_demo"] for row in rows}, {1})
         self.assertEqual({row["auth_user_id"] for row in rows}, {None})
-        self.assertTrue(all("not a verified advocate" in row["description"] for row in rows))
+        self.assertTrue(all(row["description"] == "" for row in rows))
         self.assertEqual(
             {row["availability"] for row in rows},
             {"Available", "Accepting Requests", "Limited Slots"},

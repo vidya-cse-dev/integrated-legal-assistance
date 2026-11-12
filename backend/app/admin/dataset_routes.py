@@ -11,7 +11,7 @@ from zipfile import BadZipFile
 import pandas as pd
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import inspect as sqlalchemy_inspect
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -102,9 +102,11 @@ class CourtModelsRunRequest(BaseModel):
 class UploadedCaseStatusUpdate(BaseModel):
     row_index: int
     case_number: str
-    status: Literal["pending", "in_progress", "closed"]
+    status: Literal["pending", "ongoing", "closed"]
     public_user_id: int | None = None
     lawyer_user_id: int | None = None
+    decision_date: date | None = None
+    status_remarks: str | None = Field(default=None, max_length=2000)
 
 
 def _uploaded_dataset_for_staff(
@@ -112,6 +114,11 @@ def _uploaded_dataset_for_staff(
     dataset_id: int,
     principal: Principal,
 ) -> DatasetUpload:
+    if principal.access_request is None:
+        raise HTTPException(
+            status_code=403,
+            detail="Approved court registration is required.",
+        )
     record = (
         db.query(DatasetUpload)
         .filter(
@@ -141,13 +148,74 @@ def _uploaded_dataset_for_staff(
     return record
 
 
-def _uploaded_status(value: object) -> str:
-    normalized = str(value or "").strip().casefold().replace(" ", "_")
+def _uploaded_status(
+    value: object,
+    *,
+    missing_status: str = "unverified",
+    decision_date: object = None,
+) -> str:
+    has_decision_date = not pd.isna(
+        pd.to_datetime(decision_date, errors="coerce")
+    )
+    if has_decision_date:
+        return "closed"
+    if value is None or pd.isna(value) or not str(value).strip():
+        return missing_status
+    normalized = str(value).strip().casefold().replace(" ", "_")
     if normalized in {"closed", "complete", "completed", "disposed"}:
         return "closed"
     if normalized in {"in_progress", "ongoing", "active"}:
-        return "in_progress"
-    return "pending"
+        return "ongoing"
+    if normalized == "pending":
+        return "pending"
+    return "unverified"
+
+
+def _analytics_status_group(value: str) -> str:
+    return _uploaded_status(value)
+
+
+def _uploaded_status_source(
+    value: object,
+    *,
+    source_status: object,
+    dataset_type: str,
+    decision_date: object = None,
+) -> str:
+    allowed_sources = {
+        "source_provided",
+        "inferred_disposal_date",
+        "defaulted_pending",
+        "unverified",
+        "manual_verification",
+    }
+    normalized = str(value or "").strip().casefold()
+    if normalized in allowed_sources:
+        return normalized
+    has_decision_date = not pd.isna(
+        pd.to_datetime(decision_date, errors="coerce")
+    )
+    if has_decision_date:
+        return "inferred_disposal_date"
+    if source_status is not None and not pd.isna(source_status):
+        source_value = str(source_status).strip().casefold().replace(" ", "_")
+        if source_value in {
+            "pending",
+            "ongoing",
+            "in_progress",
+            "active",
+            "closed",
+            "disposed",
+            "complete",
+            "completed",
+        }:
+            return "source_provided"
+    if (
+        (source_status is None or pd.isna(source_status) or not str(source_status).strip())
+        and dataset_type == "court_cases"
+    ):
+        return "defaulted_pending"
+    return "unverified"
 
 
 def _report(record: DatasetUpload) -> dict:
@@ -158,6 +226,12 @@ def _report(record: DatasetUpload) -> dict:
     if not isinstance(report, dict):
         report = {}
     return report
+
+
+def _case_dataset_type(record: DatasetUpload) -> str:
+    if record.source_type != "unknown":
+        return _report(record).get("dataset_type", record.source_type)
+    return _report(record).get("dataset_type", "court_cases")
 
 
 def _dataset_summary(record: DatasetUpload) -> dict:
@@ -354,6 +428,79 @@ def _analytics_date(value) -> date | None:
     return None if pd.isna(parsed) else parsed.date()
 
 
+def _ensure_uploaded_case_status_rows(
+    db: Session,
+    dataset: DatasetUpload,
+    *,
+    actor_id: int,
+    default_court: str,
+    dataframe: pd.DataFrame | None = None,
+) -> int:
+    if dataframe is None:
+        dataframe = _read_full_stored_dataframe(dataset)
+    if "case_number" not in dataframe.columns:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Approved dataset {dataset.id} is missing case_number.",
+        )
+    existing = {
+        item.case_key: item
+        for item in db.query(UploadedCaseStatus)
+        .filter(UploadedCaseStatus.dataset_id == dataset.id)
+        .all()
+    }
+    new_rows = []
+    normalized_legacy_keys = 0
+    for row_index, (_, row) in enumerate(dataframe.iterrows()):
+        case_number = _analytics_value(row.get("case_number"))
+        if not case_number:
+            continue
+        case_key = str(row_index)
+        legacy_key = f"{row_index}:{case_number.casefold()}"
+        if case_key in existing:
+            continue
+        legacy = existing.get(legacy_key)
+        if legacy is not None:
+            legacy.case_key = case_key
+            existing[case_key] = legacy
+            normalized_legacy_keys += 1
+            continue
+        case_status = _uploaded_status(
+            row.get("status"),
+            missing_status=(
+                "pending" if _case_dataset_type(dataset) == "court_cases" else "unverified"
+            ),
+            decision_date=row.get("decision_date"),
+        )
+        status_source = _uploaded_status_source(
+            row.get("status_source"),
+            source_status=row.get("status"),
+            dataset_type=_case_dataset_type(dataset),
+            decision_date=row.get("decision_date"),
+        )
+        new_rows.append(UploadedCaseStatus(
+            dataset_id=dataset.id,
+            case_number=case_number[:100],
+            case_key=case_key,
+            title=_analytics_value(row.get("title"), case_number)[:250],
+            case_type=_analytics_value(row.get("case_type"), "Unknown")[:100],
+            court_name=_analytics_value(row.get("court_name"), default_court)[:200],
+            filing_date=_analytics_date(row.get("filing_date")),
+            status=case_status,
+            status_source=status_source,
+            decision_date=(
+                _analytics_date(row.get("decision_date"))
+                if case_status == "closed"
+                else None
+            ),
+            updated_by_id=dataset.uploaded_by_id or actor_id,
+        ))
+    if new_rows:
+        db.add_all(new_rows)
+        db.flush()
+    return len(new_rows) + normalized_legacy_keys
+
+
 def _analytics_case(
     *,
     case_number: str,
@@ -394,6 +541,9 @@ def _aggregate_analytics_cases(records: list[dict]) -> dict:
     type_counts = Counter(record["case_type"] for record in records)
     court_counts = Counter(record["court_name"] for record in records)
     status_counts = Counter(record["status"] for record in records)
+    grouped_status_counts = Counter(
+        _analytics_status_group(record["status"]) for record in records
+    )
     monthly_filed = Counter(
         record["filing_date"].strftime("%Y-%m")
         for record in records
@@ -402,12 +552,13 @@ def _aggregate_analytics_cases(records: list[dict]) -> dict:
     monthly_disposed = Counter(
         record["decision_date"].strftime("%Y-%m")
         for record in records
-        if record["status"] == "disposed" and record["decision_date"]
+        if _analytics_status_group(record["status"]) == "closed"
+        and record["decision_date"]
     )
     durations = [
         (record["decision_date"] - record["filing_date"]).days
         for record in records
-        if record["status"] == "disposed"
+        if _analytics_status_group(record["status"]) == "closed"
         and record["filing_date"]
         and record["decision_date"]
         and record["decision_date"] >= record["filing_date"]
@@ -440,8 +591,15 @@ def _aggregate_analytics_cases(records: list[dict]) -> dict:
     months = sorted(set(monthly_filed) | set(monthly_disposed))
     return {
         "total_cases": count,
-        "pending_cases": status_counts.get("pending", 0),
-        "disposed_cases": status_counts.get("disposed", 0),
+        "pending_cases": grouped_status_counts.get("pending", 0),
+        "ongoing_cases": grouped_status_counts.get("ongoing", 0),
+        "closed_cases": grouped_status_counts.get("closed", 0),
+        "unverified_cases": grouped_status_counts.get("unverified", 0),
+        "disposed_cases": grouped_status_counts.get("closed", 0),
+        "case_status_distribution": [
+            {"status": name, "count": grouped_status_counts.get(name, 0)}
+            for name in ("pending", "ongoing", "closed")
+        ],
         "upcoming_hearings": upcoming_hearings,
         "average_duration_days": (
             round(sum(durations) / len(durations), 1) if durations else None
@@ -575,11 +733,21 @@ def _combined_analytics(
                     or overlays.get(f"{row_index}:{case_number.casefold()}")
                 )
                 status_value = (
-                    overlay.status if overlay is not None
-                    else _uploaded_status(row.get("status"))
+                    _uploaded_status(
+                        overlay.status,
+                        decision_date=overlay.decision_date or row.get("decision_date"),
+                    )
+                    if overlay is not None
+                    else _uploaded_status(
+                        row.get("status"),
+                        missing_status=(
+                            "pending"
+                            if _case_dataset_type(dataset) == "court_cases"
+                            else "unverified"
+                        ),
+                        decision_date=row.get("decision_date"),
+                    )
                 )
-                if status_value == "closed":
-                    status_value = "disposed"
                 decision_date = (
                     overlay.decision_date
                     if overlay is not None and overlay.decision_date
@@ -608,7 +776,7 @@ def _combined_analytics(
                     decision_date=decision_date,
                     next_hearing_date=(
                         None
-                        if status_value == "disposed"
+                        if status_value == "closed"
                         else row.get("next_hearing_date")
                     ),
                     source="uploaded",
@@ -697,6 +865,104 @@ def _combined_analytics(
                 "structured case fields are not extracted from those files."
             ),
         },
+    }
+
+
+@router.get("/analytics/status-distribution/mine")
+def get_my_case_status_distribution(
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require_approved_staff),
+):
+    if principal.access_request is None:
+        raise HTTPException(
+            status_code=403,
+            detail="Approved court registration is required.",
+        )
+    approved_court = principal.access_request.court_name.strip()
+    available_records = (
+        db.query(DatasetUpload)
+        .filter(
+            DatasetUpload.uploaded_by_id == principal.user.id,
+            DatasetUpload.approval_status == "approved",
+            DatasetUpload.validation_status == "valid",
+        )
+        .order_by(DatasetUpload.created_at.desc(), DatasetUpload.id.desc())
+        .all()
+    )
+    available = [
+        record
+        for record in available_records
+        if _report(record).get("invalid_rows", 0) == 0
+        and not _report(record).get("archived_at")
+        and _case_dataset_type(record)
+        in {"court_cases", "historical_cases"}
+    ]
+    materialized_count = sum(
+        _ensure_uploaded_case_status_rows(
+            db,
+            dataset,
+            actor_id=principal.user.id,
+            default_court=approved_court,
+        )
+        for dataset in available
+    )
+    if materialized_count:
+        db.commit()
+
+    cases_by_key: dict[tuple[str, str], str] = {}
+    manual_cases = (
+        db.query(CourtCase)
+        .filter(CourtCase.court_name.ilike(approved_court))
+        .all()
+    )
+    for case in manual_cases:
+        if case.court_name.strip().casefold() != approved_court.casefold():
+            continue
+        key = (case.court_name.strip().casefold(), case.case_number.strip().casefold())
+        cases_by_key[key] = _uploaded_status(
+            case.status,
+            decision_date=case.decision_date,
+        )
+
+    uploaded_rows = []
+    if available:
+        uploaded_rows = (
+            db.query(UploadedCaseStatus, DatasetUpload.created_at)
+            .join(DatasetUpload, DatasetUpload.id == UploadedCaseStatus.dataset_id)
+            .filter(
+                UploadedCaseStatus.dataset_id.in_([item.id for item in available]),
+                UploadedCaseStatus.court_name.ilike(approved_court),
+            )
+            .order_by(
+                UploadedCaseStatus.updated_at.desc(),
+                DatasetUpload.created_at.desc(),
+                UploadedCaseStatus.id.desc(),
+            )
+            .all()
+        )
+    for uploaded_case, _created_at in uploaded_rows:
+        if uploaded_case.court_name.strip().casefold() != approved_court.casefold():
+            continue
+        key = (
+            uploaded_case.court_name.strip().casefold(),
+            uploaded_case.case_number.strip().casefold(),
+        )
+        cases_by_key.setdefault(
+            key,
+            _uploaded_status(
+                uploaded_case.status,
+                decision_date=uploaded_case.decision_date,
+            ),
+        )
+
+    status_counts = Counter(cases_by_key.values())
+    return {
+        "statuses": [
+            {"status": name, "count": status_counts.get(name, 0)}
+            for name in ("pending", "ongoing", "closed")
+        ],
+        "unverified_cases": status_counts.get("unverified", 0),
+        "total_cases": len(cases_by_key),
     }
 
 
@@ -804,6 +1070,21 @@ def _save_dataset_upload(
         )
         db.add(record)
         db.flush()
+        if (
+            record.validation_status == "valid"
+            and record.source_type in {"court_cases", "historical_cases"}
+        ):
+            _ensure_uploaded_case_status_rows(
+                db,
+                record,
+                actor_id=principal.user.id,
+                default_court=(
+                    principal.access_request.court_name
+                    if principal.access_request is not None
+                    else ""
+                ),
+                dataframe=dataframe,
+            )
         record_audit(
             db,
             actor_id=principal.user.id,
@@ -1418,6 +1699,8 @@ def list_admin_uploaded_case_statuses(
             "case_type": uploaded_case.case_type,
             "court_name": uploaded_case.court_name,
             "status": uploaded_case.status,
+            "status_source": uploaded_case.status_source,
+            "status_remarks": uploaded_case.status_remarks,
             "decision_date": (
                 uploaded_case.decision_date.isoformat()
                 if uploaded_case.decision_date
@@ -1443,18 +1726,21 @@ def list_my_uploaded_dataset_cases(
     dataframe = _read_full_stored_dataframe(dataset)
     if "case_number" not in dataframe.columns:
         raise HTTPException(status_code=422, detail="Dataset is missing case_number.")
+    default_court = principal.access_request.court_name.strip()
+    if _ensure_uploaded_case_status_rows(
+        db,
+        dataset,
+        actor_id=principal.user.id,
+        default_court=default_court,
+        dataframe=dataframe,
+    ):
+        db.commit()
     overlays = {
         item.case_key: item
         for item in db.query(UploadedCaseStatus)
         .filter(UploadedCaseStatus.dataset_id == dataset.id)
         .all()
     }
-    report = _report(dataset)
-    default_court = (
-        principal.access_request.court_name
-        if principal.access_request is not None
-        else ""
-    )
     cases = []
     for row_index, (_, row) in enumerate(dataframe.iterrows()):
         case_number = _analytics_value(row.get("case_number"))
@@ -1464,7 +1750,16 @@ def list_my_uploaded_dataset_cases(
             overlays.get(str(row_index))
             or overlays.get(f"{row_index}:{case_number.casefold()}")
         )
-        source_status = _uploaded_status(row.get("status"))
+        row_court = _analytics_value(row.get("court_name"), default_court)
+        if row_court.casefold() != default_court.casefold():
+            continue
+        source_status = _uploaded_status(
+            row.get("status"),
+            missing_status=(
+                "pending" if _case_dataset_type(dataset) == "court_cases" else "unverified"
+            ),
+            decision_date=row.get("decision_date"),
+        )
         decision_date = (
             overlay.decision_date if overlay is not None else row.get("decision_date")
         )
@@ -1482,14 +1777,31 @@ def list_my_uploaded_dataset_cases(
             ),
             "court_name": (
                 overlay.court_name if overlay is not None
-                else _analytics_value(row.get("court_name"), default_court)
+                else row_court
             ),
             "filing_date": (
                 overlay.filing_date.isoformat()
                 if overlay is not None and overlay.filing_date
                 else _analytics_value(row.get("filing_date"))
             ),
-            "status": overlay.status if overlay is not None else source_status,
+            "status": (
+                _uploaded_status(
+                    overlay.status,
+                    decision_date=overlay.decision_date or row.get("decision_date"),
+                )
+                if overlay is not None
+                else source_status
+            ),
+            "status_source": (
+                overlay.status_source
+                if overlay is not None
+                else _uploaded_status_source(
+                    row.get("status_source"),
+                    source_status=row.get("status"),
+                    dataset_type=_case_dataset_type(dataset),
+                    decision_date=row.get("decision_date"),
+                )
+            ),
             "decision_date": (
                 parsed_decision_date.date().isoformat()
                 if not pd.isna(parsed_decision_date)
@@ -1497,6 +1809,9 @@ def list_my_uploaded_dataset_cases(
             ),
             "public_user_id": overlay.public_user_id if overlay is not None else None,
             "lawyer_user_id": overlay.lawyer_user_id if overlay is not None else None,
+            "status_remarks": (
+                overlay.status_remarks if overlay is not None else None
+            ),
         })
     return {
         "cases": cases[offset:offset + limit],
@@ -1526,11 +1841,10 @@ def update_my_uploaded_case_status(
     case_number = _analytics_value(row.get("case_number"))
     if case_number.casefold() != update.case_number.strip().casefold():
         raise HTTPException(status_code=404, detail="Uploaded case not found.")
-    if update.public_user_id is None and update.lawyer_user_id is None:
-        raise HTTPException(
-            status_code=422,
-            detail="Link at least one User or Lawyer account before saving case status.",
-        )
+    approved_court = principal.access_request.court_name.strip()
+    case_court = _analytics_value(row.get("court_name"), approved_court)
+    if case_court.casefold() != approved_court.casefold():
+        raise HTTPException(status_code=404, detail="Uploaded case not found.")
 
     public_user = (
         db.get(AuthUser, update.public_user_id)
@@ -1560,13 +1874,68 @@ def update_my_uploaded_case_status(
         .with_for_update()
         .first()
     )
-    source_status = _uploaded_status(row.get("status"))
-    previous_status = uploaded_case.status if uploaded_case else source_status
+    source_status = _uploaded_status(
+        row.get("status"),
+        missing_status=(
+            "pending" if _case_dataset_type(dataset) == "court_cases" else "unverified"
+        ),
+        decision_date=row.get("decision_date"),
+    )
+    previous_status = (
+        _uploaded_status(
+            uploaded_case.status,
+            decision_date=uploaded_case.decision_date or row.get("decision_date"),
+        )
+        if uploaded_case is not None
+        else source_status
+    )
     if previous_status == "closed" and update.status != "closed":
         raise HTTPException(
             status_code=409,
             detail="A closed uploaded case cannot be reopened from this workflow.",
         )
+    allowed_transitions = {
+        "pending": {"pending", "ongoing", "closed"},
+        "ongoing": {"ongoing", "closed"},
+        "closed": {"closed"},
+        "unverified": {"pending", "ongoing", "closed"},
+    }
+    if update.status not in allowed_transitions[previous_status]:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Cannot change an uploaded case from {previous_status} to {update.status}.",
+        )
+    remarks = update.status_remarks.strip() if update.status_remarks else ""
+    if previous_status == "unverified" and update.status != "closed" and not remarks:
+        raise HTTPException(
+            status_code=422,
+            detail="A reason is required to verify an unclassified case status.",
+        )
+    source_decision = _analytics_date(row.get("decision_date"))
+    existing_decision = uploaded_case.decision_date if uploaded_case is not None else None
+    disposal_date = update.decision_date or existing_decision or source_decision
+    if update.status == "closed" and previous_status != "closed":
+        if disposal_date is None:
+            raise HTTPException(
+                status_code=422,
+                detail="An official disposal date is required before closing this case.",
+            )
+        if not remarks and not (uploaded_case and uploaded_case.status_remarks):
+            raise HTTPException(
+                status_code=422,
+                detail="Judgement or disposal remarks are required before closing this case.",
+            )
+        filing_date = _analytics_date(row.get("filing_date"))
+        if filing_date is not None and disposal_date < filing_date:
+            raise HTTPException(
+                status_code=422,
+                detail="The disposal date cannot be earlier than the filing date.",
+            )
+        if disposal_date > date.today():
+            raise HTTPException(
+                status_code=422,
+                detail="The disposal date cannot be in the future.",
+            )
     if uploaded_case is None:
         uploaded_case = UploadedCaseStatus(
             dataset_id=dataset.id,
@@ -1574,14 +1943,17 @@ def update_my_uploaded_case_status(
             case_key=case_key,
             title=_analytics_value(row.get("title"), case_number)[:250],
             case_type=_analytics_value(row.get("case_type"), "Unknown")[:100],
-            court_name=_analytics_value(
-                row.get("court_name"),
-                principal.access_request.court_name if principal.access_request else "",
-            )[:200],
+            court_name=case_court[:200],
             filing_date=(
                 pd.to_datetime(row.get("filing_date"), errors="coerce").date()
                 if not pd.isna(pd.to_datetime(row.get("filing_date"), errors="coerce"))
                 else None
+            ),
+            status_source=_uploaded_status_source(
+                row.get("status_source"),
+                source_status=row.get("status"),
+                dataset_type=_case_dataset_type(dataset),
+                decision_date=row.get("decision_date"),
             ),
             updated_by_id=principal.user.id,
         )
@@ -1589,29 +1961,20 @@ def update_my_uploaded_case_status(
     else:
         uploaded_case.case_key = case_key
 
-    source_decision = pd.to_datetime(row.get("decision_date"), errors="coerce")
+    status_changed = previous_status != update.status
     uploaded_case.public_user_id = update.public_user_id
     uploaded_case.lawyer_user_id = update.lawyer_user_id
     uploaded_case.status = update.status
-    uploaded_case.decision_date = (
-        uploaded_case.decision_date
-        or (
-            source_decision.date()
-            if not pd.isna(source_decision)
-            else date.today()
-        )
-        if update.status == "closed"
-        else None
-    )
+    uploaded_case.decision_date = disposal_date if update.status == "closed" else None
+    if status_changed:
+        uploaded_case.status_source = "manual_verification"
+    if remarks:
+        uploaded_case.status_remarks = remarks
     uploaded_case.updated_by_id = principal.user.id
     record_audit(
         db,
         actor_id=principal.user.id,
-        action=(
-            "uploaded_case_closed"
-            if update.status == "closed" and previous_status != "closed"
-            else "uploaded_case_linked"
-        ),
+        action="uploaded_case_status_changed" if status_changed else "uploaded_case_linked",
         record_type="uploaded_case",
         record_id=f"{dataset.id}:{case_key}",
         details={
@@ -1620,6 +1983,9 @@ def update_my_uploaded_case_status(
             "case_number": case_number,
             "previous_status": previous_status,
             "new_status": update.status,
+            "status_source": uploaded_case.status_source,
+            "update_source": "uploaded_dataset",
+            "status_remarks": uploaded_case.status_remarks,
             "public_user_id": update.public_user_id,
             "lawyer_user_id": update.lawyer_user_id,
             "decision_date": (
@@ -1643,6 +2009,8 @@ def update_my_uploaded_case_status(
             else None
         ),
         "status": uploaded_case.status,
+        "status_source": uploaded_case.status_source,
+        "status_remarks": uploaded_case.status_remarks,
         "decision_date": (
             uploaded_case.decision_date.isoformat()
             if uploaded_case.decision_date

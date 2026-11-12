@@ -138,6 +138,37 @@ def test_pdf_table_is_available_to_case_schema_mapping():
     assert dataframe.loc[0, "case_number"] == "PDF-1"
 
 
+def test_case_status_defaults_and_historical_statuses_use_available_evidence():
+    upload, upload_report, _ = prepare_ingestion(
+        _case_csv(),
+        "new-cases.csv",
+        "court_cases",
+    )
+    assert upload_report["validation_status"] == "valid"
+    assert upload.loc[0, "status"] == "pending"
+    assert upload.loc[0, "status_source"] == "defaulted_pending"
+
+    historical, historical_report, _ = prepare_ingestion(
+        b"case_no,title,case_type,court_name,date_filed\n"
+        b"H-1,Historical matter,Civil,North Court,2018-01-02\n",
+        "historical.csv",
+        "historical_cases",
+    )
+    assert historical_report["validation_status"] == "valid"
+    assert historical.loc[0, "status"] == "unverified"
+    assert historical.loc[0, "status_source"] == "unverified"
+
+    disposed, disposed_report, _ = prepare_ingestion(
+        b"case_no,title,case_type,court_name,date_filed,decision_date\n"
+        b"H-2,Disposed matter,Civil,North Court,2018-01-02,2018-03-04\n",
+        "historical-disposed.csv",
+        "historical_cases",
+    )
+    assert disposed_report["validation_status"] == "valid"
+    assert disposed.loc[0, "status"] == "closed"
+    assert disposed.loc[0, "status_source"] == "inferred_disposal_date"
+
+
 def test_generated_demo_fixtures_are_labeled_and_ingestible():
     sample_dir = Path(__file__).resolve().parents[2] / "datasets" / "ingestion_samples"
     case_files = ("demo_cases.csv", "demo_cases.xls", "demo_cases.xlsx", "demo_cases.json", "demo_cases.xml")

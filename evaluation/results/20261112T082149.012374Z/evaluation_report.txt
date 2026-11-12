@@ -1,0 +1,191 @@
+NYAYAMARGA ML / ANALYTICS EVALUATION
+Run: 20261112T082149.012374Z
+Generated: 2026-11-12T08:22:16.126825+00:00
+Scikit-learn: 1.9.1
+
+EVALUATED MODELS
+- Public User: TF-IDF + Logistic Regression [evaluated]
+  accuracy=0.6857, precision_macro=0.6759, recall_macro=0.6857, f1_macro=0.6655
+  training_time_seconds=0.192041
+  prediction_time_ms_per_row=0.041000
+  limitation=The seed dataset is synthetic and only measures the narrow authored examples.
+- Public User: keyword rules + TF-IDF + Logistic Regression [evaluated]
+  accuracy=0.8286, precision_macro=0.8536, recall_macro=0.8286, f1_macro=0.8305
+  training_time_seconds=0.192041
+  prediction_time_ms_per_row=18.798391
+  limitation=Combined rule and model performance is contaminated by keyword rules designed after inspecting these examples.
+- Public User: intent TF-IDF + Logistic Regression [evaluated]
+  accuracy=0.9500, precision_macro=0.9583, recall_macro=0.9500, f1_macro=0.9495
+  training_time_seconds=0.005497
+  prediction_time_ms_per_row=0.055590
+  limitation=Balanced class counts in short synthetic examples do not represent real traffic.
+- Lawyer: aggregate case-duration Random Forest [evaluated]
+  mae=353.2595 days, rmse=413.5231 days, r2=0.1223
+  training_time_seconds=0.253603
+  prediction_time_ms_per_row=0.544053
+  limitation=Unverified synthetic/sample source provenance.
+- Lawyer: aggregate case-category Random Forest [evaluated]
+  accuracy=0.0900, precision_macro=0.0929, recall_macro=0.0910, f1_macro=0.0882
+  training_time_seconds=0.527082
+  prediction_time_ms_per_row=0.390065
+  limitation=Unverified source provenance and unlinked lawyer IDs.
+- Lawyer personal history (criminal law): duration Random Forest [evaluated]
+  mae=322.0594 days, rmse=389.1208 days, r2=-0.0406
+  training_time_seconds=0.159926
+  prediction_time_ms_per_row=4.382871
+  limitation=This is a shared specialization sample, not the lawyer's actual caseload.
+- Lawyer personal history (criminal law): subcategory Random Forest [evaluated]
+  accuracy=0.3889, precision_macro=0.2963, recall_macro=0.3194, f1_macro=0.3072
+  training_time_seconds=0.300032
+  prediction_time_ms_per_row=3.451311
+  limitation=Shared, non-attributed examples; performance is not lawyer-specific.
+- Lawyer personal history (consumer law): duration Random Forest [evaluated]
+  mae=344.1561 days, rmse=438.0705 days, r2=-1.7997
+  training_time_seconds=0.175732
+  prediction_time_ms_per_row=6.118780
+  limitation=This is a shared specialization sample, not the lawyer's actual caseload.
+- Lawyer personal history (consumer law): subcategory Random Forest [evaluated]
+  accuracy=0.3571, precision_macro=0.3889, recall_macro=0.3333, f1_macro=0.3444
+  training_time_seconds=0.265321
+  prediction_time_ms_per_row=4.388764
+  limitation=Shared, non-attributed examples; performance is not lawyer-specific.
+- Lawyer personal history (corporate law): duration Random Forest [evaluated]
+  mae=332.8273 days, rmse=398.2284 days, r2=-0.1401
+  training_time_seconds=0.130565
+  prediction_time_ms_per_row=6.002600
+  limitation=This is a shared specialization sample, not the lawyer's actual caseload.
+- Lawyer personal history (corporate law): subcategory Random Forest [evaluated]
+  accuracy=0.3333, precision_macro=0.1667, recall_macro=0.2381, f1_macro=0.1961
+  training_time_seconds=0.245845
+  prediction_time_ms_per_row=3.953880
+  limitation=Shared, non-attributed examples; performance is not lawyer-specific.
+- Lawyer personal history (cyber law): duration Random Forest [evaluated]
+  mae=339.1791 days, rmse=430.1815 days, r2=-1.4502
+  training_time_seconds=0.122043
+  prediction_time_ms_per_row=4.270029
+  limitation=This is a shared specialization sample, not the lawyer's actual caseload.
+- Lawyer personal history (cyber law): subcategory Random Forest [evaluated]
+  accuracy=0.4706, precision_macro=0.5139, recall_macro=0.4762, f1_macro=0.4872
+  training_time_seconds=0.264067
+  prediction_time_ms_per_row=3.676729
+  limitation=Shared, non-attributed examples; performance is not lawyer-specific.
+- Lawyer personal history (employment law): duration Random Forest [evaluated]
+  mae=417.8049 days, rmse=446.0735 days, r2=-0.2725
+  training_time_seconds=0.130717
+  prediction_time_ms_per_row=3.872900
+  limitation=This is a shared specialization sample, not the lawyer's actual caseload.
+- Lawyer personal history (employment law): subcategory Random Forest [evaluated]
+  accuracy=0.2353, precision_macro=0.1944, recall_macro=0.2083, f1_macro=0.2010
+  training_time_seconds=0.302118
+  prediction_time_ms_per_row=3.484829
+  limitation=Shared, non-attributed examples; performance is not lawyer-specific.
+- Lawyer personal history (family law): duration Random Forest [evaluated]
+  mae=268.0498 days, rmse=299.2450 days, r2=0.0119
+  training_time_seconds=0.123991
+  prediction_time_ms_per_row=3.292078
+  limitation=This is a shared specialization sample, not the lawyer's actual caseload.
+- Lawyer personal history (family law): subcategory Random Forest [evaluated]
+  accuracy=0.6111, precision_macro=0.5937, recall_macro=0.5937, f1_macro=0.5937
+  training_time_seconds=0.281208
+  prediction_time_ms_per_row=3.265894
+  limitation=Shared, non-attributed examples; performance is not lawyer-specific.
+- Lawyer personal history (property law): duration Random Forest [evaluated]
+  mae=432.5132 days, rmse=483.8987 days, r2=0.1139
+  training_time_seconds=0.122058
+  prediction_time_ms_per_row=4.149157
+  limitation=This is a shared specialization sample, not the lawyer's actual caseload.
+- Lawyer personal history (property law): subcategory Random Forest [evaluated]
+  accuracy=0.2778, precision_macro=0.3095, recall_macro=0.2841, f1_macro=0.2947
+  training_time_seconds=0.265758
+  prediction_time_ms_per_row=3.426494
+  limitation=Shared, non-attributed examples; performance is not lawyer-specific.
+- Court: duration random forest Random Forest [evaluated]
+  mae=12.8376 months, rmse=14.6017 months, r2=-0.0691
+  training_time_seconds=0.115152
+  prediction_time_ms_per_row=0.191819
+  limitation=Source provenance is not independently verified.
+- Court: filing time random forest Random Forest [evaluated]
+  mae=12.5863 months, rmse=14.4329 months, r2=-0.1029
+  training_time_seconds=0.097871
+  prediction_time_ms_per_row=0.198828
+  limitation=Source provenance is not independently verified.
+- Court: K-Means duration clustering [evaluated]
+  silhouette_score=0.6090631738323854, davies_bouldin_index=0.5028574721899579, inertia=58.733855477683115, cluster_count=3, target_unit=months, feature=log1p(actual_case_duration_months), standardized
+  training_time_seconds=0.072426
+  limitation=One-dimensional clustering of the duration variable is exploratory only.
+- Public User: weighted lawyer recommender [runtime_and_coverage_only]
+  queries_run=7, profiles=100, average_query_latency_ms=0.3192857142754032, p95_query_latency_ms=0.40896999853430305
+  limitation=No labeled or human-reviewed query-to-lawyer relevance judgments; Precision@K, Recall@K, NDCG@K, and MRR cannot be calculated.
+- Lawyer: weighted specialization/location ranking endpoint [runtime_and_coverage_only]
+  queries_run=100, profiles=100, profiles_ranked=2000, average_query_latency_ms=0.25013800004671793, p95_query_latency_ms=0.2997050009071245, returned_scores_match_expected_weights=True
+  limitation=No labeled or human-reviewed query-to-lawyer relevance judgments; ranking quality metrics cannot be calculated.
+- Lawyer: Pandas case analytics [data_quality_and_runtime_only]
+  categories_processed=12, mean_category_processing_ms=1.3609916668428923, missing_cells=1988, missing_lawyer_id_rows=1000, exact_duplicate_rows=0, invalid_filing_dates=0
+  limitation=This is operational data processing, not a predictive model; classification/regression scores do not apply.
+- Public User: Sentence-Transformer + FAISS legal retrieval [runtime_only_no_relevance_labels]
+  queries_benchmarked=8, mean_latency_ms=67.02081249932235, p95_latency_ms=193.40990499822496, queries_with_context=8, mean_top1_cosine_similarity=0.40151720494031906
+  limitation=No labeled query-to-document relevance judgments; cosine similarity and context hit rate are not retrieval accuracy.
+- Court service: kmeans [evaluated]
+  groups=3, duration_column=duration_days
+  limitation=Court analysis suite elapsed time is shared across multiple routines, not a per-algorithm runtime.
+- Court service: time_series [evaluated]
+  valid_filing_dates=1000, valid_decision_dates=506, months=99, peak_filing_month=2021-11, peak_filings=30
+  limitation=Court analysis suite elapsed time is shared across multiple routines, not a per-algorithm runtime.
+- Court service: correlation [evaluated]
+  numeric_columns=7, pairs=21
+  limitation=Court analysis suite elapsed time is shared across multiple routines, not a per-algorithm runtime.
+
+NOT EVALUABLE / LIMITATIONS
+- Court: Justice-source duration Random Forest: Required dataset is absent: datasets/court/cleaned/justice_2018_training_candidate.csv.
+- Lawyer: case outcome prediction: The available case data does not provide a reliable, verified outcome label suitable for supervised prediction; no outcome model is trained.
+- Public User: retrieval relevance metrics: No labeled query-to-document relevance judgments are available to calculate Precision@K, Recall@K, NDCG, or MRR.
+- Public User: RAG answer quality: No verified reference answers or human judgments are available; external generation APIs are not called by this evaluator.
+- Court: pendency-risk classification: No implemented pendency-risk classifier with reliable labeled targets was found.
+
+DATASETS
+- datasets/legal_query_classification.csv: available; rows=140; missing_cells=0; duplicate_rows=0
+- datasets/raw/public_user/intent_classification_seed.csv: available; rows=80; missing_cells=0; duplicate_rows=0
+- datasets/court/court_admin_historical_case_dataset.csv: available; rows=1000; missing_cells=1988; duplicate_rows=0
+- datasets/court/nyayamarga_sample_upload.csv: available; rows=5; missing_cells=6; duplicate_rows=0
+- datasets/sample_lawyers_100.csv: available; rows=100; missing_cells=0; duplicate_rows=0
+- datasets/court/cleaned/justice_2018_training_candidate.csv: missing; rows=None; missing_cells=None; duplicate_rows=None
+
+CHARTS
+- confusion_matrix_01.png
+- confusion_matrix_02.png
+- confusion_matrix_03.png
+- confusion_matrix_04.png
+- confusion_matrix_05.png
+- confusion_matrix_06.png
+- confusion_matrix_07.png
+- confusion_matrix_08.png
+- confusion_matrix_09.png
+- confusion_matrix_10.png
+- confusion_matrix_11.png
+- model_comparison.png
+- random_forest_feature_importance.png
+- court_duration_clustering_input.png
+
+TRAINING-PARTITION CANDIDATE MODELS (NOT PRODUCTION READY)
+- public_legal_query_classifier.joblib
+- public_user_intent_classifier.joblib
+- lawyer_aggregate_case_duration.joblib
+- lawyer_aggregate_case_category.joblib
+- lawyer_personal_criminal_law_duration.joblib
+- lawyer_personal_criminal_law_subcategory.joblib
+- lawyer_personal_consumer_law_duration.joblib
+- lawyer_personal_consumer_law_subcategory.joblib
+- lawyer_personal_corporate_law_duration.joblib
+- lawyer_personal_corporate_law_subcategory.joblib
+- lawyer_personal_cyber_law_duration.joblib
+- lawyer_personal_cyber_law_subcategory.joblib
+- lawyer_personal_employment_law_duration.joblib
+- lawyer_personal_employment_law_subcategory.joblib
+- lawyer_personal_family_law_duration.joblib
+- lawyer_personal_family_law_subcategory.joblib
+- lawyer_personal_property_law_duration.joblib
+- lawyer_personal_property_law_subcategory.joblib
+- court_duration_random_forest.joblib
+- court_filing_time_random_forest.joblib
+
+All scores are dataset-specific. Synthetic or unverified source data do not establish real-world model performance.

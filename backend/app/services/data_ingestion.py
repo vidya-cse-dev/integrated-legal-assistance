@@ -420,6 +420,50 @@ def _infer_field_types(dataframe: pd.DataFrame) -> dict[str, str]:
     return result
 
 
+def _case_status(value: Any, *, domain: str, decision_date: Any) -> str:
+    has_decision_date = not pd.isna(
+        pd.to_datetime(decision_date, errors="coerce")
+    )
+    if value is None or pd.isna(value) or not str(value).strip():
+        if has_decision_date:
+            return "closed"
+        return "pending" if domain == "court_cases" else "unverified"
+
+    normalized = str(value).strip().casefold().replace(" ", "_")
+    if normalized in {"pending", "ongoing", "in_progress", "active"}:
+        return "ongoing" if normalized in {"ongoing", "in_progress", "active"} else "pending"
+    if normalized in {"closed", "disposed", "complete", "completed"}:
+        return "closed"
+    return "closed" if has_decision_date else "unverified"
+
+
+def _case_status_source(value: Any, *, domain: str, decision_date: Any) -> str:
+    has_decision_date = not pd.isna(
+        pd.to_datetime(decision_date, errors="coerce")
+    )
+    normalized = (
+        str(value).strip().casefold().replace(" ", "_")
+        if value is not None and not pd.isna(value)
+        else ""
+    )
+    if normalized in {
+        "pending",
+        "ongoing",
+        "in_progress",
+        "active",
+        "closed",
+        "disposed",
+        "complete",
+        "completed",
+    }:
+        return "source_provided"
+    if has_decision_date:
+        return "inferred_disposal_date"
+    if not normalized and domain == "court_cases":
+        return "defaulted_pending"
+    return "unverified"
+
+
 def prepare_ingestion(
     content: bytes,
     filename: str,
@@ -434,12 +478,44 @@ def prepare_ingestion(
     suggested, candidates = suggest_mappings(columns, domain)
     mappings = field_mappings if field_mappings is not None else suggested
     dataframe = _apply_mappings(source_dataframe, mappings)
+    unverified_status_rows = 0
+    status_source_counts = {}
+    if domain in {"court_cases", "historical_cases"}:
+        if "status" not in dataframe.columns:
+            dataframe["status"] = ""
+        decision_dates = dataframe.get(
+            "decision_date",
+            pd.Series([None] * len(dataframe.index), index=dataframe.index),
+        )
+        source_statuses = dataframe["status"].copy()
+        dataframe["status"] = [
+            _case_status(value, domain=domain, decision_date=decision_dates.loc[index])
+            for index, value in source_statuses.items()
+        ]
+        dataframe["status_source"] = [
+            _case_status_source(
+                source_statuses.loc[index],
+                domain=domain,
+                decision_date=decision_dates.loc[index],
+            )
+            for index in dataframe.index
+        ]
+        status_source_counts = {
+            str(name): int(count)
+            for name, count in dataframe["status_source"].value_counts().items()
+        }
+        unverified_status_rows = status_source_counts.get("unverified", 0)
     required = set(DOMAIN_REQUIRED_FIELDS[domain])
     missing_values = {
         str(column): int(dataframe[column].isna().sum() + dataframe[column].astype(str).str.strip().eq("").sum())
         for column in dataframe.columns
     }
     warnings = list(parsed.parser_warnings)
+    if unverified_status_rows:
+        warnings.append(
+            f"{unverified_status_rows} case status value(s) are unverified because "
+            "the source does not establish a reliable classification."
+        )
     errors: list[str] = []
     row_errors: list[dict[str, Any]] = []
     duplicate_records = 0
@@ -477,10 +553,6 @@ def prepare_ingestion(
             if field in dataframe:
                 parsed_dates = pd.to_datetime(dataframe[field], format="mixed", errors="coerce")
                 dataframe[field] = parsed_dates.dt.strftime("%Y-%m-%d").where(parsed_dates.notna(), dataframe[field])
-        if "status" in dataframe:
-            dataframe["status"] = dataframe["status"].map(
-                lambda value: value.strip().casefold() if isinstance(value, str) else value
-            )
         for column in dataframe.columns:
             dataframe[column] = dataframe[column].map(
                 lambda value: value.strip() if isinstance(value, str) else value
@@ -509,6 +581,8 @@ def prepare_ingestion(
             "errors": errors,
             "row_errors": row_errors[:100],
             "warnings": list(dict.fromkeys(warnings)),
+            "unverified_status_rows": unverified_status_rows,
+            "status_source_counts": status_source_counts,
             "missing_columns": missing_required_columns,
             "validation_status": "valid" if not errors and invalid_count == 0 else "invalid",
         }

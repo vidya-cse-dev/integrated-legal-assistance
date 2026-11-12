@@ -13,7 +13,14 @@ REQUIRED_COLUMNS = {
     "court_name",
     "filing_date",
 }
-ALLOWED_STATUSES = {"pending", "disposed"}
+ALLOWED_STATUSES = {
+    "pending",
+    "ongoing",
+    "in_progress",
+    "closed",
+    "disposed",
+    "unverified",
+}
 OPTIONAL_DATE_COLUMNS = {"decision_date", "next_hearing_date"}
 
 
@@ -67,7 +74,7 @@ def validate_dataset(
         set(columns)
         - REQUIRED_COLUMNS
         - OPTIONAL_DATE_COLUMNS
-        - {"status", "description"}
+        - {"status", "status_source", "description"}
     )
     if extra_columns:
         visible_extras = [column[:100] for column in extra_columns[:25]]
@@ -140,16 +147,18 @@ def validate_dataset(
             case_status = str(row["status"]).strip().casefold()
             if case_status not in ALLOWED_STATUSES:
                 current_errors.append(
-                    "status must be either 'pending' or 'disposed'."
+                    "status must be Pending, Ongoing, Closed, or unverified."
                 )
             elif (
-                case_status == "disposed"
+                case_status in {"disposed", "closed"}
                 and "decision_date" not in parsed_dates
             ):
-                current_errors.append("A disposed case requires a valid decision_date.")
-            elif case_status == "pending" and "decision_date" in parsed_dates:
-                current_errors.append("A pending case cannot have a decision_date.")
-            elif case_status == "disposed" and "next_hearing_date" in parsed_dates:
+                current_errors.append("A closed case requires a valid decision_date.")
+            elif case_status in {"pending", "ongoing", "in_progress"} and "decision_date" in parsed_dates:
+                current_errors.append(
+                    "A pending or ongoing case cannot have a decision_date."
+                )
+            elif case_status in {"disposed", "closed"} and "next_hearing_date" in parsed_dates:
                 current_errors.append("A disposed case cannot have a next_hearing_date.")
 
         if (

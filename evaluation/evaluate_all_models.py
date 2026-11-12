@@ -43,6 +43,7 @@ from sklearn.model_selection import (
     GridSearchCV,
     KFold,
     StratifiedKFold,
+    TimeSeriesSplit,
     cross_validate,
     train_test_split,
 )
@@ -313,6 +314,38 @@ def _model_size(path: Path | None) -> int | None:
     return path.stat().st_size if path is not None and path.is_file() else None
 
 
+def _save_candidate_model(
+    artifact_dir: Path,
+    name: str,
+    pipeline: Any,
+    *,
+    training_rows: int,
+) -> dict[str, Any]:
+    if not name.isidentifier():
+        raise ValueError(f"Invalid candidate artifact name: {name}")
+    model_dir = artifact_dir / "models"
+    model_dir.mkdir(parents=True, exist_ok=True)
+    path = model_dir / f"{name}.joblib"
+    joblib.dump(
+        {
+            "pipeline": pipeline,
+            "metadata": {
+                "artifact_kind": "experimental_training_partition_candidate",
+                "training_rows": training_rows,
+                "random_state": RANDOM_STATE,
+                "production_ready": False,
+            },
+        },
+        path,
+    )
+    return {
+        "candidate_artifact_path": _relative_path(path),
+        "candidate_artifact_sha256": _sha256(path),
+        "candidate_artifact_size_bytes": _model_size(path),
+        "candidate_artifact_scope": "training_partition_only_not_production_ready",
+    }
+
+
 def _load_pipeline_artifact(path: Path, *, wrapped: bool = False) -> Any | None:
     if not path.is_file():
         return None
@@ -328,19 +361,25 @@ def _append_cv_scores(
     output: list[dict[str, Any]],
     model_name: str,
     scores: dict[str, np.ndarray],
-) -> dict[str, float]:
+    fold_metadata: Sequence[dict[str, Any]],
+) -> dict[str, Any]:
     summary = {}
     for metric, values in scores.items():
         clean_metric = metric.removeprefix("test_")
         numeric_values = [float(value) for value in values]
         summary[f"cv_{clean_metric}_mean"] = float(np.mean(numeric_values))
         summary[f"cv_{clean_metric}_std"] = float(np.std(numeric_values, ddof=1))
+        summary["cv_source_rows"] = fold_metadata[0]["cv_source_rows"]
+        summary["cv_holdout_rows_excluded"] = True
+        summary["cv_scope"] = "training_partition_only"
+        summary["cv_split_strategy"] = fold_metadata[0]["cv_split_strategy"]
         for fold, value in enumerate(numeric_values, start=1):
             output.append({
                 "model": model_name,
                 "fold": fold,
                 "metric": clean_metric,
                 "value": value,
+                **fold_metadata[fold - 1],
             })
     return summary
 
@@ -453,7 +492,7 @@ def _cross_validate_classifier(
     labels: Sequence[Any],
     output: list[dict[str, Any]],
     model_name: str,
-) -> dict[str, float]:
+) -> dict[str, Any]:
     class_counts = Counter(labels)
     folds = min(CV_SPLITS, min(class_counts.values()))
     if folds < 2:
@@ -463,11 +502,12 @@ def _cross_validate_classifier(
         shuffle=True,
         random_state=RANDOM_STATE,
     )
+    splits = list(splitter.split(features, labels))
     scores = cross_validate(
         clone(pipeline),
         features,
         labels,
-        cv=splitter,
+        cv=splits,
         scoring={"accuracy": "accuracy", "f1_macro": "f1_macro"},
         n_jobs=1,
         return_train_score=False,
@@ -479,6 +519,16 @@ def _cross_validate_classifier(
             "test_accuracy": scores["test_accuracy"],
             "test_f1_macro": scores["test_f1_macro"],
         },
+        [
+            {
+                "cv_source_rows": len(labels),
+                "cv_train_rows": len(train_indices),
+                "cv_validation_rows": len(validation_indices),
+                "cv_holdout_rows_excluded": True,
+                "cv_split_strategy": type(splitter).__name__,
+            }
+            for train_indices, validation_indices in splits
+        ],
     )
 
 
@@ -488,22 +538,41 @@ def _cross_validate_regressor(
     target: Sequence[float],
     output: list[dict[str, Any]],
     model_name: str,
-) -> dict[str, float]:
+    *,
+    cv_splitter: Any = None,
+) -> dict[str, Any]:
     folds = min(CV_SPLITS, len(target))
     if folds < 2:
         return {}
-    splitter = KFold(n_splits=folds, shuffle=True, random_state=RANDOM_STATE)
+    splitter = cv_splitter or KFold(
+        n_splits=folds, shuffle=True, random_state=RANDOM_STATE
+    )
+    splits = list(splitter.split(features))
     scores = cross_validate(
         clone(pipeline),
         features,
         target,
-        cv=splitter,
+        cv=splits,
         scoring={"mae": "neg_mean_absolute_error", "r2": "r2"},
         n_jobs=1,
         return_train_score=False,
     )
     scores["test_mae"] = -scores.pop("test_mae")
-    return _append_cv_scores(output, model_name, scores)
+    return _append_cv_scores(
+        output,
+        model_name,
+        scores,
+        [
+            {
+                "cv_source_rows": len(target),
+                "cv_train_rows": len(train_indices),
+                "cv_validation_rows": len(validation_indices),
+                "cv_holdout_rows_excluded": True,
+                "cv_split_strategy": type(splitter).__name__,
+            }
+            for train_indices, validation_indices in splits
+        ],
+    )
 
 
 def _store_confusion_matrix(
@@ -527,6 +596,7 @@ def _evaluate_public_legal_query(
     confusion_rows: list[dict[str, Any]],
     cv_rows: list[dict[str, Any]],
     feature_rows: list[dict[str, Any]],
+    artifact_dir: Path,
 ) -> list[dict[str, Any]]:
     frame = pd.read_csv(LEGAL_QUERY_DATASET)
     valid = frame["question"].notna() & frame["category"].notna()
@@ -554,11 +624,18 @@ def _evaluate_public_legal_query(
             random_state=RANDOM_STATE,
         )),
     ])
+    inner_splits = list(
+        StratifiedKFold(
+            n_splits=3,
+            shuffle=True,
+            random_state=RANDOM_STATE,
+        ).split(x_train, y_train)
+    )
     search = GridSearchCV(
         pipeline,
         param_grid={"classifier__C": [0.5, 1, 2, 4, 8, 16]},
         scoring="f1_macro",
-        cv=StratifiedKFold(n_splits=3, shuffle=True, random_state=RANDOM_STATE),
+        cv=inner_splits,
         n_jobs=1,
         refit=True,
     )
@@ -618,6 +695,17 @@ def _evaluate_public_legal_query(
     heldout_result["metrics"]["inner_cv_macro_f1_std"] = float(
         np.std(selected_fold_scores, ddof=1)
     )
+    heldout_result["metrics"]["inner_cv_source_rows"] = len(x_train)
+    heldout_result["metrics"]["inner_cv_holdout_rows_excluded"] = True
+    heldout_result["metrics"]["inner_cv_split_strategy"] = "StratifiedKFold"
+    heldout_result.update(
+        _save_candidate_model(
+            artifact_dir,
+            "public_legal_query_classifier",
+            fitted,
+            training_rows=len(y_train),
+        )
+    )
     heldout_result["tfidf"] = {
         "vocabulary_size": len(fitted.named_steps["tfidf"].vocabulary_),
         "feature_dimensions": int(
@@ -642,16 +730,19 @@ def _evaluate_public_legal_query(
         heldout_result["metrics"]["confusion_matrix"],
     )
 
-    labels_by_fold = {
-        str(key): float(value)
-        for key, value in zip(("fold_1", "fold_2", "fold_3"), selected_fold_scores)
-    }
-    for fold, score in enumerate(selected_fold_scores, start=1):
+    for fold, (score, (train_indices, validation_indices)) in enumerate(
+        zip(selected_fold_scores, inner_splits), start=1
+    ):
         cv_rows.append({
             "model": heldout_result["name"],
             "fold": fold,
             "metric": "macro_f1",
             "value": score,
+            "cv_source_rows": len(x_train),
+            "cv_train_rows": len(train_indices),
+            "cv_validation_rows": len(validation_indices),
+            "cv_holdout_rows_excluded": True,
+            "cv_split_strategy": "StratifiedKFold",
         })
 
     rule_started = time.perf_counter()
@@ -709,14 +800,20 @@ def _evaluate_public_legal_query(
         supported,
         hybrid["metrics"]["confusion_matrix"],
     )
-    for fold, score in enumerate(selected_fold_scores, start=1):
+    for fold, (score, (train_indices, validation_indices)) in enumerate(
+        zip(selected_fold_scores, inner_splits), start=1
+    ):
         cv_rows.append({
             "model": hybrid["name"],
             "fold": fold,
             "metric": "logistic_inner_cv_macro_f1 (rules not cross-validated)",
             "value": score,
+            "cv_source_rows": len(x_train),
+            "cv_train_rows": len(train_indices),
+            "cv_validation_rows": len(validation_indices),
+            "cv_holdout_rows_excluded": True,
+            "cv_split_strategy": "StratifiedKFold",
         })
-    del labels_by_fold
     vectorizer = fitted.named_steps["tfidf"]
     for feature, coefficient in zip(
         vectorizer.get_feature_names_out(),
@@ -736,10 +833,12 @@ def _evaluate_public_intent(
     confusion_rows: list[dict[str, Any]],
     cv_rows: list[dict[str, Any]],
     feature_rows: list[dict[str, Any]],
+    artifact_dir: Path,
 ) -> None:
     labels = list(SUPPORTED_INTENTS)
     frame = pd.read_csv(INTENT_DATASET)
     frame = frame.dropna(subset=["utterance", "intent", "source"]).copy()
+    source_counts = frame["source"].astype(str).value_counts().to_dict()
     utterances = frame["utterance"].astype(str).str.strip().tolist()
     labels_raw = frame["intent"].astype(str).str.strip().tolist()
     x_train, x_test, y_train, y_test = train_test_split(
@@ -787,8 +886,14 @@ def _evaluate_public_intent(
         model_path=None,
         artifact_path=INTENT_MODEL_PATH,
         features=["utterance (word and bigram TF-IDF)"],
-        protocol="Stratified 75/25 holdout, random_state=42; TF-IDF fit on training rows only.",
-        provenance="80 manually authored synthetic seed utterances; no real user requests.",
+        protocol=(
+            "Stratified 75/25 holdout, random_state=42; TF-IDF fit on training "
+            "rows only; 3-fold CV uses only the training partition."
+        ),
+        provenance=(
+            f"{len(frame)} manually authored synthetic seed utterances; "
+            f"source counts: {source_counts}; no real user requests."
+        ),
         leakage={
             "test_rows_used_for_fit": False,
             "vectorizer_fit_on_training_only": True,
@@ -812,12 +917,20 @@ def _evaluate_public_intent(
             )
         ),
     }
+    result.update(
+        _save_candidate_model(
+            artifact_dir,
+            "public_user_intent_classifier",
+            pipeline,
+            training_rows=len(y_train),
+        )
+    )
     results.append(result)
     _store_confusion_matrix(
         confusion_rows, result["name"], labels, result["metrics"]["confusion_matrix"]
     )
     cv_summary = _cross_validate_classifier(
-        pipeline, utterances, labels_raw, cv_rows, result["name"]
+        pipeline, x_train, y_train, cv_rows, result["name"]
     )
     result["metrics"].update(cv_summary)
     for feature, coefficient in zip(
@@ -837,6 +950,7 @@ def _evaluate_lawyer_aggregate(
     confusion_rows: list[dict[str, Any]],
     cv_rows: list[dict[str, Any]],
     feature_rows: list[dict[str, Any]],
+    artifact_dir: Path,
 ) -> None:
     cases, preprocessing = prepare_case_data(
         [DEFAULT_CASE_DATASET],
@@ -901,9 +1015,17 @@ def _evaluate_lawyer_aggregate(
             ],
         )
         cv_summary = _cross_validate_regressor(
-            lawyer_duration_pipeline(), x, y, cv_rows, result["name"]
+            lawyer_duration_pipeline(), x_train, y_train, cv_rows, result["name"]
         )
         result["metrics"].update(cv_summary)
+        result.update(
+            _save_candidate_model(
+                artifact_dir,
+                "lawyer_aggregate_case_duration",
+                pipeline,
+                training_rows=len(y_train),
+            )
+        )
         result["metrics"]["saved_artifact_match"] = artifact_matches_refit
         result["metrics"]["eligible_duration_rows"] = int(len(eligible))
         result["metrics"]["preprocessing_rows"] = preprocessing["rows_after_deduplication"]
@@ -987,9 +1109,17 @@ def _evaluate_lawyer_aggregate(
             ],
         )
         cv_summary = _cross_validate_classifier(
-            lawyer_category_pipeline(), x, labels_all.tolist(), cv_rows, result["name"]
+            lawyer_category_pipeline(), x_train, y_train, cv_rows, result["name"]
         )
         result["metrics"].update(cv_summary)
+        result.update(
+            _save_candidate_model(
+                artifact_dir,
+                "lawyer_aggregate_case_category",
+                pipeline,
+                training_rows=len(y_train),
+            )
+        )
         result["metrics"]["saved_artifact_match"] = artifact_matches_refit
         results.append(result)
         _store_confusion_matrix(
@@ -1053,6 +1183,7 @@ def _evaluate_personal_history(
     confusion_rows: list[dict[str, Any]],
     cv_rows: list[dict[str, Any]],
     feature_rows: list[dict[str, Any]],
+    artifact_dir: Path,
 ) -> None:
     for specialization, category in HISTORICAL_CASE_CATEGORY_BY_SPECIALIZATION.items():
         frame = _personal_history_frame(specialization)
@@ -1092,7 +1223,10 @@ def _evaluate_personal_history(
                 artifact_path=None,
                 features=PERSONAL_DURATION_FEATURES,
                 unit="days",
-                protocol="80/20 fixed-seed holdout within one shared specialization-matched sample.",
+                protocol=(
+                    "80/20 fixed-seed holdout within one shared specialization-matched "
+                    "sample; 3-fold CV uses training rows only."
+                ),
                 provenance=provenance,
                 leakage={
                     "test_rows_used_for_fit": False,
@@ -1103,6 +1237,23 @@ def _evaluate_personal_history(
                     "This is a shared specialization sample, not the lawyer's actual caseload.",
                     "Small sample; no per-lawyer or out-of-time validation.",
                 ],
+            )
+            result["metrics"].update(
+                _cross_validate_regressor(
+                    personal_duration_pipeline(),
+                    x_train,
+                    y_train,
+                    cv_rows,
+                    result["name"],
+                )
+            )
+            result.update(
+                _save_candidate_model(
+                    artifact_dir,
+                    f"lawyer_personal_{specialization.replace(' ', '_').casefold()}_duration",
+                    pipeline,
+                    training_rows=len(y_train),
+                )
             )
             results.append(result)
         else:
@@ -1167,7 +1318,10 @@ def _evaluate_personal_history(
             model_path=None,
             artifact_path=None,
             features=PERSONAL_CATEGORY_FEATURES,
-            protocol="Stratified 80/20 fixed-seed holdout within one specialization sample.",
+            protocol=(
+                "Stratified 80/20 fixed-seed holdout within one specialization "
+                "sample; 3-fold CV uses training rows only."
+            ),
             provenance=provenance,
             leakage={
                 "test_rows_used_for_fit": False,
@@ -1181,6 +1335,23 @@ def _evaluate_personal_history(
                 "Shared, non-attributed examples; performance is not lawyer-specific.",
                 "Small specialty cohorts and generated labels require external validation.",
             ],
+        )
+        result["metrics"].update(
+            _cross_validate_classifier(
+                personal_category_pipeline(),
+                x_train,
+                y_train,
+                cv_rows,
+                result["name"],
+            )
+        )
+        result.update(
+            _save_candidate_model(
+                artifact_dir,
+                f"lawyer_personal_{specialization.replace(' ', '_').casefold()}_subcategory",
+                pipeline,
+                training_rows=len(y_train),
+            )
         )
         results.append(result)
         _store_confusion_matrix(
@@ -1229,36 +1400,91 @@ def _court_pipeline(features: Sequence[str], spec: dict[str, Any]) -> Pipeline:
     ])
 
 
+def _temporal_holdout(
+    frame: pd.DataFrame,
+    date_column: str,
+) -> tuple[pd.Index, pd.Index, pd.Timestamp]:
+    dates = pd.to_datetime(frame[date_column], errors="coerce", format="mixed")
+    valid_dates = dates.dropna()
+    unique_dates = valid_dates.sort_values().unique()
+    if len(unique_dates) < 2:
+        raise ValueError(
+            f"At least two distinct valid {date_column} values are required "
+            "for a temporal holdout."
+        )
+    split_at = max(
+        1,
+        min(len(unique_dates) - 1, math.ceil(len(unique_dates) * (1 - TEST_SIZE))),
+    )
+    cutoff = pd.Timestamp(unique_dates[split_at])
+    train_indices = frame.index[dates.notna() & dates.lt(cutoff)]
+    test_indices = frame.index[dates.notna() & dates.ge(cutoff)]
+    if train_indices.empty or test_indices.empty:
+        raise ValueError(
+            f"Temporal holdout on {date_column} produced an empty train or test set."
+        )
+    return train_indices, test_indices, cutoff
+
+
 def _evaluate_court_models(
     results: list[dict[str, Any]],
     cv_rows: list[dict[str, Any]],
     feature_rows: list[dict[str, Any]],
+    artifact_dir: Path,
 ) -> None:
     frame = pd.read_csv(CASE_DATASET, low_memory=False)
     for key in ("duration_random_forest", "filing_time_random_forest"):
         spec = REGRESSION_MODELS[key]
         configured_features = spec["numeric"] + spec["categorical"]
+        time_aware = key == "filing_time_random_forest"
         features = [name for name in configured_features if name in frame]
+        if time_aware:
+            if "filing_date" not in frame:
+                raise ValueError(
+                    "The filing-time court evaluation requires filing_date for "
+                    "temporal validation."
+                )
+            filing_dates = pd.to_datetime(
+                frame["filing_date"], errors="coerce", format="mixed"
+            )
+            frame["filing_year"] = filing_dates.dt.year
+            frame["filing_month"] = filing_dates.dt.month
+            features.extend(
+                name
+                for name in ("filing_year", "filing_month")
+                if name not in features
+            )
         varying = [name for name in features if frame[name].nunique(dropna=True) > 1]
         target = pd.to_numeric(frame[spec["target"]], errors="coerce")
         working = frame[varying + [spec["target"]]].copy()
+        if time_aware:
+            working["_filing_date"] = filing_dates
         working[spec["target"]] = target
         working = working.replace([np.inf, -np.inf], np.nan).dropna(subset=[spec["target"]])
         working = working[working[spec["target"]] > 0]
-        x = working[varying].copy()
-        y = working[spec["target"]].astype(float)
-        x_train, x_test, y_train, y_test = train_test_split(
-            x, y, test_size=TEST_SIZE, random_state=RANDOM_STATE
-        )
+        if time_aware:
+            working = working.dropna(subset=["_filing_date"])
+            train_indices, test_indices, cutoff = _temporal_holdout(
+                working, "_filing_date"
+            )
+            train_frame = working.loc[train_indices].sort_values("_filing_date")
+            test_frame = working.loc[test_indices].sort_values("_filing_date")
+            x_train = train_frame[varying].copy()
+            x_test = test_frame[varying].copy()
+            y_train = train_frame[spec["target"]].astype(float)
+            y_test = test_frame[spec["target"]].astype(float)
+        else:
+            x = working[varying].copy()
+            y = working[spec["target"]].astype(float)
+            x_train, x_test, y_train, y_test = train_test_split(
+                x, y, test_size=TEST_SIZE, random_state=RANDOM_STATE
+            )
         pipeline = _court_pipeline(varying, spec)
         started = time.perf_counter()
         pipeline.fit(x_train, y_train)
         training_seconds = time.perf_counter() - started
-        artifact_path = (
-            COURT_DURATION_MODEL if key == "duration_random_forest"
-            else COURT_FILING_MODEL
-        )
-        artifact = _load_pipeline_artifact(artifact_path)
+        artifact_path = COURT_DURATION_MODEL if not time_aware else None
+        artifact = _load_pipeline_artifact(artifact_path) if artifact_path else None
         refit_prediction = pipeline.predict(x_test)
         artifact_matches_refit = False
         if artifact is not None:
@@ -1305,28 +1531,64 @@ def _evaluate_court_models(
             artifact_path=artifact_path,
             features=varying,
             unit=spec["unit"],
-            protocol="80/20 fixed-seed random holdout; preprocessing fitted on training split.",
+            protocol=(
+                (
+                    "Chronological holdout by filing_date; all test dates are on "
+                    f"or after {cutoff.date()}; expanding-window TimeSeriesSplit "
+                    "within the training period."
+                )
+                if time_aware
+                else (
+                    "80/20 fixed-seed random holdout; preprocessing fitted on "
+                    "training split; 3-fold CV uses training rows only."
+                )
+            ),
             provenance="court_admin_historical_case_dataset.csv; provenance not independently verified.",
             leakage={
                 "test_rows_used_for_fit": False,
                 "features_available_at_case_filing": not leakage_risk,
                 "features_with_temporal_or_target_proxy_risk": leak_features,
                 "saved_artifact_matches_reproducible_train_split": artifact_matches_refit,
+                "holdout_strategy": (
+                    "chronological_by_filing_date" if time_aware else "random"
+                ),
+                "holdout_cutoff": cutoff.date().isoformat() if time_aware else None,
             },
             limitations=[
                 "Source provenance is not independently verified.",
-                "Random split is not future-year temporal validation.",
                 *(
                     ["Activity, stage, case-age, and hearing features may be measured after filing or encode realized duration; metrics are not a valid filing-time estimate."]
                     if leakage_risk else []
                 ),
+                *(
+                    []
+                    if time_aware or leakage_risk
+                    else ["Random split is not future-year temporal validation."]
+                ),
             ],
         )
-        result["metrics"]["saved_artifact_match"] = artifact_matches_refit
+        result["metrics"]["saved_artifact_match"] = (
+            artifact_matches_refit if artifact is not None else None
+        )
         cv_summary = _cross_validate_regressor(
-            _court_pipeline(varying, spec), x, y, cv_rows, result["name"]
+            _court_pipeline(varying, spec),
+            x_train,
+            y_train,
+            cv_rows,
+            result["name"],
+            cv_splitter=(
+                TimeSeriesSplit(n_splits=CV_SPLITS) if time_aware else None
+            ),
         )
         result["metrics"].update(cv_summary)
+        result.update(
+            _save_candidate_model(
+                artifact_dir,
+                f"court_{key}",
+                pipeline,
+                training_rows=len(y_train),
+            )
+        )
         results.append(result)
         feature_rows.extend(
             {"model": result["name"], **entry, "method": "random_forest_impurity"}
@@ -2022,6 +2284,16 @@ def _summary_text(report: dict[str, Any], chart_paths: Sequence[str]) -> str:
         )
     lines.extend(["", "CHARTS"])
     lines.extend(f"- {chart}" for chart in chart_paths)
+    candidate_models = [
+        item
+        for item in report["evaluations"]
+        if item.get("candidate_artifact_path")
+    ]
+    lines.extend(["", "TRAINING-PARTITION CANDIDATE MODELS (NOT PRODUCTION READY)"])
+    lines.extend(
+        f"- {Path(item['candidate_artifact_path']).name}"
+        for item in candidate_models
+    )
     lines.extend([
         "",
         "All scores are dataset-specific. Synthetic or unverified source data do not establish real-world model performance.",
@@ -2040,11 +2312,21 @@ def run_evaluation() -> Path:
     cv_rows: list[dict[str, Any]] = []
     feature_rows: list[dict[str, Any]] = []
 
-    _evaluate_public_legal_query(evaluations, confusion_rows, cv_rows, feature_rows)
-    _evaluate_public_intent(evaluations, confusion_rows, cv_rows, feature_rows)
-    _evaluate_lawyer_aggregate(evaluations, confusion_rows, cv_rows, feature_rows)
-    _evaluate_personal_history(evaluations, confusion_rows, cv_rows, feature_rows)
-    _evaluate_court_models(evaluations, cv_rows, feature_rows)
+    _evaluate_public_legal_query(
+        evaluations, confusion_rows, cv_rows, feature_rows, output_dir
+    )
+    _evaluate_public_intent(
+        evaluations, confusion_rows, cv_rows, feature_rows, output_dir
+    )
+    _evaluate_lawyer_aggregate(
+        evaluations, confusion_rows, cv_rows, feature_rows, output_dir
+    )
+    _evaluate_personal_history(
+        evaluations, confusion_rows, cv_rows, feature_rows, output_dir
+    )
+    _evaluate_court_models(
+        evaluations, cv_rows, feature_rows, output_dir
+    )
     _evaluate_court_kmeans(evaluations, feature_rows)
     _evaluate_lawyer_ranking(evaluations)
     _evaluate_lawyer_analytics(evaluations)
@@ -2166,6 +2448,14 @@ def run_evaluation() -> Path:
         "cross_validation_csv": "cross_validation.csv",
         "feature_importance_csv": "feature_importance.csv",
         "charts": chart_paths,
+        "candidate_models": [
+            str(
+                (PROJECT_ROOT / item["candidate_artifact_path"])
+                .relative_to(output_dir)
+            )
+            for item in evaluations
+            if item.get("candidate_artifact_path")
+        ],
     }
     json_path = output_dir / "evaluation_report.json"
     json_path.write_text(
@@ -2188,12 +2478,22 @@ def run_evaluation() -> Path:
         "cross_validation.csv",
         "feature_importance.csv",
         *chart_paths,
+        *report["generated_files"]["candidate_models"],
     ]
     missing_outputs = [name for name in required if not (output_dir / name).is_file()]
     if missing_outputs:
         raise RuntimeError("Evaluation output verification failed: " + ", ".join(missing_outputs))
     if parsed["run_id"] != run_id or not evaluations:
         raise RuntimeError("Evaluation output verification failed: report is incomplete.")
+    for item in evaluations:
+        candidate_path = item.get("candidate_artifact_path")
+        if candidate_path:
+            path = PROJECT_ROOT / candidate_path
+            if not path.is_file() or _sha256(path) != item["candidate_artifact_sha256"]:
+                raise RuntimeError(
+                    "Evaluation output verification failed for candidate model: "
+                    + candidate_path
+                )
 
     print(_summary_text(report, chart_paths))
     print(f"JSON report: {_relative_path(json_path)}")

@@ -344,6 +344,21 @@
   color: #87631e;
 }
 
+.dataset-status-badge.status-ongoing {
+  background: #e7f2fc;
+  color: #28618f;
+}
+
+.dataset-status-badge.status-closed {
+  background: #e8f5ee;
+  color: #276747;
+}
+
+.dataset-status-badge.status-unverified {
+  background: #f0eef5;
+  color: #615675;
+}
+
 .dataset-status-badge.status-rejected,
 .dataset-status-badge.status-invalid {
   background: #fdecec;
@@ -580,6 +595,18 @@
   width: 100%;
 }
 
+.dataset-uploaded-case-links textarea {
+  min-width: 220px;
+  min-height: 72px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--court-border);
+  border-radius: 8px;
+  color: var(--court-navy);
+  font: inherit;
+  resize: vertical;
+}
+
 .dataset-uploaded-case-pagination {
   display: flex;
   justify-content: center;
@@ -670,6 +697,10 @@
 
 .dataset-monthly-rechart {
   height: 260px;
+}
+
+.dataset-status-distribution-chart {
+  height: 280px;
 }
 
 .dataset-column-chart {
@@ -914,6 +945,13 @@
   border-color: #efcccc;
   background: #fff7f7;
   color: #853c3c;
+}
+
+.dataset-analytics-success {
+  margin: 8px 0;
+  color: #276747;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .dataset-analytics-alert button {

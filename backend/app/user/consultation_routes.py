@@ -261,6 +261,8 @@ def get_my_uploaded_cases(
                 "court_name": case.court_name,
                 "filing_date": case.filing_date.isoformat() if case.filing_date else None,
                 "status": case.status,
+                "status_source": case.status_source,
+                "status_remarks": case.status_remarks,
                 "decision_date": case.decision_date.isoformat() if case.decision_date else None,
                 "dataset_filename": filename,
                 "updated_at": case.updated_at.isoformat(),

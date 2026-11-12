@@ -342,6 +342,14 @@ class AdminWorkflowTests(unittest.TestCase):
         self.assertEqual(response.json()["source_type"], "court_cases")
         self.assertEqual(response.json()["processing_status"], "awaiting_approval")
         self.assertEqual(record.validation_status, "valid")
+        uploaded_status = (
+            self.session.query(UploadedCaseStatus)
+            .filter_by(dataset_id=record.id, case_key="0")
+            .one()
+        )
+        self.assertEqual(uploaded_status.case_number, "C-1")
+        self.assertEqual(uploaded_status.status, "pending")
+        self.assertEqual(uploaded_status.status_source, "defaulted_pending")
 
     def test_dataset_deletion_enforces_authenticated_uploader_ownership(self):
         stored_filename = "owned-upload.csv"
@@ -694,6 +702,30 @@ class AdminWorkflowTests(unittest.TestCase):
             404,
         )
 
+        ongoing = self.client.patch(
+            f"/admin/datasets/{dataset.id}/case-status",
+            json={
+                "row_index": 0,
+                "case_number": "UP-001",
+                "status": "ongoing",
+            },
+            headers=self.staff_headers,
+        )
+        self.assertEqual(ongoing.status_code, 200, ongoing.text)
+        self.assertEqual(ongoing.json()["status"], "ongoing")
+        self.assertEqual(ongoing.json()["status_source"], "manual_verification")
+
+        rejected_close = self.client.patch(
+            f"/admin/datasets/{dataset.id}/case-status",
+            json={
+                "row_index": 0,
+                "case_number": "UP-001",
+                "status": "closed",
+            },
+            headers=self.staff_headers,
+        )
+        self.assertEqual(rejected_close.status_code, 422)
+
         updated = self.client.patch(
             f"/admin/datasets/{dataset.id}/case-status",
             json={
@@ -702,18 +734,45 @@ class AdminWorkflowTests(unittest.TestCase):
                 "status": "closed",
                 "public_user_id": public_user.id,
                 "lawyer_user_id": lawyer.id,
+                "decision_date": date.today().isoformat(),
+                "status_remarks": "Final judgement entered by the court.",
             },
             headers=self.staff_headers,
         )
         self.assertEqual(updated.status_code, 200, updated.text)
         self.assertEqual(updated.json()["status"], "closed")
         self.assertEqual(updated.json()["decision_date"], date.today().isoformat())
+        self.assertEqual(
+            updated.json()["status_remarks"],
+            "Final judgement entered by the court.",
+        )
         uploaded_analytics = self.client.get(
             "/admin/datasets/analytics/mine?scope=all&data_source=uploaded",
             headers=self.staff_headers,
         )
         self.assertEqual(uploaded_analytics.status_code, 200, uploaded_analytics.text)
         self.assertEqual(uploaded_analytics.json()["dataset_wide"]["disposed_cases"], 1)
+        distribution = self.client.get(
+            "/admin/datasets/analytics/status-distribution/mine",
+            headers=self.staff_headers,
+        )
+        self.assertEqual(distribution.status_code, 200, distribution.text)
+        self.assertEqual(distribution.json()["statuses"], [
+            {"status": "pending", "count": 1},
+            {"status": "ongoing", "count": 0},
+            {"status": "closed", "count": 2},
+        ])
+        self.assertEqual(distribution.json()["unverified_cases"], 0)
+        history = (
+            self.session.query(AuditLog)
+            .filter(AuditLog.action == "uploaded_case_status_changed")
+            .order_by(AuditLog.id)
+            .all()
+        )
+        self.assertEqual([json.loads(item.details)["new_status"] for item in history], [
+            "ongoing",
+            "closed",
+        ])
 
         token_patch = patch.object(
             user_auth_routes,
@@ -1073,6 +1132,17 @@ class AdminWorkflowTests(unittest.TestCase):
         self.assertEqual(payload["court_specific"]["total_cases"], 3)
         self.assertEqual(payload["court_specific"]["pending_cases"], 1)
         self.assertEqual(payload["court_specific"]["disposed_cases"], 2)
+        status_distribution = self.client.get(
+            "/admin/datasets/analytics/status-distribution/mine",
+            headers=self.staff_headers,
+        )
+        self.assertEqual(status_distribution.status_code, 200, status_distribution.text)
+        self.assertEqual(status_distribution.json()["total_cases"], 3)
+        self.assertEqual(status_distribution.json()["statuses"], [
+            {"status": "pending", "count": 1},
+            {"status": "ongoing", "count": 0},
+            {"status": "closed", "count": 2},
+        ])
         self.assertFalse(payload["document_analytics"]["available"])
         self.assertIn("metadata only", payload["document_analytics"]["reason"])
         self.assertIn(
@@ -1248,7 +1318,7 @@ class AdminWorkflowTests(unittest.TestCase):
         self.assertTrue(any("not a valid date" in error for row in report["row_errors"] for error in row["errors"]))
         self.assertTrue(any("duplicated" in error for row in report["row_errors"] for error in row["errors"]))
         self.assertTrue(any("title is required" in error for row in report["row_errors"] for error in row["errors"]))
-        self.assertTrue(any("status must be" in error for row in report["row_errors"] for error in row["errors"]))
+        self.assertTrue(any("status value(s) are unverified" in warning for warning in report["warnings"]))
         approval = self.client.patch(
             f"/admin/datasets/{result['id']}/review",
             data={"status": "approved"},

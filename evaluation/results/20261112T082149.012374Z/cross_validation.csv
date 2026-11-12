@@ -1,0 +1,181 @@
+model,fold,metric,value,cv_source_rows,cv_train_rows,cv_validation_rows,cv_holdout_rows_excluded,cv_split_strategy
+Public User: TF-IDF + Logistic Regression,1,macro_f1,0.7095547309833024,105,70,35,True,StratifiedKFold
+Public User: TF-IDF + Logistic Regression,2,macro_f1,0.6010822510822511,105,70,35,True,StratifiedKFold
+Public User: TF-IDF + Logistic Regression,3,macro_f1,0.7309833024118738,105,70,35,True,StratifiedKFold
+Public User: keyword rules + TF-IDF + Logistic Regression,1,logistic_inner_cv_macro_f1 (rules not cross-validated),0.7095547309833024,105,70,35,True,StratifiedKFold
+Public User: keyword rules + TF-IDF + Logistic Regression,2,logistic_inner_cv_macro_f1 (rules not cross-validated),0.6010822510822511,105,70,35,True,StratifiedKFold
+Public User: keyword rules + TF-IDF + Logistic Regression,3,logistic_inner_cv_macro_f1 (rules not cross-validated),0.7309833024118738,105,70,35,True,StratifiedKFold
+Public User: intent TF-IDF + Logistic Regression,1,accuracy,0.85,60,40,20,True,StratifiedKFold
+Public User: intent TF-IDF + Logistic Regression,2,accuracy,0.8,60,40,20,True,StratifiedKFold
+Public User: intent TF-IDF + Logistic Regression,3,accuracy,0.75,60,40,20,True,StratifiedKFold
+Public User: intent TF-IDF + Logistic Regression,1,f1_macro,0.8494949494949495,60,40,20,True,StratifiedKFold
+Public User: intent TF-IDF + Logistic Regression,2,f1_macro,0.7979797979797979,60,40,20,True,StratifiedKFold
+Public User: intent TF-IDF + Logistic Regression,3,f1_macro,0.7029137529137529,60,40,20,True,StratifiedKFold
+Lawyer: aggregate case-duration Random Forest,1,fit_time,0.20045113563537598,304,202,102,True,KFold
+Lawyer: aggregate case-duration Random Forest,2,fit_time,0.2002873420715332,304,203,101,True,KFold
+Lawyer: aggregate case-duration Random Forest,3,fit_time,0.23312950134277344,304,203,101,True,KFold
+Lawyer: aggregate case-duration Random Forest,1,score_time,0.04365086555480957,304,202,102,True,KFold
+Lawyer: aggregate case-duration Random Forest,2,score_time,0.042438507080078125,304,203,101,True,KFold
+Lawyer: aggregate case-duration Random Forest,3,score_time,0.05962705612182617,304,203,101,True,KFold
+Lawyer: aggregate case-duration Random Forest,1,r2,0.154187728877349,304,202,102,True,KFold
+Lawyer: aggregate case-duration Random Forest,2,r2,0.0442340701559103,304,203,101,True,KFold
+Lawyer: aggregate case-duration Random Forest,3,r2,0.04098720888638441,304,203,101,True,KFold
+Lawyer: aggregate case-duration Random Forest,1,mae,254.2018627342157,304,202,102,True,KFold
+Lawyer: aggregate case-duration Random Forest,2,mae,306.4019820443583,304,203,101,True,KFold
+Lawyer: aggregate case-duration Random Forest,3,mae,300.16575727409526,304,203,101,True,KFold
+Lawyer: aggregate case-category Random Forest,1,accuracy,0.10861423220973783,800,533,267,True,StratifiedKFold
+Lawyer: aggregate case-category Random Forest,2,accuracy,0.07865168539325842,800,533,267,True,StratifiedKFold
+Lawyer: aggregate case-category Random Forest,3,accuracy,0.08646616541353383,800,534,266,True,StratifiedKFold
+Lawyer: aggregate case-category Random Forest,1,f1_macro,0.11073054837651504,800,533,267,True,StratifiedKFold
+Lawyer: aggregate case-category Random Forest,2,f1_macro,0.07918651956241361,800,533,267,True,StratifiedKFold
+Lawyer: aggregate case-category Random Forest,3,f1_macro,0.08217963119764103,800,534,266,True,StratifiedKFold
+Lawyer personal history (criminal law): duration Random Forest,1,fit_time,0.13933944702148438,24,16,8,True,KFold
+Lawyer personal history (criminal law): duration Random Forest,2,fit_time,0.13936877250671387,24,16,8,True,KFold
+Lawyer personal history (criminal law): duration Random Forest,3,fit_time,0.13527607917785645,24,16,8,True,KFold
+Lawyer personal history (criminal law): duration Random Forest,1,score_time,0.0350956916809082,24,16,8,True,KFold
+Lawyer personal history (criminal law): duration Random Forest,2,score_time,0.030492782592773438,24,16,8,True,KFold
+Lawyer personal history (criminal law): duration Random Forest,3,score_time,0.033236026763916016,24,16,8,True,KFold
+Lawyer personal history (criminal law): duration Random Forest,1,r2,-0.5843597710246156,24,16,8,True,KFold
+Lawyer personal history (criminal law): duration Random Forest,2,r2,-0.21210754742011995,24,16,8,True,KFold
+Lawyer personal history (criminal law): duration Random Forest,3,r2,-0.15577010141288028,24,16,8,True,KFold
+Lawyer personal history (criminal law): duration Random Forest,1,mae,279.46230654761905,24,16,8,True,KFold
+Lawyer personal history (criminal law): duration Random Forest,2,mae,209.75482886904763,24,16,8,True,KFold
+Lawyer personal history (criminal law): duration Random Forest,3,mae,284.76379464285714,24,16,8,True,KFold
+Lawyer personal history (criminal law): subcategory Random Forest,1,accuracy,0.2916666666666667,72,48,24,True,StratifiedKFold
+Lawyer personal history (criminal law): subcategory Random Forest,2,accuracy,0.25,72,48,24,True,StratifiedKFold
+Lawyer personal history (criminal law): subcategory Random Forest,3,accuracy,0.2916666666666667,72,48,24,True,StratifiedKFold
+Lawyer personal history (criminal law): subcategory Random Forest,1,f1_macro,0.2743378052975576,72,48,24,True,StratifiedKFold
+Lawyer personal history (criminal law): subcategory Random Forest,2,f1_macro,0.19927536231884058,72,48,24,True,StratifiedKFold
+Lawyer personal history (criminal law): subcategory Random Forest,3,f1_macro,0.2612942612942613,72,48,24,True,StratifiedKFold
+Lawyer personal history (consumer law): duration Random Forest,1,fit_time,0.14620137214660645,18,12,6,True,KFold
+Lawyer personal history (consumer law): duration Random Forest,2,fit_time,0.12980198860168457,18,12,6,True,KFold
+Lawyer personal history (consumer law): duration Random Forest,3,fit_time,0.126023530960083,18,12,6,True,KFold
+Lawyer personal history (consumer law): duration Random Forest,1,score_time,0.03609776496887207,18,12,6,True,KFold
+Lawyer personal history (consumer law): duration Random Forest,2,score_time,0.03138899803161621,18,12,6,True,KFold
+Lawyer personal history (consumer law): duration Random Forest,3,score_time,0.030609846115112305,18,12,6,True,KFold
+Lawyer personal history (consumer law): duration Random Forest,1,r2,-0.6937783931841726,18,12,6,True,KFold
+Lawyer personal history (consumer law): duration Random Forest,2,r2,0.34970236480663663,18,12,6,True,KFold
+Lawyer personal history (consumer law): duration Random Forest,3,r2,0.19687870661859053,18,12,6,True,KFold
+Lawyer personal history (consumer law): duration Random Forest,1,mae,291.6476984126985,18,12,6,True,KFold
+Lawyer personal history (consumer law): duration Random Forest,2,mae,228.47378968253966,18,12,6,True,KFold
+Lawyer personal history (consumer law): duration Random Forest,3,mae,432.1592261904762,18,12,6,True,KFold
+Lawyer personal history (consumer law): subcategory Random Forest,1,accuracy,0.47368421052631576,56,37,19,True,StratifiedKFold
+Lawyer personal history (consumer law): subcategory Random Forest,2,accuracy,0.2631578947368421,56,37,19,True,StratifiedKFold
+Lawyer personal history (consumer law): subcategory Random Forest,3,accuracy,0.2222222222222222,56,38,18,True,StratifiedKFold
+Lawyer personal history (consumer law): subcategory Random Forest,1,f1_macro,0.4743589743589744,56,37,19,True,StratifiedKFold
+Lawyer personal history (consumer law): subcategory Random Forest,2,f1_macro,0.2840909090909091,56,37,19,True,StratifiedKFold
+Lawyer personal history (consumer law): subcategory Random Forest,3,f1_macro,0.21746031746031744,56,38,18,True,StratifiedKFold
+Lawyer personal history (corporate law): duration Random Forest,1,fit_time,0.12250900268554688,20,13,7,True,KFold
+Lawyer personal history (corporate law): duration Random Forest,2,fit_time,0.12290525436401367,20,13,7,True,KFold
+Lawyer personal history (corporate law): duration Random Forest,3,fit_time,0.1267082691192627,20,14,6,True,KFold
+Lawyer personal history (corporate law): duration Random Forest,1,score_time,0.03146719932556152,20,13,7,True,KFold
+Lawyer personal history (corporate law): duration Random Forest,2,score_time,0.03163647651672363,20,13,7,True,KFold
+Lawyer personal history (corporate law): duration Random Forest,3,score_time,0.03094768524169922,20,14,6,True,KFold
+Lawyer personal history (corporate law): duration Random Forest,1,r2,0.06403822413055682,20,13,7,True,KFold
+Lawyer personal history (corporate law): duration Random Forest,2,r2,-0.09329216233967963,20,13,7,True,KFold
+Lawyer personal history (corporate law): duration Random Forest,3,r2,-0.005293794672169172,20,14,6,True,KFold
+Lawyer personal history (corporate law): duration Random Forest,1,mae,275.01037414965987,20,13,7,True,KFold
+Lawyer personal history (corporate law): duration Random Forest,2,mae,351.16370748299323,20,13,7,True,KFold
+Lawyer personal history (corporate law): duration Random Forest,3,mae,234.39850198412697,20,14,6,True,KFold
+Lawyer personal history (corporate law): subcategory Random Forest,1,accuracy,0.25,60,40,20,True,StratifiedKFold
+Lawyer personal history (corporate law): subcategory Random Forest,2,accuracy,0.3,60,40,20,True,StratifiedKFold
+Lawyer personal history (corporate law): subcategory Random Forest,3,accuracy,0.45,60,40,20,True,StratifiedKFold
+Lawyer personal history (corporate law): subcategory Random Forest,1,f1_macro,0.24812030075187966,60,40,20,True,StratifiedKFold
+Lawyer personal history (corporate law): subcategory Random Forest,2,f1_macro,0.3071095571095571,60,40,20,True,StratifiedKFold
+Lawyer personal history (corporate law): subcategory Random Forest,3,f1_macro,0.3964237516869096,60,40,20,True,StratifiedKFold
+Lawyer personal history (cyber law): duration Random Forest,1,fit_time,0.12245750427246094,24,16,8,True,KFold
+Lawyer personal history (cyber law): duration Random Forest,2,fit_time,0.12328481674194336,24,16,8,True,KFold
+Lawyer personal history (cyber law): duration Random Forest,3,fit_time,0.12398123741149902,24,16,8,True,KFold
+Lawyer personal history (cyber law): duration Random Forest,1,score_time,0.029327392578125,24,16,8,True,KFold
+Lawyer personal history (cyber law): duration Random Forest,2,score_time,0.03014540672302246,24,16,8,True,KFold
+Lawyer personal history (cyber law): duration Random Forest,3,score_time,0.032475948333740234,24,16,8,True,KFold
+Lawyer personal history (cyber law): duration Random Forest,1,r2,-0.2322168233094144,24,16,8,True,KFold
+Lawyer personal history (cyber law): duration Random Forest,2,r2,-0.9646702251857202,24,16,8,True,KFold
+Lawyer personal history (cyber law): duration Random Forest,3,r2,-0.9154663561595575,24,16,8,True,KFold
+Lawyer personal history (cyber law): duration Random Forest,1,mae,255.76705357142853,24,16,8,True,KFold
+Lawyer personal history (cyber law): duration Random Forest,2,mae,434.58823660714285,24,16,8,True,KFold
+Lawyer personal history (cyber law): duration Random Forest,3,mae,441.7374404761905,24,16,8,True,KFold
+Lawyer personal history (cyber law): subcategory Random Forest,1,accuracy,0.18181818181818182,66,44,22,True,StratifiedKFold
+Lawyer personal history (cyber law): subcategory Random Forest,2,accuracy,0.22727272727272727,66,44,22,True,StratifiedKFold
+Lawyer personal history (cyber law): subcategory Random Forest,3,accuracy,0.3181818181818182,66,44,22,True,StratifiedKFold
+Lawyer personal history (cyber law): subcategory Random Forest,1,f1_macro,0.13333333333333333,66,44,22,True,StratifiedKFold
+Lawyer personal history (cyber law): subcategory Random Forest,2,f1_macro,0.21367521367521367,66,44,22,True,StratifiedKFold
+Lawyer personal history (cyber law): subcategory Random Forest,3,f1_macro,0.3057040998217469,66,44,22,True,StratifiedKFold
+Lawyer personal history (employment law): duration Random Forest,1,fit_time,0.16038012504577637,28,18,10,True,KFold
+Lawyer personal history (employment law): duration Random Forest,2,fit_time,0.12505102157592773,28,19,9,True,KFold
+Lawyer personal history (employment law): duration Random Forest,3,fit_time,0.12790179252624512,28,19,9,True,KFold
+Lawyer personal history (employment law): duration Random Forest,1,score_time,0.0333096981048584,28,18,10,True,KFold
+Lawyer personal history (employment law): duration Random Forest,2,score_time,0.030559539794921875,28,19,9,True,KFold
+Lawyer personal history (employment law): duration Random Forest,3,score_time,0.03169107437133789,28,19,9,True,KFold
+Lawyer personal history (employment law): duration Random Forest,1,r2,0.010239370898947664,28,18,10,True,KFold
+Lawyer personal history (employment law): duration Random Forest,2,r2,-1.3823286541504443,28,19,9,True,KFold
+Lawyer personal history (employment law): duration Random Forest,3,r2,0.027322233014909436,28,19,9,True,KFold
+Lawyer personal history (employment law): duration Random Forest,1,mae,326.07579761904765,28,18,10,True,KFold
+Lawyer personal history (employment law): duration Random Forest,2,mae,374.2163425925926,28,19,9,True,KFold
+Lawyer personal history (employment law): duration Random Forest,3,mae,350.838082010582,28,19,9,True,KFold
+Lawyer personal history (employment law): subcategory Random Forest,1,accuracy,0.4782608695652174,67,44,23,True,StratifiedKFold
+Lawyer personal history (employment law): subcategory Random Forest,2,accuracy,0.3181818181818182,67,45,22,True,StratifiedKFold
+Lawyer personal history (employment law): subcategory Random Forest,3,accuracy,0.5,67,45,22,True,StratifiedKFold
+Lawyer personal history (employment law): subcategory Random Forest,1,f1_macro,0.43333333333333335,67,44,23,True,StratifiedKFold
+Lawyer personal history (employment law): subcategory Random Forest,2,f1_macro,0.30582750582750584,67,45,22,True,StratifiedKFold
+Lawyer personal history (employment law): subcategory Random Forest,3,f1_macro,0.4166666666666667,67,45,22,True,StratifiedKFold
+Lawyer personal history (family law): duration Random Forest,1,fit_time,0.12368297576904297,32,21,11,True,KFold
+Lawyer personal history (family law): duration Random Forest,2,fit_time,0.1308300495147705,32,21,11,True,KFold
+Lawyer personal history (family law): duration Random Forest,3,fit_time,0.12985658645629883,32,22,10,True,KFold
+Lawyer personal history (family law): duration Random Forest,1,score_time,0.03127908706665039,32,21,11,True,KFold
+Lawyer personal history (family law): duration Random Forest,2,score_time,0.031171560287475586,32,21,11,True,KFold
+Lawyer personal history (family law): duration Random Forest,3,score_time,0.031166791915893555,32,22,10,True,KFold
+Lawyer personal history (family law): duration Random Forest,1,r2,-6.831364358905745e-05,32,21,11,True,KFold
+Lawyer personal history (family law): duration Random Forest,2,r2,-0.02106005964294977,32,21,11,True,KFold
+Lawyer personal history (family law): duration Random Forest,3,r2,0.21885718834073764,32,22,10,True,KFold
+Lawyer personal history (family law): duration Random Forest,1,mae,425.56393939393945,32,21,11,True,KFold
+Lawyer personal history (family law): duration Random Forest,2,mae,241.8535064935065,32,21,11,True,KFold
+Lawyer personal history (family law): duration Random Forest,3,mae,264.51248809523815,32,22,10,True,KFold
+Lawyer personal history (family law): subcategory Random Forest,1,accuracy,0.34782608695652173,68,45,23,True,StratifiedKFold
+Lawyer personal history (family law): subcategory Random Forest,2,accuracy,0.391304347826087,68,45,23,True,StratifiedKFold
+Lawyer personal history (family law): subcategory Random Forest,3,accuracy,0.3181818181818182,68,46,22,True,StratifiedKFold
+Lawyer personal history (family law): subcategory Random Forest,1,f1_macro,0.324009324009324,68,45,23,True,StratifiedKFold
+Lawyer personal history (family law): subcategory Random Forest,2,f1_macro,0.35648148148148145,68,45,23,True,StratifiedKFold
+Lawyer personal history (family law): subcategory Random Forest,3,f1_macro,0.31547619047619047,68,46,22,True,StratifiedKFold
+Lawyer personal history (property law): duration Random Forest,1,fit_time,0.12247943878173828,26,17,9,True,KFold
+Lawyer personal history (property law): duration Random Forest,2,fit_time,0.11962580680847168,26,17,9,True,KFold
+Lawyer personal history (property law): duration Random Forest,3,fit_time,0.1577448844909668,26,18,8,True,KFold
+Lawyer personal history (property law): duration Random Forest,1,score_time,0.030609846115112305,26,17,9,True,KFold
+Lawyer personal history (property law): duration Random Forest,2,score_time,0.03228402137756348,26,17,9,True,KFold
+Lawyer personal history (property law): duration Random Forest,3,score_time,0.030521631240844727,26,18,8,True,KFold
+Lawyer personal history (property law): duration Random Forest,1,r2,-0.4048438440897042,26,17,9,True,KFold
+Lawyer personal history (property law): duration Random Forest,2,r2,-2.2001489219072803,26,17,9,True,KFold
+Lawyer personal history (property law): duration Random Forest,3,r2,0.1310669247465608,26,18,8,True,KFold
+Lawyer personal history (property law): duration Random Forest,1,mae,333.38492063492066,26,17,9,True,KFold
+Lawyer personal history (property law): duration Random Forest,2,mae,417.53646825396834,26,17,9,True,KFold
+Lawyer personal history (property law): duration Random Forest,3,mae,370.6149255952381,26,18,8,True,KFold
+Lawyer personal history (property law): subcategory Random Forest,1,accuracy,0.2608695652173913,68,45,23,True,StratifiedKFold
+Lawyer personal history (property law): subcategory Random Forest,2,accuracy,0.43478260869565216,68,45,23,True,StratifiedKFold
+Lawyer personal history (property law): subcategory Random Forest,3,accuracy,0.5,68,46,22,True,StratifiedKFold
+Lawyer personal history (property law): subcategory Random Forest,1,f1_macro,0.22875816993464052,68,45,23,True,StratifiedKFold
+Lawyer personal history (property law): subcategory Random Forest,2,f1_macro,0.39766081871345027,68,45,23,True,StratifiedKFold
+Lawyer personal history (property law): subcategory Random Forest,3,f1_macro,0.4531986531986532,68,46,22,True,StratifiedKFold
+Court: duration random forest Random Forest,1,fit_time,0.0901331901550293,404,269,135,True,KFold
+Court: duration random forest Random Forest,2,fit_time,0.09160923957824707,404,269,135,True,KFold
+Court: duration random forest Random Forest,3,fit_time,0.09027338027954102,404,270,134,True,KFold
+Court: duration random forest Random Forest,1,score_time,0.02095627784729004,404,269,135,True,KFold
+Court: duration random forest Random Forest,2,score_time,0.021077632904052734,404,269,135,True,KFold
+Court: duration random forest Random Forest,3,score_time,0.020465373992919922,404,270,134,True,KFold
+Court: duration random forest Random Forest,1,r2,-0.17668266648844044,404,269,135,True,KFold
+Court: duration random forest Random Forest,2,r2,-0.11798364170544451,404,269,135,True,KFold
+Court: duration random forest Random Forest,3,r2,-0.09514466175460812,404,270,134,True,KFold
+Court: duration random forest Random Forest,1,mae,12.551620076425632,404,269,135,True,KFold
+Court: duration random forest Random Forest,2,mae,12.160265357276469,404,269,135,True,KFold
+Court: duration random forest Random Forest,3,mae,11.857042829682754,404,270,134,True,KFold
+Court: filing time random forest Random Forest,1,fit_time,0.08087396621704102,404,101,101,True,TimeSeriesSplit
+Court: filing time random forest Random Forest,2,fit_time,0.0789337158203125,404,202,101,True,TimeSeriesSplit
+Court: filing time random forest Random Forest,3,fit_time,0.08881092071533203,404,303,101,True,TimeSeriesSplit
+Court: filing time random forest Random Forest,1,score_time,0.02045464515686035,404,101,101,True,TimeSeriesSplit
+Court: filing time random forest Random Forest,2,score_time,0.020900487899780273,404,202,101,True,TimeSeriesSplit
+Court: filing time random forest Random Forest,3,score_time,0.02105426788330078,404,303,101,True,TimeSeriesSplit
+Court: filing time random forest Random Forest,1,r2,-0.18533223684774236,404,101,101,True,TimeSeriesSplit
+Court: filing time random forest Random Forest,2,r2,-0.1996443131674721,404,202,101,True,TimeSeriesSplit
+Court: filing time random forest Random Forest,3,r2,-0.0921819135576798,404,303,101,True,TimeSeriesSplit
+Court: filing time random forest Random Forest,1,mae,12.281180653779662,404,101,101,True,TimeSeriesSplit
+Court: filing time random forest Random Forest,2,mae,13.121603806259744,404,202,101,True,TimeSeriesSplit
+Court: filing time random forest Random Forest,3,mae,12.38941050890803,404,303,101,True,TimeSeriesSplit

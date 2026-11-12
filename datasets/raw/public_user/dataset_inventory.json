@@ -127,17 +127,17 @@
       "provenance": "Manually authored synthetic examples; not real user data and not a downloaded third-party dataset.",
       "format": "CSV",
       "path": "intent_classification_seed.csv",
-      "row_count": 48,
+      "row_count": 80,
       "columns": [
         "utterance",
         "intent",
         "source"
       ],
       "label_distribution": {
-        "Legal Information": 12,
-        "Lawyer Search": 12,
-        "Consultation Request": 12,
-        "General Legal Assistance": 12
+        "Legal Information": 20,
+        "Lawyer Search": 20,
+        "Consultation Request": 20,
+        "General Legal Assistance": 20
       },
       "intended_ml_use": "Experimental Public User intent navigation suggestions. Do not treat the held-out results as real-world performance."
     }

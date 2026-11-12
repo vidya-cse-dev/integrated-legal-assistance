@@ -68,9 +68,20 @@ python evaluation/evaluate_all_models.py
 ```
 
 The evaluator writes timestamped CSV, JSON, TXT, confusion-matrix, comparison,
-and feature-importance reports under `evaluation/results/`. It uses local
-datasets and saved artifacts only; it does not call external model APIs. Install
-backend requirements first if needed:
+feature-importance reports, and per-run training-partition candidate models
+under `evaluation/results/`. Candidate artifacts are explicitly marked
+experimental and are never copied over deployed models. The fixed-seed
+cross-validation folds use only each model's training partition; the Court
+filing-time duration candidate uses filing-time fields and chronological
+holdout/CV. The activity-rich Court duration analysis is retained as a
+retrospective diagnostic and is not a filing-time prediction.
+
+The evaluator uses local datasets and saved artifacts only; it does not call
+external model APIs or modify source datasets. Synthetic/sample and
+unverified-provenance metrics are exploratory, not evidence of real-world
+accuracy. Cases with missing lawyer attribution, missing Justice source data,
+or absent relevance/reference labels remain explicitly unscored rather than
+receiving fabricated metrics. Install backend requirements first if needed:
 
 ```powershell
 python -m pip install -r backend/requirements.txt
@@ -245,6 +256,19 @@ once after migration 007 and after `dataset_uploads` and `auth_users` exist.
 The migration is not run by the application or tests. Until it is applied,
 uploaded-case linking, completion, and linked-account status views are
 unavailable.
+
+Uploaded-case status transitions, status provenance, disposal remarks, and the
+audit-backed status history use the existing `uploaded_case_statuses` and
+`admin_audit_logs` tables. Apply
+`database/migrations/010_uploaded_case_status_remarks.sql` after migration 008.
+The migration safely adds missing remarks and provenance columns and normalizes
+legacy `in_progress` statuses to `ongoing`. Ingestion distinguishes source
+statuses, disposal-date inference, defaulted Pending statuses, and unverified
+historical statuses; staff corrections are recorded as manual verification.
+The migration is not run by the application or tests. Uploaded and manually
+registered cases remain separate; the Court Analytics status distribution
+deduplicates on court and case number and reports unverified legacy statuses
+separately.
 
 Set `AUTH_TOKEN_SECRET` in the backend environment to a cryptographically
 random value of at least 32 bytes. This secret signs both staff and public-user

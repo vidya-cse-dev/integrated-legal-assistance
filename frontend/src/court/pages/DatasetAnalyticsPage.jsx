@@ -6,6 +6,7 @@ import {
   CartesianGrid,
   Cell,
   Legend,
+  LabelList,
   Line,
   LineChart,
   Pie,
@@ -79,6 +80,56 @@ function DatasetBarChart({ items, dataKey = 'count', nameKey = 'label', emptyMes
         </BarChart>
       </ResponsiveContainer>
     </div>
+  )
+}
+
+function CourtCaseStatusChart({ state, t }) {
+  const statuses = ['pending', 'ongoing', 'closed']
+  const counts = Object.fromEntries(
+    (state.data?.statuses || []).map(item => [item.status, Number(item.count) || 0]),
+  )
+  const items = statuses.map(status => ({
+    status: t(`court.${status}`),
+    count: counts[status] || 0,
+    color: {
+      pending: '#c39a4a',
+      ongoing: '#4b83b6',
+      closed: '#66836f',
+    }[status],
+  }))
+
+  return (
+    <section className="dataset-analytics-card dataset-case-status-chart">
+      <h2>{t('court.caseStatusDistribution')}</h2>
+      <p className="dataset-chart-description">{t('court.caseStatusDistributionDescription')}</p>
+      {state.loading ? (
+        <p role="status">{t('analytics.loadingHistory')}</p>
+      ) : state.error ? (
+        <div className="dataset-analytics-alert" role="alert">{state.error}</div>
+      ) : (
+        <>
+          <div className="dataset-rechart-bars dataset-status-distribution-chart">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={items} margin={{ top: 24, right: 18, bottom: 8, left: 8 }}>
+                <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
+                <XAxis dataKey="status" tick={{ fill: 'var(--chart-text)', fontSize: 12 }} />
+                <YAxis allowDecimals={false} tick={{ fill: 'var(--chart-text)', fontSize: 11 }} />
+                <Tooltip formatter={value => [formatNumber(value), t('analytics.records')]} />
+                <Bar dataKey="count" name={t('analytics.records')} radius={[5, 5, 0, 0]}>
+                  {items.map(item => <Cell key={item.status} fill={item.color} />)}
+                  <LabelList dataKey="count" position="top" formatter={formatNumber} />
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <p className="dataset-chart-description" role="status">
+            {t('court.unverifiedCaseCount', {
+              count: formatNumber(state.data?.unverified_cases),
+            })}
+          </p>
+        </>
+      )}
+    </section>
   )
 }
 
@@ -218,6 +269,11 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
   const [listRefresh, setListRefresh] = useState(0)
   const [analyticsRefresh, setAnalyticsRefresh] = useState(0)
   const [analyticsState, setAnalyticsState] = useState({ loading: false, data: null, error: '' })
+  const [statusDistributionState, setStatusDistributionState] = useState({
+    loading: true,
+    data: null,
+    error: '',
+  })
   const [modelMode, setModelMode] = useState('demo')
   const [modelDatasetId, setModelDatasetId] = useState('')
   const [modelRunState, setModelRunState] = useState({
@@ -234,7 +290,14 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
   const [caseAccounts, setCaseAccounts] = useState({ public_users: [], lawyers: [] })
   const [caseAccountsError, setCaseAccountsError] = useState('')
   const [caseAssignments, setCaseAssignments] = useState({})
-  const [caseAction, setCaseAction] = useState({ rowIndex: null, error: '', busy: false })
+  const [caseStatuses, setCaseStatuses] = useState({})
+  const [caseDisposals, setCaseDisposals] = useState({})
+  const [caseAction, setCaseAction] = useState({
+    rowIndex: null,
+    error: '',
+    success: '',
+    busy: false,
+  })
   const [uploadedCaseOffset, setUploadedCaseOffset] = useState(0)
 
   useEffect(() => {
@@ -265,6 +328,29 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
       })
     return () => { active = false }
   }, [token, listRefresh])
+
+  useEffect(() => {
+    if (!token) return undefined
+    let active = true
+    fetch(`${API_BASE_URL}/admin/datasets/analytics/status-distribution/mine`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async response => {
+        const result = await readApiResponse(response)
+        if (!response.ok) throw new Error(result?.detail || 'Could not load case status counts.')
+        if (active) setStatusDistributionState({ loading: false, data: result, error: '' })
+      })
+      .catch(error => {
+        if (active) {
+          setStatusDistributionState({
+            loading: false,
+            data: null,
+            error: apiErrorMessage(error, 'Could not load case status counts.'),
+          })
+        }
+      })
+    return () => { active = false }
+  }, [token, analyticsRefresh, listRefresh])
 
   useEffect(() => {
     if (!token) return undefined
@@ -332,6 +418,15 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
           (result.cases || []).map(item => [item.row_index, {
             public_user_id: item.public_user_id ? String(item.public_user_id) : '',
             lawyer_user_id: item.lawyer_user_id ? String(item.lawyer_user_id) : '',
+          }]),
+        ))
+        setCaseStatuses(Object.fromEntries(
+          (result.cases || []).map(item => [item.row_index, item.status]),
+        ))
+        setCaseDisposals(Object.fromEntries(
+          (result.cases || []).map(item => [item.row_index, {
+            decision_date: item.decision_date || '',
+            status_remarks: item.status_remarks || '',
           }]),
         ))
       })
@@ -441,12 +536,21 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
 
   async function saveUploadedCase(item, status) {
     const assignment = caseAssignments[item.row_index] || {}
-    if (status === 'closed' && !window.confirm(
-      t('court.confirmCloseCase', { caseNumber: item.case_number }),
-    )) {
+    const disposal = caseDisposals[item.row_index] || {}
+    const closing = status === 'closed' && item.status !== 'closed'
+    if (closing && (!disposal.decision_date || !disposal.status_remarks?.trim())) {
+      setCaseAction({
+        rowIndex: item.row_index,
+        error: t('court.closureDetailsRequired'),
+        success: '',
+        busy: false,
+      })
       return
     }
-    setCaseAction({ rowIndex: item.row_index, error: '', busy: true })
+    if (closing && !window.confirm(
+      t('court.confirmCloseUploadedCase', { caseNumber: item.case_number }),
+    )) return
+    setCaseAction({ rowIndex: item.row_index, error: '', success: '', busy: true })
     try {
       const response = await fetch(
         `${API_BASE_URL}/admin/datasets/${modelDatasetId}/case-status`,
@@ -462,6 +566,8 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
             status,
             public_user_id: assignment.public_user_id ? Number(assignment.public_user_id) : null,
             lawyer_user_id: assignment.lawyer_user_id ? Number(assignment.lawyer_user_id) : null,
+            decision_date: disposal.decision_date || null,
+            status_remarks: disposal.status_remarks?.trim() || null,
           }),
         },
       )
@@ -471,11 +577,26 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
         ...current,
         cases: current.cases.map(row => row.row_index === item.row_index ? result : row),
       }))
-      setCaseAction({ rowIndex: null, error: '', busy: false })
+      setCaseStatuses(current => ({ ...current, [item.row_index]: result.status }))
+      setCaseDisposals(current => ({
+        ...current,
+        [item.row_index]: {
+          decision_date: result.decision_date || '',
+          status_remarks: result.status_remarks || '',
+        },
+      }))
+      setCaseAction({
+        rowIndex: null,
+        error: '',
+        success: t('court.caseStatusSaved'),
+        busy: false,
+      })
+      setAnalyticsRefresh(value => value + 1)
     } catch (error) {
       setCaseAction({
         rowIndex: item.row_index,
         error: apiErrorMessage(error, t('court.closeCaseFailed')),
+        success: '',
         busy: false,
       })
     }
@@ -568,6 +689,8 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
               ))}
             </select>
           </section>
+
+          <CourtCaseStatusChart state={statusDistributionState} t={t} />
 
           {allSourcesSelected && datasets.length === 0 && (
             <section className="dataset-analytics-card dataset-analytics-empty-state">
@@ -855,6 +978,9 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
                           {caseAction.error && (
                             <p className="dataset-analytics-alert" role="alert">{caseAction.error}</p>
                           )}
+                          {caseAction.success && (
+                            <p className="dataset-analytics-success" role="status">{caseAction.success}</p>
+                          )}
                           {uploadedCasesLoading ? (
                             <p role="status">{t('court.loadingCourtCases')}</p>
                           ) : uploadedCasesState.cases.length === 0 ? (
@@ -863,6 +989,10 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
                             <div className="dataset-uploaded-case-list">
                               {uploadedCasesState.cases.map(item => {
                                 const assignment = caseAssignments[item.row_index] || {}
+                                const selectedStatus = caseStatuses[item.row_index] || item.status
+                                const disposal = caseDisposals[item.row_index] || {}
+                                const closing = selectedStatus === 'closed' && item.status !== 'closed'
+                                const verifying = item.status === 'unverified' && selectedStatus !== 'unverified'
                                 return (
                                   <article key={`${item.row_index}:${item.case_number}`}>
                                     <div className="dataset-uploaded-case-heading">
@@ -875,6 +1005,54 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
                                       </span>
                                     </div>
                                     <div className="dataset-uploaded-case-links">
+                                      <label>{t('court.caseStatus')}
+                                        <select
+                                          value={selectedStatus}
+                                          disabled={item.status === 'closed'}
+                                          onChange={event => setCaseStatuses(current => ({
+                                            ...current,
+                                            [item.row_index]: event.target.value,
+                                          }))}
+                                        >
+                                          <option value="pending">{t('court.pending')}</option>
+                                          <option value="ongoing">{t('court.ongoing')}</option>
+                                          <option value="closed">{t('court.closed')}</option>
+                                          {item.status === 'unverified' && (
+                                            <option value="unverified" disabled>{t('court.unverified')}</option>
+                                          )}
+                                        </select>
+                                      </label>
+                                      {closing && (
+                                        <label>{t('court.disposalDate')}
+                                          <input
+                                            type="date"
+                                            max={new Date().toISOString().slice(0, 10)}
+                                            value={disposal.decision_date || ''}
+                                            onChange={event => setCaseDisposals(current => ({
+                                              ...current,
+                                              [item.row_index]: {
+                                                ...current[item.row_index],
+                                                decision_date: event.target.value,
+                                              },
+                                            }))}
+                                          />
+                                        </label>
+                                      )}
+                                      {(closing || verifying) && (
+                                        <label>{t('court.disposalRemarks')}
+                                          <textarea
+                                            value={disposal.status_remarks || ''}
+                                            maxLength={2000}
+                                            onChange={event => setCaseDisposals(current => ({
+                                              ...current,
+                                              [item.row_index]: {
+                                                ...current[item.row_index],
+                                                status_remarks: event.target.value,
+                                              },
+                                            }))}
+                                          />
+                                        </label>
+                                      )}
                                       <label>{t('court.linkPublicUser')}
                                         <select
                                           value={assignment.public_user_id || ''}
@@ -917,25 +1095,27 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
                                         type="button"
                                         className="court-analytics-button"
                                         disabled={caseAction.busy}
-                                        onClick={() => saveUploadedCase(item, item.status)}
+                                        onClick={() => saveUploadedCase(item, selectedStatus)}
                                       >
-                                        {t('court.saveCaseLinks')}
+                                        {caseAction.busy && caseAction.rowIndex === item.row_index
+                                          ? t('court.savingCaseStatus')
+                                          : t('court.saveCaseStatus')}
                                       </button>
-                                      {item.status !== 'closed' && (
-                                        <button
-                                          type="button"
-                                          className="court-analytics-button"
-                                          disabled={caseAction.busy}
-                                          onClick={() => saveUploadedCase(item, 'closed')}
-                                        >
-                                          {caseAction.busy && caseAction.rowIndex === item.row_index
-                                            ? t('court.closingCase')
-                                            : t('court.completeCase')}
-                                        </button>
-                                      )}
                                     </div>
                                     {item.decision_date && (
                                       <small>{t('court.decisionDate')}: {item.decision_date}</small>
+                                    )}
+                                    {item.status_source && (
+                                      <small>
+                                        {t('court.statusProvenanceLabel')}: {
+                                          t(`court.statusProvenance.${item.status_source}`, {
+                                            defaultValue: item.status_source,
+                                          })
+                                        }
+                                      </small>
+                                    )}
+                                    {item.status_remarks && (
+                                      <small>{t('court.disposalRemarks')}: {item.status_remarks}</small>
                                     )}
                                   </article>
                                 )

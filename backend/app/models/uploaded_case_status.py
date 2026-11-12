@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.database import Base
@@ -29,7 +29,11 @@ class UploadedCaseStatus(Base):
     court_name: Mapped[str] = mapped_column(String(200), nullable=False)
     filing_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    status_source: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="unverified"
+    )
     decision_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    status_remarks: Mapped[str | None] = mapped_column(Text, nullable=True)
     public_user_id: Mapped[int | None] = mapped_column(
         ForeignKey("auth_users.id", ondelete="SET NULL"),
         nullable=True,

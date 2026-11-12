@@ -2,7 +2,14 @@ import { API_BASE } from './apiBase.js'
 
 export async function fetchLawyerRecommendations(
   category,
-  { question, language, location, consultationBudget, signal } = {}
+  {
+    question,
+    language,
+    location,
+    consultationBudget,
+    categoryConfirmed = false,
+    signal,
+  } = {}
 ) {
   const token = sessionStorage.getItem('access_token')
   if (!token) {
@@ -27,6 +34,7 @@ export async function fetchLawyerRecommendations(
   const profile = await profileResponse.json().catch(() => null)
 
   const params = new URLSearchParams({ category })
+  if (categoryConfirmed) params.set('category_confirmed', 'true')
   if (question) params.set('question', question)
   if (language) params.set('language', language)
   const preferredLocation = location || profile?.city
@@ -82,109 +90,19 @@ export async function fetchLawyerRecommendations(
   return data
 }
 
-const SPECIALIZATION_ALIASES = {
-  'Property Law': ['property law', 'property', 'real estate law', 'land law'],
-  'Family Law': ['family law', 'family', 'matrimonial law'],
-  'Criminal Law': ['criminal law', 'criminal', 'penal law'],
-  'Employment Law': ['employment law', 'employment', 'labour law', 'labor law'],
-  'Consumer Rights': ['consumer rights', 'consumer law', 'consumer protection'],
-  'Cyber Law': ['cyber law', 'cyber', 'information technology law', 'digital law'],
-  General: ['general', 'general law'],
-}
-
-function normalizeDirectoryValue(value) {
-  return String(value || '')
-    .toLowerCase()
-    .replace(/[_-]+/g, ' ')
-    .trim()
-    .replace(/\s+/g, ' ')
-}
-
 export async function fetchAssistantLawyerRecommendations(
   category,
   { question = '', language, signal } = {}
 ) {
-  const directoryResponse = await fetch(`${API_BASE}/api/v1/lawyers/directory`, {
-    signal,
-  })
-  const directory = await directoryResponse.json().catch(() => null)
-  if (!directoryResponse.ok) {
-    throw new Error(
-      directory?.detail || 'Unable to load the NyayaMarga lawyer directory.'
-    )
-  }
-  if (
-    !Array.isArray(directory?.lawyers) ||
-    directory.lawyers.some(
-      (lawyer) =>
-        !Number.isInteger(lawyer.id) ||
-        typeof lawyer.name !== 'string' ||
-        typeof lawyer.specialization !== 'string'
-    )
-  ) {
-    throw new Error('The NyayaMarga lawyer directory returned invalid profiles.')
-  }
-
-  const normalizedQuestion = normalizeDirectoryValue(question)
-  const requestedLocation = directory.lawyers.find((lawyer) => {
-    const city = normalizeDirectoryValue(lawyer.location)
-    return city && normalizedQuestion.includes(city)
-  })?.location
   const token = sessionStorage.getItem('access_token')
-  if (token) {
-    return fetchLawyerRecommendations(category, {
-      question,
-      language,
-      location: requestedLocation,
-      signal,
-    })
+  if (!token) {
+    return {
+      category,
+      lawyers: [],
+      message: 'Sign in to view eligibility-checked lawyer recommendations.',
+    }
   }
-
-  const specializationAliases = (
-    SPECIALIZATION_ALIASES[category] || [category]
-  ).map(normalizeDirectoryValue)
-  const normalizedLocation = normalizeDirectoryValue(requestedLocation)
-  const normalizedLanguage = normalizeDirectoryValue(language)
-  const lawyers = directory.lawyers
-    .filter((lawyer) =>
-      specializationAliases.includes(
-        normalizeDirectoryValue(lawyer.specialization)
-      )
-    )
-    .filter((lawyer) => {
-      const location = normalizeDirectoryValue(lawyer.location)
-      return !normalizedLocation || !location || location === normalizedLocation
-    })
-    .sort((left, right) => {
-      const locationPreference = (lawyer) =>
-        normalizedLocation &&
-        normalizeDirectoryValue(lawyer.location) === normalizedLocation
-          ? 1
-          : 0
-      const languagePreference = (lawyer) =>
-        normalizedLanguage &&
-        normalizeDirectoryValue(lawyer.languages).includes(normalizedLanguage)
-          ? 1
-          : 0
-      const availabilityPreference = (lawyer) =>
-        normalizeDirectoryValue(lawyer.availability) === 'available' ? 1 : 0
-
-      return (
-        locationPreference(right) - locationPreference(left) ||
-        languagePreference(right) - languagePreference(left) ||
-        availabilityPreference(right) - availabilityPreference(left) ||
-        (Number(right.experience) || 0) - (Number(left.experience) || 0)
-      )
-    })
-    .slice(0, 5)
-
-  return {
-    category,
-    lawyers,
-    message: lawyers.length
-      ? null
-      : `No listed ${category} lawyer profiles match this request.`,
-  }
+  return fetchLawyerRecommendations(category, { question, language, signal })
 }
 
 export function chooseRecommendedLawyer(lawyer) {

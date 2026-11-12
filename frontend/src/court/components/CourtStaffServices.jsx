@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { apiErrorMessage, readApiResponse } from '../../apiErrors'
 
 const API = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
-const MAX_DATASET_BYTES = 20 * 1024 * 1024
+const MAX_DATASET_BYTES = 1024 * 1024 * 1024
 const CATEGORIES = [
   'Login/Access',
   'Case Management',
@@ -70,6 +70,7 @@ export default function CourtStaffServices({
   const datasetInputRef = useRef(null)
   const [datasets, setDatasets] = useState([])
   const [datasetUploading, setDatasetUploading] = useState(false)
+  const [datasetError, setDatasetError] = useState('')
   const [deletingDatasetId, setDeletingDatasetId] = useState(null)
   const [datasetsLoading, setDatasetsLoading] = useState(true)
   const [ticketDetails, setTicketDetails] = useState(null)
@@ -171,14 +172,15 @@ export default function CourtStaffServices({
     event.preventDefault()
     if (datasetUploading) return
     if (!datasetFile) {
-      setError(t('court.chooseDataset'))
+      setDatasetError(t('court.chooseDataset'))
       return
     }
     if (datasetFile.size > MAX_DATASET_BYTES) {
-      setError(t('court.datasetTooLarge'))
+      setDatasetError(t('court.datasetTooLarge'))
       return
     }
     setDatasetUploading(true)
+    setDatasetError('')
     setError('')
     setMessage('')
     try {
@@ -196,7 +198,7 @@ export default function CourtStaffServices({
       setDatasetPreview(result)
       setFieldMappings(result.field_mappings || {})
     } catch (err) {
-      setError(apiErrorMessage(err, t('court.datasetPreviewFailed')))
+      setDatasetError(apiErrorMessage(err, t('court.datasetPreviewFailed')))
     } finally {
       setDatasetUploading(false)
     }
@@ -444,12 +446,12 @@ export default function CourtStaffServices({
                 setDatasetReviewPending(false)
                 setDatasetPreview(null)
                 setFieldMappings({})
+                setDatasetError('')
                 setError('')
                 if (selectedFile && selectedFile.size > MAX_DATASET_BYTES) {
-                  setError(t('court.datasetTooLarge'))
+                  setDatasetError(t('court.datasetTooLarge'))
                 }
               }}
-              required
             />
           </label>
           {datasetFile && (
@@ -457,9 +459,10 @@ export default function CourtStaffServices({
             {t('court.selectedFile')}: <strong>{datasetFile.name}</strong> · {(datasetFile.size / (1024 * 1024)).toFixed(2)} MB
             </p>
           )}
-          <button className="court-analytics-button" disabled={saving || datasetUploading || !datasetFile || datasetFile.size > MAX_DATASET_BYTES}>
+          <button className="court-analytics-button" disabled={saving || datasetUploading}>
             {datasetUploading ? t('court.uploadingValidating') : t('court.previewDataset')}
           </button>
+          {datasetError && <p role="alert">{datasetError}</p>}
         </form>
         {datasetUploading && <p role="status">{t('court.uploadProcessing')}</p>}
         {datasetPreview && (

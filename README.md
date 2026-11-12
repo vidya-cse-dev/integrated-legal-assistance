@@ -125,14 +125,32 @@ the requested plaintext credential list to the repository-root
 and delete it when it is no longer needed. Re-running the seeder only lists the
 initial password for accounts whose stored hash still verifies against it.
 
+### Local development client accounts and consultations
+
+The client seeder creates one local public-user account for each of the 108
+active lawyer profiles, with one pending consultation request and one accepted
+consultation that appears as an ongoing case. It does not modify Court-uploaded
+case records. The command is restricted to a local development MySQL database
+and does not replace existing credentials.
+
+```powershell
+Set-Location C:\Projects\integrated-legal-assistance\backend
+python -m app.scripts.seed_client_consultations
+```
+
+The requested shared password is `123#legal`. Login details are written to
+the repository-root `client_login_credentials.csv`, which is ignored by Git;
+keep it local and delete it when it is no longer needed.
+
 ### Lawyer analytics, personalized predictions, and ranking
 
-The Lawyer Dashboard and My Cases page use all historical examples selected by
-the lawyer profile's specialization. These are shared sample rows, not verified
-cases handled by that lawyer, and examples from other categories are never mixed
-in. Duration predictions use resolved rows with valid dates; the classifier
-predicts subcategory labels because specialization filtering leaves one broad
-category. Approved Court-linked cases are not mixed into this model data.
+The Lawyer Dashboard and My Cases page use the full historical dataset for
+analytics and show up to 10 underlying records in My Cases. Exact specialization
+categories are preferred; broad civil practice uses related civil categories,
+and profiles without a matching category use clearly labeled general historical
+context. These shared records are not verified cases handled by that lawyer.
+Duration predictions use resolved rows with valid dates. Approved Court-linked
+cases are not mixed into this model data.
 
 The separate offline pipeline below still processes the shared historical
 dataset for exploratory evaluation; its artifacts do not feed a lawyer's
@@ -150,15 +168,11 @@ Authenticated API routes include `/api/v1/lawyer/analytics/overview`,
 `/api/v1/lawyer/predict/case-duration`,
 `/api/v1/lawyer/predict/case-category`, and `/api/v1/lawyer/ranking`.
 Dashboard case-statistics endpoints, `/api/v1/lawyer/ml/my-case-history`, and
-the prediction endpoints use the same specialization-matched historical
-examples. Duration prediction requires at least 10 valid resolved examples;
-the currently displayed set has at most 10 rows and only 3–5 resolved duration
-labels per supported specialization, so duration prediction is correctly
-disabled until the selected dataset provides enough valid records. Category
-prediction is unsupported because specialization filtering leaves all examples
-in a single category. The API reports these limitations rather than returning
-fabricated predictions. Duration estimates, when supported, are exploratory,
-not guaranteed timelines.
+the prediction endpoints use all records in the profile's stated historical
+context, not just the 10 displayed records. When no exact category is available,
+the context is general and the dashboard identifies it as such. The API reports
+model limitations rather than returning fabricated predictions. Duration
+estimates, when supported, are exploratory, not guaranteed timelines.
 
 The historical sample source has no lawyer-case links or named court field.
 Hearing trends group cumulative hearing counts for the displayed examples by
@@ -227,6 +241,14 @@ saving their professional profile after registration. Photo files are stored und
 `private_storage/lawyer_photos` directory and served through the public
 lawyer-photo endpoint. The public directory and legal-query
 recommendations return the photo URL when a profile has one.
+
+The local seeded lawyer profiles use unique 256x256 AI-generated demo portraits
+from [Generated Photos](https://generated.photos). The portraits are fictional
+and do not identify the listed lawyers. The local demo displays the required
+attribution and keeps the image files and source manifest under the ignored
+`private_storage/lawyer_photos` directory. Generated Photos' free personal-use
+terms do not authorize commercial use; obtain an appropriate commercial
+license before deploying these portraits in a public or commercial service.
 
 The 100 supplied sample lawyer profiles use the additive
 `database/migrations/009_sample_lawyer_source_ids.sql` migration to preserve
@@ -368,8 +390,9 @@ the existing live Court-case charts remain separate.
 
 The court workspace's dataset ingestion flow detects and validates CSV, XLS,
 XLSX, JSON, XML, TXT, and PDF content. Detection uses file signatures and
-content parsing; the extension is only a hint. Uploads are limited to 20 MiB,
-200,000 records, 250 columns, and bounded workbook/PDF expansion. XLS uses
+content parsing; the extension is only a hint. Uploads are limited to 1 GiB,
+200,000 records, 250 columns, and bounded workbook/PDF expansion. CSV uploads
+are parsed without first decoding an extra full-file text copy. XLS uses
 `xlrd`, XLSX uses `openpyxl`, XML parsing rejects unsafe entities, and PDF
 extraction uses `pdfplumber`. Text-only PDFs are supported; scanned-image OCR
 is not performed.
@@ -563,30 +586,47 @@ The current review flag is raised below a 0.40 top-class probability or a
 
 ### Lawyer recommendations and consultations
 
-After a successful legal-chat answer, the user layer requests matching records
-from the authenticated `GET /api/v1/lawyers/recommendations?category=Property%20Law`
-endpoint. It reads public profile fields from the existing `lawyers` table and
-does not recommend the fictional profiles in the static lawyer-discovery demo.
-Specializations are matched case-insensitively after trimming, using the
-category aliases declared in
-`backend/app/user/lawyer_recommendation_routes.py`. Active non-demo records are
-used when those columns exist. Matches are ranked by verification and
-availability when the schema provides those fields, then experience, name, and
-ID; the response is capped at 10. The project does not currently collect a
-city preference, so city is displayed when present but is not used to rank.
+After a legal-chat answer, the Public User flow requests task-aware matches
+from the authenticated `GET /api/v1/lawyers/recommendations` endpoint. The
+existing TF-IDF + Logistic Regression classifier supplies the legal category;
+rule-based task extraction recognizes rental agreement, affidavit and legal
+notice drafting, document review, property disputes, employment complaints,
+and consumer complaints. Category confidence and uncertainty are returned.
+Family property/ancestral-property questions are recognized as property-rights
+issues. Unsupported task wording falls back to matching the selected legal
+category; uncertain classifier results still ask the user to confirm the
+category. Complexity is inferred from task type and explicit case-escalation
+markers, not from legal category alone.
 
-An empty result contains an empty `lawyers` array and a clear message. Each
-result provides `id`, `name`, `specialization`, `experience`, `city`,
-`is_verified`, and `is_available`; status values are `null` when the existing
-database schema does not record them, and the UI reports those statuses as not
-listed. The endpoint does not expose contact details. Selecting **Request
-Consultation** passes the database lawyer ID to the existing
-`/api/v1/consultations` submission flow; only submitting that form creates a
-row in `consultation_requests`. The backend validates the lawyer ID and
-derives the requesting user from the authenticated token. When migration 006
-is applied, recommendation records also include `photo_url` when a portrait is
-available. The public `/api/v1/lawyers/directory` endpoint powers the Find a
-Lawyer page and includes the same public profile details and photo URL.
+The base ranking weights are configurable in
+`backend/app/user/lawyer_recommendation_routes.py`: task relevance 30%,
+specialization 20%, task-relative experience 15%, budget 10%, availability
+10%, location 10%, and language 5%. Factors with no available data are omitted
+and the remaining weights are normalized. Task relevance requires a structured
+service/practice-area value. For fair junior visibility, the experience-fit
+factor targets 3 listed years for routine tasks, 8 for moderate tasks, and 15
+for complex tasks, with the fit decreasing with distance from that reference.
+Task-specific experience is preferred when recorded; otherwise overall listed
+experience is used and explicitly labeled as not task-specific. Seniority is
+not a tie-breaker by default. Selecting one of the listed budget options also
+filters recommendations by listed experience: ₹500 selects 1–3 years, ₹750
+selects 4–6, ₹1,000 selects 7–10, and each subsequent ₹250 tier selects the
+next three-year band through ₹2,250 selecting 23–25 years. If task-specific
+experience is recorded, it is used for this filter; otherwise the profile's
+overall listed experience is used. Within the selected experience band, profiles
+whose listed consultation fee fits the budget are prioritized before the
+task-aware score. Each returned lawyer includes the score and factor breakdown.
+
+Before ranking, inactive profiles and unlinked demo profiles are excluded; a
+linked account must be active and have the lawyer role. Active imported sample
+directory profiles are included when the public directory itself exposes them,
+but are labeled as sample/not verified in both the cards and response. Real
+directory profiles can also be shown when professional
+qualification/authorization verification is not represented in the schema;
+the UI warns users to check credentials before engagement. Notarization remains
+a separate service and is not recommended without explicit notary-authority
+evidence. Recommendations do not expose contact details. Selecting **Request
+Consultation** continues to use the existing `/api/v1/consultations` flow.
 
 Run backend tests from `backend` with `python -m unittest discover -s tests`,
 and frontend tests from `frontend` with `npm test`. Frontend lint/build checks

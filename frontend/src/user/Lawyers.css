@@ -483,6 +483,18 @@
   line-height: 1.7;
 }
 
+.lawyers-footer .generated-photo-attribution a,
+.lawyer-photo-attribution a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.lawyer-photo-attribution {
+  color: #647189;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
 .lawyer-modal-backdrop {
   position: fixed;
   z-index: 10;

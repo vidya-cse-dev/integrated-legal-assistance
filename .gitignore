@@ -34,6 +34,7 @@ datasets/raw_sensitive/
 private_storage/
 uploads/datasets/
 lawyer_login_credentials.csv
+client_login_credentials.csv
 
 # Logs
 *.log

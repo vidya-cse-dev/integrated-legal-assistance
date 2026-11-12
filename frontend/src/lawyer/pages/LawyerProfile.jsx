@@ -25,6 +25,7 @@ function LawyerProfile() {
   const token = sessionStorage.getItem('access_token')
   const [lawyer, setLawyer] = useState(emptyProfile)
   const [photoUrl, setPhotoUrl] = useState('')
+  const [photoAttribution, setPhotoAttribution] = useState('')
   const [photoFile, setPhotoFile] = useState(null)
   const [previewUrl, setPreviewUrl] = useState('')
   const previewUrlRef = useRef('')
@@ -51,6 +52,7 @@ function LawyerProfile() {
           consultation_fee: String(profile.consultation_fee ?? 0),
         })
         setPhotoUrl(profile.photo_url || '')
+        setPhotoAttribution(profile.photo_attribution || '')
       })
       .catch((failure) => {
         if (active) setError(failure.message)
@@ -119,6 +121,7 @@ function LawyerProfile() {
           body: formData,
         }))
         setPhotoUrl(result.photo_url)
+        setPhotoAttribution(result.photo_attribution || '')
         setPhotoFile(null)
         if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
         previewUrlRef.current = ''
@@ -141,6 +144,7 @@ function LawyerProfile() {
         headers: { Authorization: `Bearer ${token}` },
       }))
       setPhotoUrl('')
+      setPhotoAttribution('')
       setPhotoFile(null)
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
       previewUrlRef.current = ''
@@ -187,6 +191,14 @@ function LawyerProfile() {
           <div className="lawyer-photo-controls">
             <h2 id="lawyer-photo-title">Profile photo</h2>
             <p>JPEG, PNG, or WebP. Maximum file size 5 MB.</p>
+            {photoUrl && photoAttribution && !previewUrl && (
+              <p className="generated-photo-attribution" role="note">
+                AI-generated demo portrait, not a photo of you. Photo by{' '}
+                <a href="https://generated.photos" target="_blank" rel="noreferrer">
+                  Generated Photos
+                </a>.
+              </p>
+            )}
             <label className="lawyer-photo-upload">
               Choose photo
               <input

@@ -69,6 +69,15 @@
   font-size: 17px;
 }
 
+.lawyer-photo-controls .generated-photo-attribution {
+  margin-top: 8px;
+}
+
+.lawyer-photo-controls .generated-photo-attribution a {
+  color: #245c57;
+  text-decoration: underline;
+}
+
 .lawyer-photo-upload,
 .lawyer-photo-remove {
   display: inline-flex;

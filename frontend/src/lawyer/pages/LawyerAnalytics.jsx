@@ -15,12 +15,12 @@ import {
   YAxis,
 } from 'recharts'
 import { logout } from '../../user/authUtils'
+import { cleanDisplayText as cleanLawyerDisplayText } from '../../displayText'
 import './LawyerAnalytics.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 const CHART_COLORS = ['#244c78', '#66836f', '#c39a4a', '#b8795d', '#7794b2', '#536b88']
 const number = value => Number(value || 0).toLocaleString('en-IN')
-
 async function request(path, options = {}) {
   const token = sessionStorage.getItem('access_token')
   if (!token) {
@@ -44,9 +44,9 @@ async function request(path, options = {}) {
   return body
 }
 
-function ChartCard({ title, children, note }) {
+function ChartCard({ title, children, note, className = '' }) {
   return (
-    <section className="lawyer-analytics-card">
+    <section className={`lawyer-analytics-card ${className}`.trim()}>
       <h2>{title}</h2>
       {note && <p className="lawyer-analytics-note">{note}</p>}
       {children}
@@ -163,25 +163,20 @@ function LawyerAnalytics() {
   return (
     <section className="lawyer-analytics">
       <header className="lawyer-analytics-header">
-        <h2>Historical case examples analysis</h2>
-        <p>Dashboard summaries use all historical sample records matched to your profile specialization.</p>
+        <h2>Historical case analysis</h2>
       </header>
 
-      <p className="lawyer-analytics-provenance">
-        These shared sample records are not verified as cases you handled. Personal ML predictions remain
-        separate and use only approved Court cases actually linked to your lawyer login.
-      </p>
+      {overview?.source?.notice && (
+        <p className="lawyer-analytics-note">
+          {cleanLawyerDisplayText(overview.source.notice)}
+          {' '}Analysis includes {number(overview.source.case_count)} historical records.
+        </p>
+      )}
+
       {loadErrors.length > 0 && (
         <div className="lawyer-analytics-error" role="alert">
-          {loadErrors.map((message, index) => <p key={`${index}:${message}`}>{message}</p>)}
+          {loadErrors.map((message, index) => <p key={`${index}:${message}`}>{cleanLawyerDisplayText(message)}</p>)}
         </div>
-      )}
-      {overview?.source && (
-        <p className="lawyer-analytics-provenance">
-          Historical sample rows analyzed: {number(overview.source.case_count)}
-          {overview.source.matched_category && ` · matched category: ${overview.source.matched_category}`}.
-          {' '}{overview.source.notice}
-        </p>
       )}
 
       <div className="lawyer-analytics-stats">
@@ -245,7 +240,7 @@ function LawyerAnalytics() {
 
         <ChartCard
           title="Court type distribution"
-          note="Counts use the court type recorded in your specialization-matched historical examples."
+          note="Counts use the court type recorded in historical cases matched to your specialization."
         >
           {(overview?.court_distribution || []).length === 0 ? <EmptyChart /> : (
             <div className="lawyer-analytics-chart lawyer-analytics-chart-tall">
@@ -264,7 +259,8 @@ function LawyerAnalytics() {
 
         <ChartCard
           title="Hearing trends"
-          note={hearingData?.note}
+          note={cleanLawyerDisplayText(hearingData?.note)}
+          className="lawyer-analytics-card-wide"
         >
           {!hearingData?.available || hearingData.monthly_trends.length === 0 ? <EmptyChart /> : (
             <div className="lawyer-analytics-chart">
@@ -291,8 +287,8 @@ function LawyerAnalytics() {
 
       <div className="lawyer-analytics-grid lawyer-analytics-tools">
         <ChartCard
-          title="Estimate duration from matching historical examples"
-          note="Uses only specialization-matched historical samples; these are not verified cases handled by you."
+          title="Estimate duration from matching historical cases"
+          note="Uses the historical records available in your profile's specialty context; these are not verified cases handled by you."
         >
           <form
             className="lawyer-analytics-form"
@@ -303,7 +299,7 @@ function LawyerAnalytics() {
             <label>Court type <input value={durationInput.court_type} onChange={event => setDurationInput({ ...durationInput, court_type: event.target.value })} /></label>
             {models && !durationMetrics?.supported && (
               <p className="lawyer-analytics-note lawyer-analytics-form-message">
-                {durationMetrics?.reason || 'Duration prediction is unavailable until sufficient resolved historical examples exist.'}
+                {cleanLawyerDisplayText(durationMetrics?.reason) || 'Duration prediction is unavailable until sufficient resolved historical records exist.'}
               </p>
             )}
             <button type="submit" disabled={predictionBusy || !models}>{predictionBusy ? 'Estimating…' : 'Estimate duration'}</button>
@@ -311,14 +307,14 @@ function LawyerAnalytics() {
           {durationResult && (
             <div className="lawyer-prediction-result" role="status">
               <strong>{number(Math.round(durationResult.estimated_duration_days))} days estimated</strong>
-              <p>{durationResult.notice}</p>
+              <p>{cleanLawyerDisplayText(durationResult.notice)}</p>
             </div>
           )}
         </ChartCard>
 
         <ChartCard
           title="Predict case subcategory"
-          note="The specialization filter selects one broad category. This model predicts a more specific subcategory from the real labels in those examples."
+          note="The specialization filter selects one broad category. This model predicts a more specific subcategory from the labels in those records."
         >
           <form
             className="lawyer-analytics-form"
@@ -328,7 +324,7 @@ function LawyerAnalytics() {
             <label>Court type <input value={categoryInput.court_type} onChange={event => setCategoryInput({ ...categoryInput, court_type: event.target.value })} /></label>
             {models && !categoryMetrics?.supported && (
               <p className="lawyer-analytics-note lawyer-analytics-form-message">
-                {categoryMetrics?.reason || 'Subcategory prediction is unavailable for the current historical examples.'}
+                {cleanLawyerDisplayText(categoryMetrics?.reason) || 'Subcategory prediction is unavailable for the current historical records.'}
               </p>
             )}
             <button type="submit" disabled={predictionBusy || !models}>{predictionBusy ? 'Predicting…' : 'Predict subcategory'}</button>
@@ -337,28 +333,28 @@ function LawyerAnalytics() {
             <div className="lawyer-prediction-result" role="status">
               <strong>{categoryResult.predicted_subcategory}</strong>
               <p>Model confidence: {categoryResult.confidence == null ? 'unavailable' : `${(categoryResult.confidence * 100).toFixed(1)}%`}</p>
-              <p>{categoryResult.notice}</p>
-              {categoryResult.evaluation_warning && <p>{categoryResult.evaluation_warning}</p>}
+              <p>{cleanLawyerDisplayText(categoryResult.notice)}</p>
+              {categoryResult.evaluation_warning && <p>{cleanLawyerDisplayText(categoryResult.evaluation_warning)}</p>}
             </div>
           )}
         </ChartCard>
       </div>
-      {predictionError && <p className="lawyer-analytics-error" role="alert">{predictionError}</p>}
+      {predictionError && <p className="lawyer-analytics-error" role="alert">{cleanLawyerDisplayText(predictionError)}</p>}
 
       <div className="lawyer-analytics-grid">
-        <ChartCard title="Historical example model evaluation">
+        <ChartCard title="Historical model evaluation">
           {!models ? <EmptyChart>Personal case-history model report is not available.</EmptyChart> : (
             <div className="lawyer-model-metrics">
               <p>
-                Training scope: specialization-matched historical examples.
-                Sample rows: {number(models.source?.case_count)}.
+                Training scope: historical cases matched to your specialization.
+                Records reviewed: {number(models.source?.case_count)}.
               </p>
               {!models.source?.available && (
-                <p>{models.source?.reason || models.source?.notice || 'Historical examples are unavailable.'}</p>
+                <p>{cleanLawyerDisplayText(models.source?.reason || models.source?.notice) || 'Historical records are unavailable.'}</p>
               )}
               {Object.keys(models.case_status_counts || {}).length > 0 && (
                 <p>
-                  Example statuses: {Object.entries(models.case_status_counts)
+                  Case statuses: {Object.entries(models.case_status_counts)
                     .map(([status, count]) => `${status}: ${number(count)}`).join(', ')}
                 </p>
               )}
@@ -366,13 +362,13 @@ function LawyerAnalytics() {
                 <h3>Duration model · Random Forest Regressor</h3>
                 {durationMetrics?.supported ? (
                   <>
-                    <p>Eligible resolved examples: {number(durationMetrics.case_count)}</p>
+                    <p>Eligible resolved cases: {number(durationMetrics.case_count)}</p>
                     <p>MAE: {durationMetrics.mae_days == null ? '—' : `${number(durationMetrics.mae_days)} days`}</p>
                     <p>RMSE: {durationMetrics.rmse_days == null ? '—' : `${number(durationMetrics.rmse_days)} days`}</p>
                     <p>R²: {durationMetrics.r2 == null ? '—' : Number(durationMetrics.r2).toFixed(3)}</p>
-                    <p>{durationMetrics.evaluation_note}</p>
+                    <p>{cleanLawyerDisplayText(durationMetrics.evaluation_note)}</p>
                   </>
-                ) : <p>{durationMetrics?.reason || 'Insufficient resolved historical examples to evaluate a duration model.'}</p>}
+                ) : <p>{cleanLawyerDisplayText(durationMetrics?.reason) || 'Insufficient resolved historical records to evaluate a duration model.'}</p>}
               </section>
               <section>
                 <h3>Subcategory model · Random Forest Classifier</h3>
@@ -382,7 +378,7 @@ function LawyerAnalytics() {
                     <p>Macro precision: {(Number(categoryMetrics.precision_macro) * 100).toFixed(1)}%</p>
                     <p>Macro recall: {(Number(categoryMetrics.recall_macro) * 100).toFixed(1)}%</p>
                     <p>Macro F1: {(Number(categoryMetrics.f1_macro) * 100).toFixed(1)}%</p>
-                    <p>{categoryMetrics.evaluation_note}</p>
+                    <p>{cleanLawyerDisplayText(categoryMetrics.evaluation_note)}</p>
                     <details>
                       <summary>Confusion matrix</summary>
                       <div className="lawyer-confusion-wrap">
@@ -398,11 +394,11 @@ function LawyerAnalytics() {
                       </div>
                     </details>
                   </>
-                ) : <p>{categoryMetrics?.reason || 'Insufficient historical category labels to evaluate a classifier.'}</p>}
+                ) : <p>{cleanLawyerDisplayText(categoryMetrics?.reason) || 'Insufficient historical category labels to evaluate a classifier.'}</p>}
               </section>
               <section>
                 <h3>Outcome prediction</h3>
-                <p>Outcome prediction is not enabled. This sample dataset cannot reliably predict a lawyer's case success or outcome.</p>
+                <p>Outcome prediction is not enabled. These historical records cannot reliably predict a lawyer's case success or outcome.</p>
               </section>
             </div>
           )}
@@ -434,8 +430,8 @@ function LawyerAnalytics() {
           <label>Location <input value={rankingInput.location} onChange={event => setRankingInput({ ...rankingInput, location: event.target.value })} /></label>
           <button type="submit" disabled={rankingBusy}>{rankingBusy ? 'Ranking…' : 'Rank lawyers'}</button>
         </form>
-        {rankingError && <p className="lawyer-analytics-error" role="alert">{rankingError}</p>}
-        {ranking?.limitations?.map(item => <p className="lawyer-analytics-note" key={item}>{item}</p>)}
+        {rankingError && <p className="lawyer-analytics-error" role="alert">{cleanLawyerDisplayText(rankingError)}</p>}
+          {ranking?.limitations?.map(item => <p className="lawyer-analytics-note" key={item}>{cleanLawyerDisplayText(item)}</p>)}
         {ranking?.lawyers?.length > 0 && (
           <ol className="lawyer-ranking-results">
             {ranking.lawyers.map((lawyer, index) => (
@@ -444,7 +440,7 @@ function LawyerAnalytics() {
                 <div>
                   <strong>{lawyer.name}</strong>
                   <span>{lawyer.specialization} · {lawyer.location}</span>
-                  <small>{lawyer.reasons.join(' · ')}{lawyer.is_demo_profile ? ' · Sample/demo profile' : ''}</small>
+                  <small>{cleanLawyerDisplayText(lawyer.reasons.join(' · '))}{lawyer.is_demo_profile ? ' · Unverified profile' : ''}</small>
                 </div>
                 <b>{number(lawyer.score)}/100</b>
               </li>
@@ -453,9 +449,6 @@ function LawyerAnalytics() {
         )}
       </ChartCard>
 
-      {overview?.limitations?.map(item => (
-        <p className="lawyer-analytics-note" key={item}>{item}</p>
-      ))}
     </section>
   )
 }

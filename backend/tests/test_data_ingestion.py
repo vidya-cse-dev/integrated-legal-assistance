@@ -95,6 +95,18 @@ def test_supported_tabular_formats_are_detected_and_standardized(
     assert dataframe.loc[0, "filing_date"] == "2026-01-02"
 
 
+def test_csv_upload_skips_full_file_text_decode(monkeypatch):
+    def fail_full_decode(_content: bytes) -> str:
+        raise AssertionError("CSV parsing should not decode a second full-file copy.")
+
+    monkeypatch.setattr("app.services.data_ingestion._decode_text", fail_full_decode)
+
+    parsed = parse_upload(_case_csv(), "cases.csv")
+
+    assert parsed.detected_format == "CSV"
+    assert parsed.dataframe.loc[0, "case_no"] == "CR-1"
+
+
 def test_jsonl_like_wrapped_json_and_text_documents_are_supported():
     wrapped = b'{"records":[{"text":"The agreement was signed."}]}'
     dataframe, report, parsed = prepare_ingestion(

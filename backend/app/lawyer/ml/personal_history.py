@@ -77,6 +77,11 @@ def load_lawyer_historical_examples(
     examples = get_historical_case_examples_for_specialization(
         profile["specialization"]
     )
+    reason = None
+    if not examples["cases"]:
+        reason = examples.get("notice") or (
+            "No historical cases are available for this specialization."
+        )
     records: list[dict[str, Any]] = []
     for example in examples["cases"]:
         status = str(example.get("status") or "").strip().casefold()
@@ -137,14 +142,22 @@ def load_lawyer_historical_examples(
         & frame["duration_days"].ge(0).fillna(False)
         & frame["decision_date"].le(pd.Timestamp(date.today())).fillna(False)
     )
+    scope = (
+        "specialization_matched_my_cases_historical_examples"
+        if examples["match_type"] == "specialization_matched"
+        else f"{examples['match_type']}_historical_context"
+    )
     source = {
-        "available": examples["matched_category"] is not None,
+        "available": bool(records),
         "source": "my_cases_historical_examples",
         "case_count": len(records),
         "matched_category": examples["matched_category"],
+        "matched_categories": examples["matched_categories"],
+        "match_type": examples["match_type"],
         "specialization": profile["specialization"],
-        "scope": "specialization_matched_my_cases_historical_examples",
+        "scope": scope,
         "notice": examples["notice"],
+        **({"reason": reason} if reason else {}),
     }
     return frame, source
 
@@ -346,7 +359,7 @@ def personal_model_report(
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
     frame, scope = load_lawyer_historical_examples(db, lawyer_user_id)
     report = {
-        "training_scope": "specialization_matched_my_cases_historical_examples",
+        "training_scope": scope["scope"],
         "source": scope,
         "duration_model": _duration_metrics(frame),
         "category_model": _category_metrics(frame),
@@ -359,8 +372,9 @@ def personal_model_report(
             else {}
         ),
         "limitations": [
-            "Historical examples are shared sample records selected by this profile's specialization, not cases verified as handled by this lawyer.",
-            "All specialization-matched examples shown in My Cases are used; no Court-linked cases or records from other categories are added.",
+            scope["notice"],
+            "The model uses the historical records available in this profile's context; they are not cases verified as handled by this lawyer.",
+            "No Court-linked case records are included.",
         ],
     }
     if not scope["available"]:

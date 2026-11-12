@@ -310,6 +310,7 @@ test('fetches ranked lawyer recommendations with authenticated GET and preferenc
   const result = await fetchLawyerRecommendations('Property Law', {
     question: 'Find a property lawyer in Bengaluru who speaks Kannada.',
     language: 'Kannada',
+    categoryConfirmed: true,
   })
 
   const recommendationUrl = new URL(requestUrl, 'http://localhost')
@@ -322,6 +323,7 @@ test('fetches ranked lawyer recommendations with authenticated GET and preferenc
     category: 'Property Law',
     question: 'Find a property lawyer in Bengaluru who speaks Kannada.',
     language: 'Kannada',
+    category_confirmed: 'true',
     location: 'Bengaluru',
   })
   assert.equal(requestOptions.body, undefined)
@@ -380,48 +382,12 @@ test('does not request lawyer recommendations without authentication', async () 
   assert.equal(fetchCalled, false)
 })
 
-test('floating assistant filters real public-directory profiles by specialty and city', async () => {
+test('floating assistant does not recommend directory profiles without eligibility checks', async () => {
+  let fetchCalled = false
   globalThis.sessionStorage = { getItem: () => null }
-  globalThis.fetch = async (url) => {
-    assert.match(url, /\/api\/v1\/lawyers\/directory$/)
-    return {
-      ok: true,
-      json: async () => ({
-        lawyers: [
-          {
-            id: 21,
-            name: 'Family Lawyer in Mysuru',
-            specialization: 'family_law',
-            experience: 8,
-            location: 'Mysuru',
-            languages: 'Kannada',
-            availability: 'Available',
-          },
-          {
-            id: 22,
-            name: 'Family Lawyer in Bengaluru',
-            specialization: 'Family Law',
-            experience: 12,
-            location: 'Bengaluru',
-            availability: 'Available',
-          },
-          {
-            id: 23,
-            name: 'Family Lawyer without location',
-            specialization: 'Family',
-            experience: 4,
-            location: null,
-          },
-          {
-            id: 24,
-            name: 'Cyber Lawyer',
-            specialization: 'Cyber Law',
-            experience: 15,
-            location: 'Mysuru',
-          },
-        ],
-      }),
-    }
+  globalThis.fetch = async () => {
+    fetchCalled = true
+    throw new Error('Anonymous recommendation should not query the directory.')
   }
 
   const result = await fetchAssistantLawyerRecommendations('Family Law', {
@@ -429,10 +395,9 @@ test('floating assistant filters real public-directory profiles by specialty and
     language: 'Kannada',
   })
 
-  assert.deepEqual(
-    result.lawyers.map((lawyer) => lawyer.name),
-    ['Family Lawyer in Mysuru', 'Family Lawyer without location']
-  )
+  assert.deepEqual(result.lawyers, [])
+  assert.match(result.message, /Sign in/)
+  assert.equal(fetchCalled, false)
 })
 
 test('floating assistant reuses authenticated priority recommendations when signed in', async () => {

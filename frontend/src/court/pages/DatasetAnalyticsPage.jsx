@@ -17,6 +17,7 @@ import {
   YAxis,
 } from 'recharts'
 import { apiErrorMessage, readApiResponse } from '../../apiErrors'
+import { cleanDisplayText } from '../../displayText'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 const CHART_COLORS = ['#244c78', '#c39a4a', '#7794b2', '#536b88', '#91a8bf', '#66836f', '#b8795d']
@@ -105,7 +106,7 @@ function CourtCaseStatusChart({ state, t }) {
       {state.loading ? (
         <p role="status">{t('analytics.loadingHistory')}</p>
       ) : state.error ? (
-        <div className="dataset-analytics-alert" role="alert">{state.error}</div>
+        <div className="dataset-analytics-alert" role="alert">{cleanDisplayText(state.error)}</div>
       ) : (
         <>
           <div className="dataset-rechart-bars dataset-status-distribution-chart">
@@ -656,7 +657,7 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
 
       {datasetListState.error && (
         <div className="dataset-analytics-alert" role="alert">
-          {datasetListState.error}
+          {cleanDisplayText(datasetListState.error)}
           <button type="button" onClick={() => {
             setDatasetListState({ loading: true, error: '' })
             setListRefresh(value => value + 1)
@@ -771,7 +772,7 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
 
               {analyticsState.error && (
                 <div className="dataset-analytics-alert" role="alert">
-                  {analyticsState.error}
+                  {cleanDisplayText(analyticsState.error)}
                   <button type="button" onClick={() => {
                     setAnalyticsState({ loading: true, data: null, error: '' })
                     setAnalyticsRefresh(value => value + 1)
@@ -973,10 +974,10 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
                             <p className="dataset-analytics-alert" role="alert">{caseAccountsError}</p>
                           )}
                           {uploadedCasesState.error && (
-                            <p className="dataset-analytics-alert" role="alert">{uploadedCasesState.error}</p>
+                            <p className="dataset-analytics-alert" role="alert">{cleanDisplayText(uploadedCasesState.error)}</p>
                           )}
                           {caseAction.error && (
-                            <p className="dataset-analytics-alert" role="alert">{caseAction.error}</p>
+                            <p className="dataset-analytics-alert" role="alert">{cleanDisplayText(caseAction.error)}</p>
                           )}
                           {caseAction.success && (
                             <p className="dataset-analytics-success" role="status">{caseAction.success}</p>
@@ -1147,7 +1148,7 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
                         </section>
                       )}
                       {modelRunState.error && (
-                        <div className="dataset-analytics-alert" role="alert">{modelRunState.error}</div>
+                        <div className="dataset-analytics-alert" role="alert">{cleanDisplayText(modelRunState.error)}</div>
                       )}
                       {modelRunState.data && (
                         <>
@@ -1165,7 +1166,7 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
                                     {t(`analytics.modelStates.${result.status}`)}
                                   </span>
                                 </div>
-                                <p>{result.message}</p>
+                                <p>{cleanDisplayText(result.message)}</p>
                                 {Object.keys(result.metrics).length > 0 && (
                                   <dl className="dataset-model-metrics">
                                     {Object.entries(result.metrics).map(([name, value]) => (
@@ -1189,7 +1190,7 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
                             ))}
                           </div>
                           <ul className="dataset-model-limitations">
-                            {modelRunState.data.limitations.map(item => <li key={item}>{item}</li>)}
+                            {modelRunState.data.limitations.map(item => <li key={item}>{cleanDisplayText(item)}</li>)}
                           </ul>
                         </>
                       )}

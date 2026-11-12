@@ -237,7 +237,7 @@ function Profile() {
                 type="email"
                 value={profile.email}
                 onChange={handleChange}
-                placeholder="you@example.com"
+                placeholder="you@domain.com"
                 autoComplete="email"
                 disabled={loading || saving}
                 required

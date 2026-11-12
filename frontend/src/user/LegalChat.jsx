@@ -13,6 +13,7 @@ import {
 } from './legalChatHistory.js'
 import { submitLegalChat } from './publicLegalChat.js'
 import './LegalChat.css'
+import { cleanDisplayText } from '../displayText'
 
 const quickQuestionGroups = [
   {
@@ -296,7 +297,7 @@ function LegalChat() {
               <strong>{lawyer.name}</strong>
               {lawyer.is_sample_data && (
                 <span className="lawyer-sample-badge">
-                  Sample profile · not a verified advocate
+                  Imported profile · not a verified advocate
                 </span>
               )}
               <span>{lawyer.specialization}</span>
@@ -341,12 +342,12 @@ function LegalChat() {
       )}
       {item.recommendationMessage && (
         <p className="chat-recommendation-status" role="status">
-          {item.recommendationMessage}
+          {cleanDisplayText(item.recommendationMessage)}
         </p>
       )}
       {item.recommendationError && (
         <p className="chat-recommendation-status" role="status">
-          {item.recommendationError}
+          {cleanDisplayText(item.recommendationError)}
         </p>
       )}
       {item.retrievalStatus === 'insufficient_information' && (

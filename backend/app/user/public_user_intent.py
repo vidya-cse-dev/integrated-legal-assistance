@@ -122,7 +122,7 @@ def classify_user_intent(utterance: str) -> dict[str, str | bool]:
         ),
         "model_type": "TF-IDF + Logistic Regression",
         "training_data_notice": (
-            "Experimental result from manually labeled synthetic examples. "
+            "Experimental result from manually labeled generated requests. "
             "Scores are not calibrated and the model has not been validated "
             "on real user requests; please review the suggested intent."
         ),

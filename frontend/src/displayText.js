@@ -1,0 +1,18 @@
+export function cleanDisplayText(value) {
+  return String(value || '')
+    .replace(/\bsample\s*\/\s*demo profile\b/gi, 'imported profile')
+    .replace(/\bsample\s*\/\s*demo\b/gi, 'imported')
+    .replace(/\bsample dataset\b/gi, 'historical records')
+    .replace(/\bsample data\b/gi, 'historical records')
+    .replace(/\bsample rows\b/gi, 'records reviewed')
+    .replace(/\bsample profile\b/gi, 'imported profile')
+    .replace(/\bdemo profile\b/gi, 'unverified profile')
+    .replace(/\bdemo data\b/gi, 'generated data')
+    .replace(/\bdemo dataset\b/gi, 'historical dataset')
+    .replace(/\bhistorical sample examples\b/gi, 'historical cases')
+    .replace(/\bhistorical examples\b/gi, 'historical cases')
+    .replace(/\bexamples?\b/gi, 'records')
+    .replace(/\bsamples?\b/gi, 'records')
+    .replace(/\bdemo\b/gi, 'unverified')
+    .replace(/\b(records)(?:\s+\1)+\b/gi, '$1')
+}

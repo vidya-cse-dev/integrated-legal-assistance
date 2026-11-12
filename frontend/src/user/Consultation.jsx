@@ -244,7 +244,7 @@ function Consultation() {
                       name="email"
                       value={form.email}
                       onChange={handleChange}
-                      placeholder="you@example.com"
+                      placeholder="you@domain.com"
                       autoComplete="email"
                       required
                     />

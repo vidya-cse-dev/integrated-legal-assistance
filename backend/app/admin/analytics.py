@@ -342,10 +342,10 @@ def _lawyer_caseload_analytics(
         "historical_sample_source": "specialization_matched_shared_examples",
         "historical_sample_case_count": len(historical_sample_cases),
         "historical_sample_notice": (
-            "These shared historical examples are matched by specialization only. "
+            "These shared historical cases are matched by specialization only. "
             "They are not verified as cases handled by any lawyer and are excluded "
             "from lawyer-linked case totals and analytics. The date, case type, "
-            "and court filters do not apply to these examples."
+            "and court filters do not apply to these records."
         ),
         "historical_sample_cases": historical_sample_cases,
         "status_distribution": dict(status_distribution),
@@ -371,7 +371,7 @@ def _lawyer_caseload_analytics(
         "note": (
             "Court cases include only deduplicated records linked to an active "
             "lawyer account in an approved, valid dataset. Consultation counts "
-            "include accepted or completed requests. Shared historical samples "
+            "include accepted or completed requests. Shared historical records "
             "are excluded because they are not verified as handled by a lawyer. "
             "Date filters use filing dates for court cases and requested dates "
             "for consultations; case-type and court filters apply only to court cases."

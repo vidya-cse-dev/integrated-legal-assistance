@@ -70,6 +70,10 @@
   padding: 18px;
 }
 
+.lawyer-analytics-card-wide {
+  grid-column: 1 / -1;
+}
+
 .lawyer-analytics-card > h2 {
   margin: 0 0 12px;
   color: var(--heading);

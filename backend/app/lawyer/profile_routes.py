@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.db.database import get_db
 from app.models.dataset_upload import DatasetUpload
 from app.models.uploaded_case_status import UploadedCaseStatus
+from app.lawyer.photo_utils import get_photo_attribution
 from app.user.auth_routes import JWT_ALGORITHM, bearer_scheme, get_jwt_secret
 
 router = APIRouter(prefix="/api/v1/lawyer", tags=["Lawyer Profile"])
@@ -38,33 +39,51 @@ HISTORICAL_CASE_DATASET_PATH = (
 HISTORICAL_CASE_CATEGORY_BY_SPECIALIZATION = {
     "criminal law": "Criminal",
     "consumer law": "Consumer",
+    "consumer rights": "Consumer",
     "corporate law": "Corporate",
     "cyber law": "Cyber",
     "employment law": "Labour/Employment",
     "family law": "Family",
+    "intellectual property rights": "Intellectual Property",
+    "intellectual property rights, international trade law, civil disputes": (
+        "Intellectual Property"
+    ),
     "property law": "Property",
 }
+
+HISTORICAL_CASE_CATEGORIES_BY_SPECIALIZATION = {
+    **{
+        specialization: (category,)
+        for specialization, category in HISTORICAL_CASE_CATEGORY_BY_SPECIALIZATION.items()
+    },
+    "civil law": (
+        "Banking/Finance",
+        "Consumer",
+        "Contract",
+        "Motor Vehicle",
+        "Property",
+        "Tax",
+    ),
+    "property , criminal": ("Criminal", "Property"),
+}
+
+
 def get_historical_case_examples_for_specialization(
     specialization: str | None,
+    display_limit: int | None = None,
 ) -> dict:
-    category = HISTORICAL_CASE_CATEGORY_BY_SPECIALIZATION.get(
-        (specialization or "").strip().casefold()
+    if display_limit is not None and display_limit < 0:
+        raise ValueError("display_limit cannot be negative.")
+    normalized_specialization = (specialization or "").strip().casefold()
+    categories = HISTORICAL_CASE_CATEGORIES_BY_SPECIALIZATION.get(
+        normalized_specialization
     )
-    notice = (
-        "Historical sample records matched by specialization only. "
-        "They are not verified cases handled by this lawyer."
-    )
-    if category is None:
-        return {
-            "cases": [],
-            "count": 0,
-            "matched_category": None,
-            "source": HISTORICAL_CASE_DATASET_PATH.name,
-            "notice": (
-                f"The historical dataset has no exact category for "
-                f"{specialization or 'this specialization'}; no examples are shown."
-            ),
-        }
+    match_type = "specialization_matched"
+    if categories is None:
+        categories = ()
+        match_type = "general_context"
+    elif len(categories) > 1:
+        match_type = "related_categories"
 
     try:
         with HISTORICAL_CASE_DATASET_PATH.open(
@@ -79,16 +98,21 @@ def get_historical_case_examples_for_specialization(
                     status_code=500,
                     detail="Historical case dataset is missing required columns.",
                 )
-            matching_cases = [
-                row
-                for row in reader
-                if (row.get("case_category") or "").strip().casefold()
-                == category.casefold()
-            ]
+            dataset_rows = list(reader)
+            matching_cases = (
+                dataset_rows
+                if match_type == "general_context"
+                else [
+                    row
+                    for row in dataset_rows
+                    if (row.get("case_category") or "").strip().casefold()
+                    in {category.casefold() for category in categories}
+                ]
+            )
     except (OSError, csv.Error) as exc:
         raise HTTPException(
             status_code=500,
-            detail="Unable to read historical case examples.",
+            detail="Unable to read historical case records.",
         ) from exc
 
     examples = [
@@ -110,10 +134,42 @@ def get_historical_case_examples_for_specialization(
         }
         for row in matching_cases
     ]
+    matched_categories = sorted(
+        {
+            str(row.get("case_category") or "").strip()
+            for row in matching_cases
+            if (row.get("case_category") or "").strip()
+        }
+    )
+    if match_type == "general_context":
+        notice = (
+            f"No exact historical category is available for "
+            f"{specialization or 'this specialization'}. General historical "
+            "records are shown for context; they are not specialty-matched or "
+            "verified as handled by this lawyer."
+        )
+    elif match_type == "related_categories":
+        notice = (
+            "Historical records are matched to related civil-law categories "
+            f"({', '.join(matched_categories)}); they are not verified cases "
+            "handled by this lawyer."
+        )
+    else:
+        notice = (
+            "Historical records are matched by specialization only. "
+            "They are not verified cases handled by this lawyer."
+        )
+    display_cases = (
+        examples if display_limit is None else examples[:display_limit]
+    )
     return {
-        "cases": examples,
+        "cases": display_cases,
         "count": len(examples),
-        "matched_category": category,
+        "matched_category": (
+            matched_categories[0] if len(matched_categories) == 1 else None
+        ),
+        "matched_categories": matched_categories,
+        "match_type": match_type,
         "source": HISTORICAL_CASE_DATASET_PATH.name,
         "notice": notice,
     }
@@ -180,6 +236,7 @@ def get_lawyer_profile(
             "availability": "Available",
             "consultation_fee": 0,
             "photo_url": None,
+            "photo_attribution": None,
         }
     profile = db.execute(
         text("""
@@ -197,6 +254,9 @@ def get_lawyer_profile(
         f"/api/v1/lawyers/{profile['id']}/photo"
         if profile["profile_photo_filename"]
         else None
+    )
+    data["photo_attribution"] = get_photo_attribution(
+        profile["profile_photo_filename"]
     )
     data.pop("profile_photo_filename")
     return data
@@ -246,7 +306,7 @@ def get_historical_case_examples(
     if identity["lawyer_id"] is None:
         raise HTTPException(
             status_code=409,
-            detail="Save your professional profile before loading related case examples.",
+            detail="Save your professional profile before loading related historical cases.",
         )
 
     profile = db.execute(
@@ -257,7 +317,8 @@ def get_historical_case_examples(
         raise HTTPException(status_code=404, detail="Lawyer profile was not found.")
 
     return get_historical_case_examples_for_specialization(
-        profile["specialization"]
+        profile["specialization"],
+        display_limit=10,
     )
 
 
@@ -358,7 +419,10 @@ def upload_lawyer_photo(
 
     if previous and Path(previous).name == previous:
         (PHOTO_DIR / previous).unlink(missing_ok=True)
-    return {"photo_url": f"/api/v1/lawyers/{identity['lawyer_id']}/photo"}
+    return {
+        "photo_url": f"/api/v1/lawyers/{identity['lawyer_id']}/photo",
+        "photo_attribution": get_photo_attribution(filename),
+    }
 
 
 @router.delete("/profile/photo")
@@ -391,7 +455,12 @@ def get_public_lawyer_photo(lawyer_id: int, db: Session = Depends(get_db)):
     if "is_active" in columns:
         conditions.append("is_active = 1")
     if "is_demo" in columns:
-        conditions.append("is_demo = 0")
+        if "source_lawyer_id" in columns:
+            conditions.append(
+                "(COALESCE(is_demo, 0) = 0 OR source_lawyer_id IS NOT NULL)"
+            )
+        else:
+            conditions.append("is_demo = 0")
     filename = db.execute(
         text(
             "SELECT profile_photo_filename FROM lawyers WHERE "
@@ -481,6 +550,9 @@ def get_public_lawyer_directory(db: Session = Depends(get_db)):
                     f"/api/v1/lawyers/{row['id']}/photo"
                     if row["profile_photo_filename"]
                     else None
+                ),
+                "photo_attribution": get_photo_attribution(
+                    row["profile_photo_filename"]
                 ),
             }
             for row in rows

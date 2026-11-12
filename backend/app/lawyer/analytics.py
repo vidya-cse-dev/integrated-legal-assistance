@@ -368,8 +368,9 @@ def get_historical_examples_overview(
         "court_level_distribution": _counts(frame["court_level"]),
         "source": source,
         "limitations": [
-            "These are shared historical sample examples matched to your profile specialization, not cases verified as handled by you.",
-            "Only the same up-to-10 examples shown in My Cases are included in these dashboard statistics.",
+            source["notice"],
+            "These shared historical records are not verified as cases handled by this lawyer.",
+            "All records in the stated historical context are used in these dashboard statistics.",
         ],
     }
 
@@ -473,7 +474,7 @@ def get_historical_examples_hearing_trends(
         "source": "my_cases_historical_examples",
         "note": (
             "Uses the cumulative hearing counts and last-hearing dates from the "
-            "same historical examples shown in My Cases. This is not an event-level hearing history."
+            "same historical records shown in My Cases. This is not an event-level hearing history."
         ),
     }
 

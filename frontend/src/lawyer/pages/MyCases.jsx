@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import useConsultationRequests from '../useConsultationRequests'
+import { cleanDisplayText as cleanLawyerDisplayText } from '../../displayText'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 
 function MyCases() {
   const { requests, loading, updatingId, error, updateStatus } = useConsultationRequests()
-  const [uploadedCases, setUploadedCases] = useState([])
-  const [uploadedCasesError, setUploadedCasesError] = useState('')
   const [historicalExamples, setHistoricalExamples] = useState([])
+  const [historicalNotice, setHistoricalNotice] = useState('')
+  const [historicalCount, setHistoricalCount] = useState(0)
   const [historicalExamplesError, setHistoricalExamplesError] = useState('')
   const cases = requests.filter((request) => (
     request.status === 'Accepted' || request.status === 'Completed'
@@ -15,24 +16,6 @@ function MyCases() {
 
   useEffect(() => {
     let active = true
-    async function loadUploadedCases() {
-      const token = sessionStorage.getItem('access_token')
-      if (!token) return
-      try {
-        const response = await fetch(`${API_BASE}/api/v1/lawyer/cases`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        const body = await response.json().catch(() => null)
-        if (!response.ok) throw new Error(body?.detail || 'Could not load linked Court cases.')
-        if (active) {
-          setUploadedCases(body?.cases || [])
-          setUploadedCasesError('')
-        }
-      } catch (failure) {
-        if (active) setUploadedCasesError(failure.message || 'Could not load linked Court cases.')
-      }
-    }
-
     async function loadHistoricalExamples() {
       const token = sessionStorage.getItem('access_token')
       if (!token) return
@@ -41,22 +24,21 @@ function MyCases() {
           headers: { Authorization: `Bearer ${token}` },
         })
         const body = await response.json().catch(() => null)
-        if (!response.ok) throw new Error(body?.detail || 'Could not load historical case examples.')
+        if (!response.ok) throw new Error(body?.detail || 'Could not load related historical cases.')
         if (active) {
           setHistoricalExamples(body?.cases || [])
+          setHistoricalCount(body?.count || 0)
+          setHistoricalNotice(body?.notice || '')
           setHistoricalExamplesError('')
         }
       } catch (failure) {
-        if (active) setHistoricalExamplesError(failure.message || 'Could not load historical case examples.')
+        if (active) setHistoricalExamplesError(failure.message || 'Could not load related historical cases.')
       }
     }
 
-    loadUploadedCases()
     loadHistoricalExamples()
-    const intervalId = window.setInterval(loadUploadedCases, 15000)
     return () => {
       active = false
-      window.clearInterval(intervalId)
     }
   }, [])
 
@@ -108,40 +90,16 @@ function MyCases() {
         </div>
       )}
       <section className="lawyer-uploaded-cases">
-        <h2>Court-linked cases</h2>
-        <p>Cases explicitly linked to your lawyer account by authorized Court Staff.</p>
-        {uploadedCasesError && <p className="lawyer-request-error" role="alert">{uploadedCasesError}</p>}
-        {uploadedCases.length === 0 ? (
-          <p className="lawyer-requests-empty">No Court cases have been linked to your account.</p>
-        ) : (
-          <div className="lawyer-request-grid">
-            {uploadedCases.map(caseItem => (
-              <article
-                className="lawyer-card lawyer-request-card"
-                key={`${caseItem.dataset_filename}:${caseItem.case_number}`}
-              >
-                <div className="lawyer-request-heading">
-                  <div>
-                    <h2>{caseItem.title}</h2>
-                    <p className="lawyer-request-id">{caseItem.case_number} · {caseItem.case_type}</p>
-                  </div>
-                  <span className={`lawyer-request-status status-${caseItem.status}`}>
-                    {caseItem.status === 'closed' ? 'Closed' : caseItem.status.replaceAll('_', ' ')}
-                  </span>
-                </div>
-                <dl className="lawyer-request-details">
-                  <div><dt>Court</dt><dd>{caseItem.court_name}</dd></div>
-                  <div><dt>Filing date</dt><dd>{caseItem.filing_date || '—'}</dd></div>
-                  <div><dt>Decision date</dt><dd>{caseItem.decision_date || '—'}</dd></div>
-                </dl>
-              </article>
-            ))}
-          </div>
+        {historicalNotice && (
+          <p className="lawyer-requests-empty">
+            {cleanLawyerDisplayText(historicalNotice)}
+            {historicalCount > historicalExamples.length
+              ? ` Showing ${historicalExamples.length} of ${historicalCount} historical cases.`
+              : ''}
+          </p>
         )}
-      </section>
-      <section className="lawyer-uploaded-cases">
         {historicalExamplesError && (
-          <p className="lawyer-request-error" role="alert">{historicalExamplesError}</p>
+          <p className="lawyer-request-error" role="alert">{cleanLawyerDisplayText(historicalExamplesError)}</p>
         )}
         {historicalExamples.length > 0 && (
           <div className="lawyer-request-grid">

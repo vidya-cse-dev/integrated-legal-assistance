@@ -47,7 +47,7 @@ DEMO_COURT_DATASET = (
     / "court"
     / "court_admin_historical_case_dataset.csv"
 )
-MAX_FILE_SIZE = 20 * 1024 * 1024
+MAX_FILE_SIZE = 1024 * 1024 * 1024
 
 MAX_PREVIEW_ROWS = 25
 INGESTION_PREVIEW_ROWS = 10
@@ -339,14 +339,14 @@ def run_court_models(
         if not DEMO_COURT_DATASET.is_file():
             raise HTTPException(
                 status_code=503,
-                detail="The checked-in historical demo dataset is unavailable.",
+                detail="The checked-in historical case dataset is unavailable.",
             )
         try:
             dataframe = pd.read_csv(DEMO_COURT_DATASET, low_memory=False)
         except (OSError, ValueError, pd.errors.ParserError) as exc:
             raise HTTPException(
                 status_code=503,
-                detail="The checked-in historical demo dataset could not be read.",
+                detail="The checked-in historical case dataset could not be read.",
             ) from exc
         filename = DEMO_COURT_DATASET.name
         dataset_id = None
@@ -971,7 +971,10 @@ async def _read_upload(file: UploadFile) -> bytes:
     if not content:
         raise HTTPException(status_code=400, detail="The file is empty.")
     if len(content) > MAX_FILE_SIZE:
-        raise HTTPException(status_code=413, detail="Maximum upload size is 20 MB.")
+        raise HTTPException(
+            status_code=413,
+            detail="Maximum dataset upload size is 1 GB (1,024 MB).",
+        )
     return content
 
 

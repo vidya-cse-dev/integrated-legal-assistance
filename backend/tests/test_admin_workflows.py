@@ -1394,17 +1394,13 @@ class AdminWorkflowTests(unittest.TestCase):
             headers=self.staff_headers,
         )
         self.assertEqual(unsupported.status_code, 400)
-        oversized = self.client.post(
-            "/admin/datasets/upload",
-            files={
-                "file": (
-                    "oversized.csv",
-                    b"x" * (dataset_routes.MAX_FILE_SIZE + 1),
-                    "text/csv",
-                )
-            },
-            headers=self.staff_headers,
-        )
+        self.assertEqual(dataset_routes.MAX_FILE_SIZE, 1024 * 1024 * 1024)
+        with patch.object(dataset_routes, "MAX_FILE_SIZE", 32):
+            oversized = self.client.post(
+                "/admin/datasets/upload",
+                files={"file": ("oversized.csv", b"x" * 33, "text/csv")},
+                headers=self.staff_headers,
+            )
         self.assertEqual(oversized.status_code, 413)
         malformed = self.client.post(
             "/admin/datasets/upload",

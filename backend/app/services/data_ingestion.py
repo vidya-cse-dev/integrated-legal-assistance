@@ -94,9 +94,13 @@ def _table_from_records(records: list[dict[str, Any]]) -> pd.DataFrame:
 
 
 def _read_csv(content: bytes) -> tuple[pd.DataFrame, list[str]]:
-    text = _decode_text(content)
-    reader = csv.reader(io.StringIO(text, newline=""), strict=True)
-    raw_headers = next(reader, [])
+    with io.TextIOWrapper(
+        io.BytesIO(content),
+        encoding="utf-8-sig",
+        newline="",
+    ) as stream:
+        reader = csv.reader(stream, strict=True)
+        raw_headers = next(reader, [])
     if not raw_headers:
         raise ValueError("CSV file has no header row.")
     normalized = [_column_key(value) for value in raw_headers]
@@ -106,7 +110,12 @@ def _read_csv(content: bytes) -> tuple[pd.DataFrame, list[str]]:
     for name in normalized:
         seen[name] = seen.get(name, 0) + 1
         headers.append(name if seen[name] == 1 else f"{name}__duplicate_{seen[name]}")
-    dataframe = pd.read_csv(io.BytesIO(content), dtype=object, header=0)
+    dataframe = pd.read_csv(
+        io.BytesIO(content),
+        dtype=object,
+        header=0,
+        nrows=MAX_RECORDS + 1,
+    )
     if len(dataframe.columns) != len(headers):
         raise ValueError("CSV records do not match the header column count.")
     dataframe.columns = headers
@@ -287,6 +296,14 @@ def parse_upload(content: bytes, filename: str) -> ParsedUpload:
             raise ValueError("Legacy XLS support is unavailable; install the xlrd dependency.") from exc
         dataframe, detected_format = parsed.dataframe, "XLS"
         duplicate_headers, warnings, metadata = parsed.duplicate_headers, [], parsed.parser_metadata
+    elif (
+        Path(filename or "").suffix.casefold() == ".csv"
+        and not content[:65_536]
+        .lstrip(b"\xef\xbb\xbf \t\r\n")
+        .startswith((b"{", b"[", b"<"))
+    ):
+        dataframe, duplicate_headers = _read_csv(content)
+        detected_format, warnings, metadata = "CSV", [], {}
     else:
         text = _decode_text(content)
         stripped = text.lstrip()

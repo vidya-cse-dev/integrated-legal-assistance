@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import './Lawyers.css'
+import { cleanDisplayText } from '../displayText'
 
 import { API_BASE } from './apiBase.js'
 import {
@@ -29,7 +30,7 @@ function Lawyers() {
       .then(async (response) => {
         const body = await response.json().catch(() => null)
         if (!response.ok) {
-          throw new Error(body?.detail || 'Unable to load the lawyer directory.')
+          throw new Error(cleanDisplayText(body?.detail) || 'Unable to load the lawyer directory.')
         }
         return body
       })
@@ -237,7 +238,7 @@ function Lawyers() {
           {loading ? (
             <p className="lawyer-directory-status" role="status">Loading lawyer profiles...</p>
           ) : loadError ? (
-            <p className="lawyer-directory-status lawyer-directory-error" role="alert">{loadError}</p>
+            <p className="lawyer-directory-status lawyer-directory-error" role="alert">{cleanDisplayText(loadError)}</p>
           ) : filteredLawyers.length > 0 ? (
             <div className="lawyer-grid">
               {filteredLawyers.map((lawyer) => (
@@ -259,7 +260,7 @@ function Lawyers() {
                     <span className="lawyer-source-id">{lawyer.lawyer_id}</span>
                   )}
                   {lawyer.is_sample_data && (
-                    <span className="lawyer-sample-badge">Sample profile · not verified</span>
+                    <span className="lawyer-sample-badge">Imported profile · not verified</span>
                   )}
 
                   <span className="lawyer-specialty">
@@ -292,7 +293,7 @@ function Lawyers() {
                   )}
 
                   <p className="lawyer-description">
-                    {lawyer.description}
+                    {cleanDisplayText(lawyer.description)}
                   </p>
 
                   <div className="lawyer-card-actions">
@@ -340,6 +341,15 @@ function Lawyers() {
         <small>
           Confirm credentials and terms before engaging legal services.
         </small>
+        {lawyers.some((lawyer) => lawyer.photo_attribution) && (
+          <small className="generated-photo-attribution">
+            AI-generated demo portraits do not identify the listed lawyers.
+            {' '}Photo by{' '}
+            <a href="https://generated.photos" target="_blank" rel="noreferrer">
+              Generated Photos
+            </a>.
+          </small>
+        )}
       </footer>
 
       {selectedLawyer && (
@@ -377,12 +387,20 @@ function Lawyers() {
 
 
             <h2 id="profile-title">{selectedLawyer.name}</h2>
+            {selectedLawyer.photo_attribution && (
+              <p className="lawyer-photo-attribution" role="note">
+                AI-generated demo portrait, not a photo of this lawyer. Photo by{' '}
+                <a href="https://generated.photos" target="_blank" rel="noreferrer">
+                  Generated Photos
+                </a>.
+              </p>
+            )}
             {selectedLawyer.lawyer_id && (
               <p><strong>Profile ID:</strong> {selectedLawyer.lawyer_id}</p>
             )}
             {selectedLawyer.is_sample_data && (
               <p className="lawyer-sample-notice" role="note">
-                Sample profile from demo data. This is not a verified advocate.
+                This profile is not independently verified as an advocate.
               </p>
             )}
 
@@ -390,7 +408,7 @@ function Lawyers() {
               {selectedLawyer.specialization}
             </p>
 
-            <p>{selectedLawyer.description}</p>
+            <p>{cleanDisplayText(selectedLawyer.description)}</p>
 
             <p>
               <strong>Experience:</strong> {selectedLawyer.experience} years

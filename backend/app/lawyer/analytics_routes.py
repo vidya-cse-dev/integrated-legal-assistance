@@ -41,7 +41,7 @@ def _historical_examples(
     if lawyer_id is None:
         raise HTTPException(
             status_code=409,
-            detail="Save your lawyer profile to load specialization-matched historical examples.",
+            detail="Save your lawyer profile to load specialization-matched historical cases.",
         )
     profile = db.execute(
         text("SELECT specialization FROM lawyers WHERE id = :lawyer_id"),
@@ -53,12 +53,19 @@ def _historical_examples(
     examples = get_historical_case_examples_for_specialization(
         profile["specialization"]
     )
+    scope = (
+        "specialization_matched_my_cases_historical_examples"
+        if examples["match_type"] == "specialization_matched"
+        else f"{examples['match_type']}_historical_context"
+    )
     source = {
-        "available": examples["matched_category"] is not None,
+        "available": bool(examples["cases"]),
         "source": examples["source"],
         "case_count": examples["count"],
         "matched_category": examples["matched_category"],
-        "scope": "specialization_matched_my_cases_historical_examples",
+        "matched_categories": examples["matched_categories"],
+        "match_type": examples["match_type"],
+        "scope": scope,
         "notice": examples["notice"],
     }
     return examples["cases"], source
@@ -267,6 +274,6 @@ def rank_lawyers(
         "limitations": [
             "Experience is not scored because the database has no verification status; reported profile experience is not verified.",
             "Relevant case history is not scored because the historical dataset has no lawyer IDs and no reliable case-to-lawyer links.",
-            "Sample/demo profile status is included in results; it is not evidence of advocate credentials.",
+            "Imported profile status is included in results; it is not evidence of advocate credentials.",
         ],
     }

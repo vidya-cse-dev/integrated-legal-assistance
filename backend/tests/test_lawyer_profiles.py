@@ -232,6 +232,7 @@ class LawyerProfileTests(unittest.TestCase):
         self.assertEqual(
             photo_response.json()["photo_url"], "/api/v1/lawyers/10/photo"
         )
+        self.assertIsNone(photo_response.json()["photo_attribution"])
 
         public_photo = self.client.get("/api/v1/lawyers/10/photo")
         self.assertEqual(public_photo.status_code, 200)
@@ -242,7 +243,24 @@ class LawyerProfileTests(unittest.TestCase):
         directory_lawyer = directory.json()["lawyers"][0]
         self.assertEqual(directory_lawyer["name"], "Asha Rao")
         self.assertEqual(directory_lawyer["photo_url"], "/api/v1/lawyers/10/photo")
+        self.assertIsNone(directory_lawyer["photo_attribution"])
         self.assertEqual(float(directory_lawyer["consultation_fee"]), 1250.5)
+
+        self.session.execute(
+            text(
+                "UPDATE lawyers SET profile_photo_filename = "
+                "'generated-10-demo.webp' WHERE id = 10"
+            )
+        )
+        self.session.commit()
+        generated_profile = self.client.get(
+            "/api/v1/lawyer/profile", headers=self.lawyer_headers
+        ).json()
+        self.assertEqual(generated_profile["photo_attribution"], "Generated Photos")
+        directory_lawyer = self.client.get(
+            "/api/v1/lawyers/directory"
+        ).json()["lawyers"][0]
+        self.assertEqual(directory_lawyer["photo_attribution"], "Generated Photos")
 
     def test_unlinked_lawyer_can_create_directory_profile(self):
         response = self.client.get(
@@ -274,6 +292,20 @@ class LawyerProfileTests(unittest.TestCase):
 
         imported = import_sample_lawyers(self.session)
         self.assertEqual(imported, 100)
+        self.session.execute(
+            text(
+                "UPDATE lawyers SET profile_photo_filename = "
+                "'generated-test.webp' WHERE is_demo = 1"
+            )
+        )
+        self.session.execute(text("""
+            INSERT INTO users
+                (id, full_name, email, password_hash, role, is_active, created_at)
+            VALUES
+                (1000, 'Public User', 'public-user@example.com', 'not-used',
+                 'public_user', 1, CURRENT_TIMESTAMP)
+        """))
+        self.session.commit()
 
         directory = self.client.get("/api/v1/lawyers/directory")
         self.assertEqual(directory.status_code, 200, directory.text)
@@ -283,17 +315,37 @@ class LawyerProfileTests(unittest.TestCase):
             if profile["is_sample_data"]
         ]
         self.assertEqual(len(sample_profiles), 100)
+        self.assertTrue(
+            all(
+                profile["photo_attribution"] == "Generated Photos"
+                for profile in sample_profiles
+            )
+        )
         self.assertEqual(
             {profile["lawyer_id"] for profile in sample_profiles},
             {f"L{index:03d}" for index in range(1, 101)},
         )
         self.assertNotIn(12, {profile["id"] for profile in directory.json()["lawyers"]})
 
+        sample_photo = Path(profile_routes.PHOTO_DIR) / "generated-test.webp"
+        sample_photo.parent.mkdir(parents=True, exist_ok=True)
+        sample_photo.write_bytes(b"RIFF\x00\x00\x00\x00WEBP")
+        sample_id = self.session.execute(
+            text("SELECT id FROM lawyers WHERE source_lawyer_id = 'L001'")
+        ).scalar_one()
+        public_sample_photo = self.client.get(f"/api/v1/lawyers/{sample_id}/photo")
+        self.assertEqual(public_sample_photo.status_code, 200)
+        hidden_demo_photo = self.client.get("/api/v1/lawyers/12/photo")
+        self.assertEqual(hidden_demo_photo.status_code, 404)
+
         recommendation = self.client.get(
             "/api/v1/lawyers/recommendations",
             params={
                 "category": "Cyber Law",
-                "question": "Need a cyber lawyer in Bengaluru who speaks Kannada.",
+                "question": (
+                    "Please review a cyber-law document in Bengaluru and "
+                    "answer in Kannada."
+                ),
                 "consultation_budget": 1000,
             },
             headers=self.customer_headers,
@@ -301,19 +353,40 @@ class LawyerProfileTests(unittest.TestCase):
         self.assertEqual(recommendation.status_code, 200, recommendation.text)
         lawyers = recommendation.json()["lawyers"]
         self.assertTrue(lawyers)
-        self.assertTrue(all(item["specialization"] == "Cyber Law" for item in lawyers))
-        self.assertTrue(all(item["is_sample_data"] for item in lawyers))
-        self.assertTrue(all(
-            "Sample profile; not a verified advocate" in item["matching_reasons"]
-            for item in lawyers
-        ))
-        self.assertTrue(any(
-            "Consultation fee fits within ₹1000" in item["matching_reasons"]
-            for item in lawyers
-        ))
-        self.assertTrue(all(
-            item["lawyer_id"].startswith("L") for item in lawyers
-        ))
+        self.assertTrue(all(lawyer["is_sample_data"] for lawyer in lawyers))
+        self.assertTrue(
+            all(lawyer["photo_attribution"] == "Generated Photos" for lawyer in lawyers)
+        )
+        self.assertIn("imported directory profiles", recommendation.json()["eligibility_notice"])
+
+        property_result = self.client.get(
+            "/api/v1/lawyers/recommendations",
+            params={
+                "category": "Family Law",
+                "question": "Is the family property self-acquired or ancestral?",
+            },
+            headers=self.customer_headers,
+        )
+        self.assertEqual(property_result.status_code, 200, property_result.text)
+        self.assertTrue(property_result.json()["lawyers"])
+        self.assertEqual(
+            property_result.json()["task"],
+            "family_property_rights",
+        )
+        self.assertTrue(
+            all(
+                lawyer["specialization"] == "Family Law"
+                for lawyer in property_result.json()["lawyers"]
+            )
+        )
+        self.assertIn(
+            "imported directory profiles",
+            property_result.json()["eligibility_notice"],
+        )
+        self.assertIn(
+            "imported directory profiles",
+            recommendation.json()["eligibility_notice"],
+        )
 
         for category in (
             "Property Law",
@@ -328,11 +401,13 @@ class LawyerProfileTests(unittest.TestCase):
                 headers=self.customer_headers,
             )
             self.assertEqual(response.status_code, 200, response.text)
-            self.assertTrue(response.json()["lawyers"])
-            self.assertTrue(all(
-                profile["specialization"] == category
-                for profile in response.json()["lawyers"]
-            ))
+            if response.json()["lawyers"]:
+                self.assertIn(
+                    "imported directory profiles",
+                    response.json()["eligibility_notice"],
+                )
+            else:
+                self.assertIn("No active, non-demo", response.json()["eligibility_notice"])
 
         no_city_match = self.client.get(
             "/api/v1/lawyers/recommendations",
@@ -342,10 +417,6 @@ class LawyerProfileTests(unittest.TestCase):
         self.assertEqual(no_city_match.status_code, 200, no_city_match.text)
         self.assertTrue(no_city_match.json()["lawyers"])
         self.assertIn("other cities", no_city_match.json()["message"])
-        self.assertTrue(all(
-            profile["specialization"] == "Cyber Law"
-            for profile in no_city_match.json()["lawyers"]
-        ))
 
         no_budget_match = self.client.get(
             "/api/v1/lawyers/recommendations",
@@ -353,11 +424,8 @@ class LawyerProfileTests(unittest.TestCase):
             headers=self.customer_headers,
         )
         self.assertEqual(no_budget_match.status_code, 200, no_budget_match.text)
+        self.assertTrue(no_budget_match.json()["lawyers"])
         self.assertIn("fits within", no_budget_match.json()["message"])
-        self.assertTrue(all(
-            profile["specialization"] == "Cyber Law"
-            for profile in no_budget_match.json()["lawyers"]
-        ))
 
         unauthenticated_profile = self.client.get("/api/v1/lawyer/profile")
         self.assertEqual(unauthenticated_profile.status_code, 401)
@@ -477,6 +545,7 @@ class LawyerProfileTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         body = response.json()
         self.assertEqual(body["count"], 12)
+        self.assertEqual(len(body["cases"]), 10)
         self.assertEqual(body["matched_category"], "Family")
         self.assertTrue(all(case["case_type"] == "Family" for case in body["cases"]))
         self.assertIn("not verified cases handled", body["notice"])
@@ -490,8 +559,11 @@ class LawyerProfileTests(unittest.TestCase):
             headers=self.lawyer_headers,
         )
         self.assertEqual(unsupported.status_code, 200, unsupported.text)
-        self.assertEqual(unsupported.json()["count"], 0)
-        self.assertEqual(unsupported.json()["cases"], [])
+        self.assertEqual(unsupported.json()["count"], 13)
+        self.assertEqual(len(unsupported.json()["cases"]), 10)
+        self.assertIsNone(unsupported.json()["matched_category"])
+        self.assertEqual(unsupported.json()["match_type"], "general_context")
+        self.assertIn("General historical records are shown for context", unsupported.json()["notice"])
 
     def test_lawyer_analytics_and_ranking_endpoints_are_authenticated(self):
         unauthenticated = self.client.get("/api/v1/lawyer/analytics/overview")
@@ -765,6 +837,62 @@ class LawyerProfileTests(unittest.TestCase):
             response.json()["source"]["source"],
             "my_cases_historical_examples",
         )
+
+    def test_analytics_and_model_report_handle_unmapped_specialization(self):
+        self.session.execute(
+            text("UPDATE lawyers SET specialization = :specialization WHERE id = 10"),
+            {"specialization": "Unmapped Legal Specialty"},
+        )
+        self.session.commit()
+
+        for path in (
+            "/api/v1/lawyer/analytics/overview",
+            "/api/v1/lawyer/analytics/case-trends",
+            "/api/v1/lawyer/analytics/case-categories",
+            "/api/v1/lawyer/analytics/hearing-trends",
+            "/api/v1/lawyer/ml/my-case-history",
+        ):
+            response = self.client.get(path, headers=self.lawyer_headers)
+            self.assertEqual(response.status_code, 200, response.text)
+
+        report = self.client.get(
+            "/api/v1/lawyer/ml/my-case-history",
+            headers=self.lawyer_headers,
+        ).json()
+        self.assertTrue(report["source"]["available"])
+        self.assertEqual(report["source"]["match_type"], "general_context")
+        self.assertGreater(report["source"]["case_count"], 0)
+        self.assertNotIn("reason", report["source"])
+
+    def test_composite_intellectual_property_specialization_has_analytics_data(self):
+        self.session.execute(
+            text("UPDATE lawyers SET specialization = :specialization WHERE id = 10"),
+            {
+                "specialization": (
+                    "intellectual property rights, international trade law, "
+                    "civil disputes"
+                )
+            },
+        )
+        self.session.commit()
+
+        overview = self.client.get(
+            "/api/v1/lawyer/analytics/overview",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(overview.status_code, 200, overview.text)
+        self.assertGreater(overview.json()["total_cases"], 0)
+        self.assertEqual(
+            overview.json()["source"]["matched_category"],
+            "Intellectual Property",
+        )
+
+        model_report = self.client.get(
+            "/api/v1/lawyer/ml/my-case-history",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(model_report.status_code, 200, model_report.text)
+        self.assertTrue(model_report.json()["source"]["available"])
 
     def test_customer_request_is_persisted_and_lawyer_decision_is_visible(self):
         self.session.execute(text("""

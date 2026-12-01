@@ -40,7 +40,7 @@ class PublicUserMLEvaluationTests(unittest.TestCase):
     def test_evaluation_saves_real_metrics_without_replacing_model(self):
         model_hash_before = hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest()
         questions, categories = load_dataset(DEFAULT_DATASET)
-        expected_test_size = int(len(questions) * TEST_SIZE)
+        expected_test_size = math.ceil(len(questions) * TEST_SIZE)
         expected_training_size = len(questions) - expected_test_size
 
         with tempfile.TemporaryDirectory() as directory:
@@ -53,6 +53,10 @@ class PublicUserMLEvaluationTests(unittest.TestCase):
             self.assertEqual(report["dataset"]["size"], len(questions))
             self.assertEqual(report["dataset"]["training_size"], expected_training_size)
             self.assertEqual(report["dataset"]["testing_size"], expected_test_size)
+            self.assertEqual(
+                report["dataset"]["provenance"],
+                "Synthetic starter examples; not real-world observations.",
+            )
             accuracy = report["models"][0]["accuracy"]
             self.assertTrue(math.isfinite(accuracy))
             self.assertGreaterEqual(accuracy, 0.0)

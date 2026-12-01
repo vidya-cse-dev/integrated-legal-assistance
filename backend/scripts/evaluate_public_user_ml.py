@@ -88,10 +88,7 @@ def evaluate_classifier(
         "dataset": {
             "path": dataset_name,
             "version": f"sha256:{dataset_version}",
-            "provenance": (
-                "Synthetic or augmented development examples configured for evaluation; "
-                "not real-world observations."
-            ),
+            "provenance": "Synthetic starter examples; not real-world observations.",
             "size": len(questions),
             "training_size": len(x_train),
             "testing_size": len(x_test),

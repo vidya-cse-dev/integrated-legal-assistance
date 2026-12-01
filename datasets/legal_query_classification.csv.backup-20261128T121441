@@ -1,0 +1,141 @@
+question,category,source
+"My landlord will not return the security deposit after I moved out.",Property Law,synthetic-starter
+"The owner is trying to evict me before my rental agreement ends.",Property Law,synthetic-starter
+"A neighbor moved the fence and is claiming part of my land.",Property Law,synthetic-starter
+"My apartment has serious repairs but the landlord refuses to fix them.",Property Law,synthetic-starter
+"Can a tenant challenge a sudden increase in monthly rent?",Property Law,synthetic-starter
+"The seller has not transferred the property title after receiving payment.",Property Law,synthetic-starter
+"My landlord entered the rented home without giving me notice.",Property Law,synthetic-starter
+"A builder delayed handing over the flat named in our sale agreement.",Property Law,synthetic-starter
+"Someone is occupying a plot that belongs to my family.",Property Law,synthetic-starter
+"The housing society is blocking access to my assigned parking space.",Property Law,synthetic-starter
+"I need help understanding a clause in my lease agreement.",Property Law,synthetic-starter
+"The property owner kept my deposit for damage that I did not cause.",Property Law,synthetic-starter
+"My co-owner wants to sell our inherited house without my agreement.",Property Law,synthetic-starter
+"A real estate agent misrepresented the boundaries of a plot.",Property Law,synthetic-starter
+"The landlord has disconnected water to force me out of the apartment.",Property Law,synthetic-starter
+"My home purchase deed contains the wrong plot number.",Property Law,synthetic-starter
+"Can I ask the court to stop construction across my property boundary?",Property Law,synthetic-starter
+"The tenant stopped paying rent and will not leave the house.",Property Law,synthetic-starter
+"The developer has not returned money after cancelling my flat booking.",Property Law,synthetic-starter
+"I received a notice disputing ownership of the land I purchased.",Property Law,synthetic-starter
+"My spouse and I are considering filing for divorce.",Family Law,synthetic-starter
+"My former partner is not following our child custody arrangement.",Family Law,synthetic-starter
+"How can I request maintenance for my child after separation?",Family Law,synthetic-starter
+"My family is pressuring me into a marriage I do not want.",Family Law,synthetic-starter
+"I want to understand the legal process for adopting a child.",Family Law,synthetic-starter
+"My spouse has taken our child to another city without agreement.",Family Law,synthetic-starter
+"My partner refuses to provide financial support after leaving home.",Family Law,synthetic-starter
+"We need help dividing assets during our divorce.",Family Law,synthetic-starter
+"I want to change the visitation schedule in a custody order.",Family Law,synthetic-starter
+"My marriage certificate has an incorrect date and needs correction.",Family Law,synthetic-starter
+"Can I ask for protection from repeated abuse by a family member?",Family Law,synthetic-starter
+"My parents are disputing who should care for my elderly grandmother.",Family Law,synthetic-starter
+"My ex-spouse has stopped paying court-ordered child support.",Family Law,synthetic-starter
+"How do I register a marriage performed under a customary ceremony?",Family Law,synthetic-starter
+"My spouse wants to take our children abroad during separation.",Family Law,synthetic-starter
+"I need advice about guardianship for my minor niece.",Family Law,synthetic-starter
+"My in-laws are keeping my personal belongings after I moved out.",Family Law,synthetic-starter
+"Can a family court review an earlier maintenance decision?",Family Law,synthetic-starter
+"My spouse is hiding shared assets during divorce proceedings.",Family Law,synthetic-starter
+"I need to establish legal parentage for my child.",Family Law,synthetic-starter
+"Someone stole my bicycle from outside the apartment.",Criminal Law,synthetic-starter
+"I was assaulted and want to report it to the police.",Criminal Law,synthetic-starter
+"Police have accused me of an offence and I need to ask about bail.",Criminal Law,synthetic-starter
+"A person threatened me with physical harm in the street.",Criminal Law,synthetic-starter
+"How can I file a police complaint about a robbery?",Criminal Law,synthetic-starter
+"I have been asked to attend court as a witness in a criminal case.",Criminal Law,synthetic-starter
+"Someone damaged my car intentionally during an argument.",Criminal Law,synthetic-starter
+"I received a summons related to a criminal investigation.",Criminal Law,synthetic-starter
+"A stranger broke into my shop and took cash.",Criminal Law,synthetic-starter
+"I need to understand what happens after an arrest.",Criminal Law,synthetic-starter
+"A person is blackmailing me with threats of violence.",Criminal Law,synthetic-starter
+"My neighbor hit me and I have a medical report.",Criminal Law,synthetic-starter
+"Can the police refuse to register my complaint about an assault?",Criminal Law,synthetic-starter
+"I was falsely accused of damaging public property.",Criminal Law,synthetic-starter
+"Someone took my phone from my bag without permission.",Criminal Law,synthetic-starter
+"I need help responding to a criminal court summons.",Criminal Law,synthetic-starter
+"A group threatened me while trying to take my vehicle.",Criminal Law,synthetic-starter
+"What should I do after witnessing a physical attack?",Criminal Law,synthetic-starter
+"My application for bail has been delayed by the court.",Criminal Law,synthetic-starter
+"A person entered my office and assaulted a coworker.",Criminal Law,synthetic-starter
+"My employer has not paid my salary for two months.",Employment Law,synthetic-starter
+"I was dismissed without being given a reason or notice.",Employment Law,synthetic-starter
+"My company refuses to pay overtime for weekend shifts.",Employment Law,synthetic-starter
+"My manager is withholding my final wages after I resigned.",Employment Law,synthetic-starter
+"I was asked to work without receiving the employment contract.",Employment Law,synthetic-starter
+"My employer has not deposited my retirement contributions.",Employment Law,synthetic-starter
+"The company reduced my pay without discussing it with me.",Employment Law,synthetic-starter
+"I was denied earned leave when my workplace policy allows it.",Employment Law,synthetic-starter
+"My supervisor keeps assigning duties outside my agreed job role.",Employment Law,synthetic-starter
+"I need help understanding a non-compete clause in my job contract.",Employment Law,synthetic-starter
+"My employer is refusing to issue an experience certificate.",Employment Law,synthetic-starter
+"I was terminated after reporting unsafe conditions at work.",Employment Law,synthetic-starter
+"My workplace has not paid the bonus listed in my offer letter.",Employment Law,synthetic-starter
+"A coworker is repeatedly harassing me at the office.",Employment Law,synthetic-starter
+"The company changed my work location without following my contract.",Employment Law,synthetic-starter
+"I am being pressured to resign instead of receiving severance.",Employment Law,synthetic-starter
+"My employer marked me absent while I was on approved medical leave.",Employment Law,synthetic-starter
+"How can I challenge an unfair performance-based termination?",Employment Law,synthetic-starter
+"My workplace refuses to provide payslips for the last year.",Employment Law,synthetic-starter
+"I need to report unpaid wages to the labour authority.",Employment Law,synthetic-starter
+"A shop refuses to replace a phone that stopped working under warranty.",Consumer Rights,synthetic-starter
+"The airline cancelled my ticket but will not issue a refund.",Consumer Rights,synthetic-starter
+"I was charged twice for one online purchase.",Consumer Rights,synthetic-starter
+"A repair service damaged my appliance and refuses to compensate me.",Consumer Rights,synthetic-starter
+"The product advertisement promised features that were not included.",Consumer Rights,synthetic-starter
+"My internet provider continued billing after I cancelled the plan.",Consumer Rights,synthetic-starter
+"A seller delivered a counterfeit item instead of the genuine product.",Consumer Rights,synthetic-starter
+"The bank charged a fee that was not disclosed when I opened the account.",Consumer Rights,synthetic-starter
+"A clinic charged me for a service that was never provided.",Consumer Rights,synthetic-starter
+"The delivery company lost my parcel and rejected my refund request.",Consumer Rights,synthetic-starter
+"My washing machine failed within days and the seller denied warranty service.",Consumer Rights,synthetic-starter
+"A travel company changed the package and refuses to return the difference.",Consumer Rights,synthetic-starter
+"The electricity company billed me for much more than my recorded usage.",Consumer Rights,synthetic-starter
+"I paid for a course that was cancelled and the provider will not refund me.",Consumer Rights,synthetic-starter
+"A subscription service made it difficult to cancel and kept taking payments.",Consumer Rights,synthetic-starter
+"The furniture I received is different from the item shown in the catalogue.",Consumer Rights,synthetic-starter
+"A seller refuses to honor the written return policy.",Consumer Rights,synthetic-starter
+"My insurance claim was rejected despite the policy covering the damage.",Consumer Rights,synthetic-starter
+"A mechanic charged for replacement parts that were never installed.",Consumer Rights,synthetic-starter
+"I want to complain about misleading charges on a mobile phone bill.",Consumer Rights,synthetic-starter
+"Someone is using my bank details without my permission.",Cyber Law,synthetic-starter
+"A scammer sent me a link and stole my online account password.",Cyber Law,synthetic-starter
+"My social media account was hacked and is sending messages to friends.",Cyber Law,synthetic-starter
+"I received a phishing email pretending to be from my bank.",Cyber Law,synthetic-starter
+"Someone posted my private photographs online without consent.",Cyber Law,synthetic-starter
+"My identity details were used to open an account I did not create.",Cyber Law,synthetic-starter
+"A stranger is threatening me through anonymous messages online.",Cyber Law,synthetic-starter
+"Money disappeared after I shared an OTP with a fake support caller.",Cyber Law,synthetic-starter
+"A website published my personal information without asking me.",Cyber Law,synthetic-starter
+"Someone created a fake profile using my name and photographs.",Cyber Law,synthetic-starter
+"My email was accessed from an unknown device and private files were copied.",Cyber Law,synthetic-starter
+"A person is stalking me through messaging apps and tracking links.",Cyber Law,synthetic-starter
+"I was tricked into sending money through a fraudulent UPI request.",Cyber Law,synthetic-starter
+"An online store copied my card number during a suspicious transaction.",Cyber Law,synthetic-starter
+"Someone is threatening to leak my private chat history.",Cyber Law,synthetic-starter
+"My child's gaming account was taken over by an unknown user.",Cyber Law,synthetic-starter
+"A fake job website collected my identity documents and then disappeared.",Cyber Law,synthetic-starter
+"My business database was accessed by an unauthorized person.",Cyber Law,synthetic-starter
+"I keep receiving abusive messages from a fake account.",Cyber Law,synthetic-starter
+"A fraudster used my digital wallet after stealing my login credentials.",Cyber Law,synthetic-starter
+"Where can I find a general overview of how civil courts work?",General,synthetic-starter
+"I need help understanding which kind of legal professional to contact.",General,synthetic-starter
+"What documents should I bring when I speak with a lawyer?",General,synthetic-starter
+"Can you explain the usual steps in a court case in simple language?",General,synthetic-starter
+"I have a legal question but I am not sure what area it belongs to.",General,synthetic-starter
+"How can I find free or low-cost legal aid in my area?",General,synthetic-starter
+"What is the difference between a legal notice and a court order?",General,synthetic-starter
+"I received an official letter and need help understanding the next steps.",General,synthetic-starter
+"How do I book an appointment with a lawyer for general advice?",General,synthetic-starter
+"Can you explain how mediation works for resolving a disagreement?",General,synthetic-starter
+"I want to know how to check the status of a case in court.",General,synthetic-starter
+"What should I do if I cannot understand a legal document?",General,synthetic-starter
+"Is there a way to get legal information in my preferred language?",General,synthetic-starter
+"I need general guidance about responding to an official notice.",General,synthetic-starter
+"How can I prepare for my first consultation with a lawyer?",General,synthetic-starter
+"Can you explain the difference between civil and criminal matters?",General,synthetic-starter
+"Where can I learn about the basic rights available to citizens?",General,synthetic-starter
+"I need help deciding what questions to ask during a legal consultation.",General,synthetic-starter
+"What are the normal steps for submitting paperwork to a court?",General,synthetic-starter
+"Please explain this legal process without assuming a specific case type.",General,synthetic-starter

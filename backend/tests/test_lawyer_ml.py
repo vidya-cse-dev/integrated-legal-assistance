@@ -78,6 +78,31 @@ class LawyerMLTests(unittest.TestCase):
             self.assertIn("mae_days", duration_metrics)
             self.assertIn("rmse_days", duration_metrics)
             self.assertIn("r2", duration_metrics)
+            self.assertIn(
+                duration_metrics["selected_model"],
+                {
+                    "RandomForestRegressor",
+                    "GradientBoostingRegressor",
+                    "DummyRegressor",
+                },
+            )
+            self.assertEqual(
+                duration_metrics["selection_metric"],
+                "training-only cross-validated MAE",
+            )
+            self.assertEqual(
+                set(duration_metrics["selection_cv_mae_days"]),
+                {
+                    "RandomForestRegressor",
+                    "GradientBoostingRegressor",
+                    "DummyRegressor",
+                },
+            )
+            self.assertEqual(
+                duration_metrics["beats_median_baseline"],
+                duration_metrics["mae_days"]
+                < duration_metrics["median_baseline"]["mae_days"],
+            )
             self.assertNotIn("decision_date", duration_metrics["features"])
             self.assertIn("feature_importance", duration_metrics)
 

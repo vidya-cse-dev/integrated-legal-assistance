@@ -30,7 +30,13 @@ from app.user.legal_query_classifier import (
     SUPPORTED_CATEGORIES,
 )
 
-DEFAULT_DATASET = PROJECT_ROOT / "datasets" / "legal_query_classification.csv"
+DEFAULT_DATASET = (
+    PROJECT_ROOT
+    / "datasets"
+    / "processed"
+    / "public_user"
+    / "legal_query_classification_augmented.csv"
+)
 DEFAULT_METRICS_DIRECTORY = PROJECT_ROOT / "backend" / "reports" / "public_user" / "classification"
 RANDOM_STATE = 42
 TEST_SIZE = 0.25
@@ -155,7 +161,9 @@ def train_and_evaluate(
     )
     metrics = {
         "dataset": dataset_name,
-        "dataset_provenance": "Synthetic starter examples; not real-world observations.",
+        "dataset_provenance": (
+            "Deduplicated synthetic development examples; not real-world observations."
+        ),
         "total_examples": len(questions),
         "training_examples": int(len(x_train)),
         "test_examples": int(len(x_test)),

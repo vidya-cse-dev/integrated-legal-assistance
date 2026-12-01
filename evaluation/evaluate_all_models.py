@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 import time
 from collections import Counter
@@ -24,7 +25,7 @@ from sklearn.base import clone
 from sklearn.cluster import KMeans
 from sklearn.compose import ColumnTransformer
 from sklearn.dummy import DummyRegressor
-from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
@@ -45,6 +46,7 @@ from sklearn.model_selection import (
     StratifiedKFold,
     TimeSeriesSplit,
     cross_validate,
+    cross_val_score,
     train_test_split,
 )
 from sklearn.pipeline import Pipeline
@@ -63,7 +65,7 @@ from app.lawyer.ml.category_model import (  # noqa: E402
 from app.lawyer.ml.duration_model import (  # noqa: E402
     DURATION_FEATURES,
     DURATION_TARGET,
-    _pipeline as lawyer_duration_pipeline,
+    select_duration_pipeline as lawyer_select_duration_pipeline,
 )
 from app.lawyer.ml.personal_history import (  # noqa: E402
     CATEGORY_FEATURES as PERSONAL_CATEGORY_FEATURES,
@@ -86,6 +88,8 @@ from app.lawyer.profile_routes import (  # noqa: E402
 from app.lawyer.analytics_routes import rank_lawyers as rank_lawyers_endpoint  # noqa: E402
 from app.services.court_ml import (  # noqa: E402
     REGRESSION_MODELS,
+    build_regression_pipeline,
+    regression_candidate_estimators,
     run_court_analyses,
 )
 from app.user.legal_query_classifier import (  # noqa: E402
@@ -107,7 +111,13 @@ RANDOM_STATE = 42
 TEST_SIZE = 0.2
 CV_SPLITS = 3
 CASE_DATASET = PROJECT_ROOT / "datasets" / "court" / "court_admin_historical_case_dataset.csv"
-LEGAL_QUERY_DATASET = PROJECT_ROOT / "datasets" / "legal_query_classification.csv"
+LEGAL_QUERY_DATASET = (
+    PROJECT_ROOT
+    / "datasets"
+    / "processed"
+    / "public_user"
+    / "legal_query_classification_augmented.csv"
+)
 INTENT_DATASET = PROJECT_ROOT / "datasets" / "raw" / "public_user" / "intent_classification_seed.csv"
 LAWYER_PROFILE_DATASET = PROJECT_ROOT / "datasets" / "sample_lawyers_100.csv"
 COURT_DURATION_MODEL = PROJECT_ROOT / "datasets" / "court" / "models" / "random_forest_duration.joblib"
@@ -321,11 +331,17 @@ def _save_candidate_model(
     *,
     training_rows: int,
 ) -> dict[str, Any]:
-    if not name.isidentifier():
-        raise ValueError(f"Invalid candidate artifact name: {name}")
+    safe_name = re.sub(r"[^A-Za-z0-9_]+", "_", name).strip("_")
+    if not safe_name:
+        raise ValueError("Candidate artifact name must contain a letter or digit.")
+    if safe_name[0].isdigit():
+        safe_name = f"model_{safe_name}"
+    if safe_name != name:
+        name_digest = hashlib.sha256(name.encode("utf-8")).hexdigest()[:8]
+        safe_name = f"{safe_name}_{name_digest}"
     model_dir = artifact_dir / "models"
     model_dir.mkdir(parents=True, exist_ok=True)
-    path = model_dir / f"{name}.joblib"
+    path = model_dir / f"{safe_name}.joblib"
     joblib.dump(
         {
             "pipeline": pipeline,
@@ -669,7 +685,10 @@ def _evaluate_public_legal_query(
             "Stratified 75/25 holdout; C selected with 3-fold stratified CV "
             "inside the training split; vectorizer fit on training data only."
         ),
-        provenance="140 synthetic starter examples; not real-world observations.",
+        provenance=(
+            f"{len(frame)} deduplicated synthetic development examples; "
+            "not real-world observations."
+        ),
         leakage={
             "test_rows_used_for_fit": False,
             "vectorizer_fit_on_training_only": True,
@@ -680,8 +699,8 @@ def _evaluate_public_legal_query(
             ),
         },
         limitations=[
-            "The seed dataset is synthetic and only measures the narrow authored examples.",
-            "The existing deployed artifact is fitted on all seed rows, so it is not used for this holdout score.",
+            "The augmented dataset is synthetic and may reflect generated wording patterns rather than real user questions.",
+            "The candidate is fitted on the training partition only; the deployed artifact is not used for this holdout score.",
             "A language translation stage and curated Indic-language rules are not evaluated by this English-only labeled set.",
         ],
     )
@@ -779,7 +798,10 @@ def _evaluate_public_legal_query(
         artifact_path=LEGAL_QUERY_MODEL_PATH,
         features=["curated keyword rules", "question (word and bigram TF-IDF)"],
         protocol="Same stratified holdout as base classifier; rule priority applied before training-fold-only Logistic Regression.",
-        provenance="140 synthetic starter examples; handwritten rules were tuned after seeing the seed examples.",
+        provenance=(
+            f"{len(frame)} deduplicated synthetic development examples; "
+            "handwritten rules were tuned after reviewing starter examples."
+        ),
         leakage={
             "test_rows_used_for_fit": False,
             "vectorizer_fit_on_training_only": True,
@@ -969,7 +991,7 @@ def _evaluate_lawyer_aggregate(
         x_train, x_test, y_train, y_test = train_test_split(
             x, y, test_size=TEST_SIZE, random_state=RANDOM_STATE
         )
-        pipeline = lawyer_duration_pipeline()
+        pipeline, selection = lawyer_select_duration_pipeline(x_train, y_train)
         started = time.perf_counter()
         pipeline.fit(x_train, y_train)
         training_seconds = time.perf_counter() - started
@@ -987,7 +1009,7 @@ def _evaluate_lawyer_aggregate(
         predictions = selected.predict(x_test)
         prediction_seconds = time.perf_counter() - started
         result = _regression_result(
-            name="Lawyer: aggregate case-duration Random Forest",
+            name="Lawyer: aggregate case-duration selected regressor",
             layer="Lawyer",
             purpose="Historical filing-to-disposal duration regression",
             y_train=y_train,
@@ -999,7 +1021,10 @@ def _evaluate_lawyer_aggregate(
             artifact_path=saved_path,
             features=DURATION_FEATURES,
             unit="days",
-            protocol="80/20 fixed-seed holdout; preprocessing fitted inside pipeline on training fold; 3-fold CV on eligible records.",
+            protocol=(
+                "80/20 fixed-seed holdout; estimator selected by 3-fold MAE "
+                "cross-validation on training rows only."
+            ),
             provenance=provenance,
             leakage={
                 "test_rows_used_for_fit": False,
@@ -1014,8 +1039,9 @@ def _evaluate_lawyer_aggregate(
                 "No lawyer-case links exist; do not interpret as lawyer-specific performance.",
             ],
         )
+        result["metrics"].update(selection)
         cv_summary = _cross_validate_regressor(
-            lawyer_duration_pipeline(), x_train, y_train, cv_rows, result["name"]
+            pipeline, x_train, y_train, cv_rows, result["name"]
         )
         result["metrics"].update(cv_summary)
         result.update(
@@ -1031,12 +1057,12 @@ def _evaluate_lawyer_aggregate(
         result["metrics"]["preprocessing_rows"] = preprocessing["rows_after_deduplication"]
         results.append(result)
         feature_rows.extend(
-            {"model": result["name"], **entry, "method": "random_forest_impurity"}
+            {"model": result["name"], **entry, "method": "tree_impurity"}
             for entry in _feature_importances(selected)
         )
     else:
         results.append({
-            "name": "Lawyer: aggregate case-duration Random Forest",
+            "name": "Lawyer: aggregate case-duration selected regressor",
             "layer": "Lawyer",
             "task": "regression",
             "purpose": "Historical filing-to-disposal duration regression",
@@ -1362,42 +1388,21 @@ def _evaluate_personal_history(
         )
 
 
-def _court_pipeline(features: Sequence[str], spec: dict[str, Any]) -> Pipeline:
+def _court_pipeline(
+    features: Sequence[str],
+    spec: dict[str, Any],
+    estimator: Any,
+) -> Pipeline:
     numeric_features = [
         name for name in features
         if name in spec["numeric"] or name in {"filing_year", "filing_month"}
     ]
     categorical_features = [name for name in features if name not in numeric_features]
-    transformers = []
-    if numeric_features:
-        from sklearn.impute import SimpleImputer
-
-        transformers.append((
-            "numeric",
-            Pipeline([("imputer", SimpleImputer(strategy="median"))]),
-            numeric_features,
-        ))
-    if categorical_features:
-        from sklearn.impute import SimpleImputer
-
-        transformers.append((
-            "categorical",
-            Pipeline([
-                ("imputer", SimpleImputer(strategy="most_frequent")),
-                ("encoder", OneHotEncoder(handle_unknown="ignore")),
-            ]),
-            categorical_features,
-        ))
-    return Pipeline([
-        ("preprocessor", ColumnTransformer(transformers)),
-        ("regressor", RandomForestRegressor(
-            n_estimators=100,
-            min_samples_leaf=2,
-            random_state=RANDOM_STATE,
-            n_jobs=-1,
-            max_features=1.0,
-        )),
-    ])
+    return build_regression_pipeline(
+        numeric_features,
+        categorical_features,
+        estimator,
+    )
 
 
 def _temporal_holdout(
@@ -1479,11 +1484,43 @@ def _evaluate_court_models(
             x_train, x_test, y_train, y_test = train_test_split(
                 x, y, test_size=TEST_SIZE, random_state=RANDOM_STATE
             )
-        pipeline = _court_pipeline(varying, spec)
+        candidates = regression_candidate_estimators()
+        selection_splitter = (
+            TimeSeriesSplit(n_splits=CV_SPLITS)
+            if time_aware
+            else KFold(
+                n_splits=min(CV_SPLITS, len(y_train)),
+                shuffle=True,
+                random_state=RANDOM_STATE,
+            )
+        )
+        selection_cv_mae = {
+            model_name: float(
+                -cross_val_score(
+                    _court_pipeline(varying, spec, estimator),
+                    x_train,
+                    y_train,
+                    cv=selection_splitter,
+                    scoring="neg_mean_absolute_error",
+                    n_jobs=1,
+                ).mean()
+            )
+            for model_name, estimator in candidates.items()
+        }
+        selected_model_name = min(selection_cv_mae, key=selection_cv_mae.get)
+        pipeline = _court_pipeline(
+            varying,
+            spec,
+            candidates[selected_model_name],
+        )
         started = time.perf_counter()
         pipeline.fit(x_train, y_train)
         training_seconds = time.perf_counter() - started
-        artifact_path = COURT_DURATION_MODEL if not time_aware else None
+        artifact_path = (
+            COURT_DURATION_MODEL
+            if not time_aware and selected_model_name == "RandomForestRegressor"
+            else None
+        )
         artifact = _load_pipeline_artifact(artifact_path) if artifact_path else None
         refit_prediction = pipeline.predict(x_test)
         artifact_matches_refit = False
@@ -1515,7 +1552,10 @@ def _evaluate_court_models(
         )
         leakage_risk = bool(leak_features)
         result = _regression_result(
-            name=f"Court: {key.replace('_', ' ')} Random Forest",
+            name=(
+                f"Court: {key.replace('_random_forest', '').replace('_', ' ')} "
+                f"{selected_model_name}"
+            ),
             layer="Court",
             purpose=(
                 "Exploratory duration estimate using historical activity fields"
@@ -1532,11 +1572,9 @@ def _evaluate_court_models(
             features=varying,
             unit=spec["unit"],
             protocol=(
-                (
-                    "Chronological holdout by filing_date; all test dates are on "
-                    f"or after {cutoff.date()}; expanding-window TimeSeriesSplit "
-                    "within the training period."
-                )
+                "Chronological holdout by filing_date; all test dates are on "
+                f"or after {cutoff.date()}; expanding-window TimeSeriesSplit "
+                "within the training period."
                 if time_aware
                 else (
                     "80/20 fixed-seed random holdout; preprocessing fitted on "
@@ -1570,8 +1608,15 @@ def _evaluate_court_models(
         result["metrics"]["saved_artifact_match"] = (
             artifact_matches_refit if artifact is not None else None
         )
+        result["metrics"].update(
+            {
+                "selected_model": selected_model_name,
+                "selection_metric": "training-only cross-validated MAE",
+                "selection_cv_mae_by_candidate": selection_cv_mae,
+            }
+        )
         cv_summary = _cross_validate_regressor(
-            _court_pipeline(varying, spec),
+            pipeline,
             x_train,
             y_train,
             cv_rows,
@@ -1591,7 +1636,7 @@ def _evaluate_court_models(
         )
         results.append(result)
         feature_rows.extend(
-            {"model": result["name"], **entry, "method": "random_forest_impurity"}
+            {"model": result["name"], **entry, "method": "tree_impurity"}
             for entry in _feature_importances(selected)
         )
 

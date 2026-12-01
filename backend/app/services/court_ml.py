@@ -6,10 +6,12 @@ import numpy as np
 import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.compose import ColumnTransformer
+from sklearn.dummy import DummyRegressor
+from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import KFold, cross_val_score, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
@@ -108,6 +110,60 @@ def _limited_frame(frame: pd.DataFrame) -> pd.DataFrame:
     return normalized.reset_index(drop=True)
 
 
+def build_regression_pipeline(
+    numeric_features: list[str],
+    categorical_features: list[str],
+    estimator: Any,
+) -> Pipeline:
+    transformers = []
+    if numeric_features:
+        transformers.append(
+            (
+                "numeric",
+                Pipeline([("imputer", SimpleImputer(strategy="median"))]),
+                numeric_features,
+            )
+        )
+    if categorical_features:
+        transformers.append(
+            (
+                "categorical",
+                Pipeline(
+                    [
+                        ("imputer", SimpleImputer(strategy="most_frequent")),
+                        ("encoder", OneHotEncoder(handle_unknown="ignore")),
+                    ]
+                ),
+                categorical_features,
+            )
+        )
+    return Pipeline(
+        [
+            ("preprocessor", ColumnTransformer(transformers)),
+            ("regressor", estimator),
+        ]
+    )
+
+
+def regression_candidate_estimators() -> dict[str, Any]:
+    return {
+        "RandomForestRegressor": RandomForestRegressor(
+            n_estimators=100,
+            min_samples_leaf=2,
+            random_state=RANDOM_STATE,
+            n_jobs=-1,
+        ),
+        "GradientBoostingRegressor": GradientBoostingRegressor(
+            loss="huber",
+            n_estimators=200,
+            max_depth=2,
+            learning_rate=0.05,
+            random_state=RANDOM_STATE,
+        ),
+        "DummyRegressor": DummyRegressor(strategy="median"),
+    }
+
+
 def _run_regression(frame: pd.DataFrame, key: str, spec: dict[str, Any]) -> dict[str, Any]:
     configured_features = spec["numeric"] + spec["categorical"]
     available_configured = [name for name in configured_features if name in frame]
@@ -148,6 +204,14 @@ def _run_regression(frame: pd.DataFrame, key: str, spec: dict[str, Any]) -> dict
     adaptive = features != configured_features
 
     working = frame[features + [target]].copy()
+    if "split" in frame:
+        working["_provided_split"] = (
+            frame.loc[working.index, "split"]
+            .astype("string")
+            .str.strip()
+            .str.casefold()
+            .fillna("")
+        )
     working[target] = pd.to_numeric(working[target], errors="coerce")
     working = working.replace([np.inf, -np.inf], np.nan).dropna(subset=[target])
     working = working[working[target] > 0]
@@ -171,79 +235,125 @@ def _run_regression(frame: pd.DataFrame, key: str, spec: dict[str, Any]) -> dict
     for column in categorical_features:
         X[column] = X[column].astype("string").fillna("Missing").astype(str)
 
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=RANDOM_STATE
+    split_labels = (
+        working["_provided_split"]
+        if "_provided_split" in working
+        else pd.Series("", index=working.index, dtype="string")
     )
-    transformers = []
-    if numeric_features:
-        transformers.append(
-            (
-                "numeric",
-                Pipeline([("imputer", SimpleImputer(strategy="median"))]),
-                numeric_features,
-            )
+    required_splits = {"train", "validation", "test"}
+    split_values = set(split_labels.astype(str))
+    use_provided_split = (
+        split_values == required_splits
+        and int(split_labels.eq("train").sum()) >= MIN_TRAINING_RECORDS
+        and int(split_labels.eq("validation").sum()) > 0
+        and int(split_labels.eq("test").sum()) > 0
+    )
+    if use_provided_split:
+        train_mask = split_labels.eq("train").to_numpy()
+        validation_mask = split_labels.eq("validation").to_numpy()
+        test_mask = split_labels.eq("test").to_numpy()
+        X_train, y_train = X.loc[train_mask], y.loc[train_mask]
+        X_validation, y_validation = X.loc[validation_mask], y.loc[validation_mask]
+        X_test, y_test = X.loc[test_mask], y.loc[test_mask]
+        fit_X = pd.concat([X_train, X_validation])
+        fit_y = pd.concat([y_train, y_validation])
+        selection_method = "provided_train_validation_test_split"
+    else:
+        X_train, X_test, y_train, y_test = train_test_split(
+            X, y, test_size=0.2, random_state=RANDOM_STATE
         )
-    if categorical_features:
-        transformers.append(
-            (
-                "categorical",
-                Pipeline(
-                    [
-                        ("imputer", SimpleImputer(strategy="most_frequent")),
-                        ("encoder", OneHotEncoder(handle_unknown="ignore")),
-                    ]
-                ),
-                categorical_features,
-            )
+        X_validation = pd.DataFrame(columns=X.columns)
+        y_validation = pd.Series(dtype=float)
+        fit_X, fit_y = X_train, y_train
+        selection_method = "3_fold_cross_validation_on_training_split"
+
+    candidates = regression_candidate_estimators()
+    selection_scores: dict[str, float] = {}
+    for model_name, estimator in candidates.items():
+        candidate = build_regression_pipeline(
+            numeric_features,
+            categorical_features,
+            estimator,
         )
-    model = Pipeline(
-        [
-            ("preprocessor", ColumnTransformer(transformers)),
-            (
-                "regressor",
-                RandomForestRegressor(
-                    n_estimators=100,
-                    min_samples_leaf=2,
+        if use_provided_split:
+            candidate.fit(X_train, y_train)
+            validation_predictions = candidate.predict(X_validation)
+            selection_scores[model_name] = float(
+                mean_absolute_error(y_validation, validation_predictions)
+            )
+        else:
+            folds = min(3, len(y_train))
+            cv_scores = cross_val_score(
+                candidate,
+                X_train,
+                y_train,
+                cv=KFold(
+                    n_splits=folds,
+                    shuffle=True,
                     random_state=RANDOM_STATE,
-                    n_jobs=-1,
                 ),
-            ),
-        ]
+                scoring="neg_mean_absolute_error",
+                n_jobs=1,
+            )
+            selection_scores[model_name] = float(-cv_scores.mean())
+
+    selected_name = min(selection_scores, key=selection_scores.get)
+    model = build_regression_pipeline(
+        numeric_features,
+        categorical_features,
+        candidates[selected_name],
     )
-    model.fit(X_train, y_train)
+    model.fit(fit_X, fit_y)
     predictions = model.predict(X_test)
-    baseline_prediction = float(y_train.mean())
+    median_baseline = float(fit_y.median())
+    median_baseline_predictions = np.full(len(y_test), median_baseline)
+    mean_baseline_predictions = np.full(len(y_test), float(fit_y.mean()))
+    median_baseline_mae = float(
+        mean_absolute_error(y_test, median_baseline_predictions)
+    )
+    beats_median_baseline = (
+        float(mean_absolute_error(y_test, predictions)) < median_baseline_mae
+    )
+    evaluation_message = (
+        f"Selected {selected_name} by {selection_method.replace('_', ' ')}. "
+        f"Held-out MAE {'beat' if beats_median_baseline else 'did not beat'} "
+        "the training median baseline."
+    )
     return {
         "key": key,
         "status": "ran",
         "records": len(working),
-        "message": (
-            (
-                "Adapted evaluation using available case fields. "
-                + (
-                    "This does not use or reproduce the separately trained Justice-source model. "
+        "message": " ".join(
+            part for part in (
+                "Adapted evaluation using available case fields." if adaptive else "",
+                (
+                    "This does not use or reproduce the separately trained "
+                    "Justice-source model."
                     if key == "justice_duration"
                     else ""
-                )
-            )
-            if adaptive
-            else ""
-        ) + (
-            f"Evaluated on a held-out test split in {spec['unit']}. "
-            "This is a historical duration estimate, not a prediction of remaining time "
-            "for an active case."
+                ),
+                evaluation_message,
+                f"Evaluated in {spec['unit']}; this estimates historical total duration, "
+                "not remaining time for an active case.",
+            ) if part
         ),
         "metrics": {
-            "training_records": len(X_train),
+            "training_records": len(fit_X),
+            "selection_training_records": len(X_train),
+            "selection_validation_records": (
+                len(X_validation) if use_provided_split else None
+            ),
             "testing_records": len(X_test),
             "features_used": ", ".join(features),
+            "estimator": selected_name,
+            "selection_method": selection_method,
+            "selection_mae_by_candidate": selection_scores,
             "mae": round(float(mean_absolute_error(y_test, predictions)), 3),
             "rmse": round(float(np.sqrt(mean_squared_error(y_test, predictions))), 3),
             "r2": round(float(r2_score(y_test, predictions)), 3),
-            "mean_baseline_mae": round(
-                float(mean_absolute_error(y_test, np.full(len(y_test), baseline_prediction))),
-                3,
-            ),
+            "mean_baseline_mae": round(float(mean_absolute_error(y_test, mean_baseline_predictions)), 3),
+            "median_baseline_mae": round(median_baseline_mae, 3),
+            "beats_median_baseline": beats_median_baseline,
             "unit": spec["unit"],
         },
         "data": [],

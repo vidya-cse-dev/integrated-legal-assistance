@@ -1000,16 +1000,16 @@
       "ran": "Ran"
     },
     "models": {
-      "duration_random_forest": "Random Forest — case duration",
-      "filing_time_random_forest": "Random Forest — filing time",
+      "duration_random_forest": "Cross-validated estimate — case duration",
+      "filing_time_random_forest": "Cross-validated estimate — filing time",
       "justice_duration": "Justice duration model",
       "kmeans": "K-Means clustering",
       "time_series": "Time-series analysis",
       "correlation": "Correlation analysis"
     },
     "modelDetails": {
-      "duration_random_forest": "Historical report: R² {{r2}} across {{records}} eligible training rows. No live predictions are generated.",
-      "filing_time_random_forest": "Historical performance was below its mean baseline across {{records}} eligible rows. No live predictions are generated.",
+      "duration_random_forest": "On-demand comparison of Random Forest, Gradient Boosting, and a median baseline; no model is saved.",
+      "filing_time_random_forest": "On-demand comparison using filing-time fields and a median baseline; no model is saved.",
       "justice_duration": "Blocked: required training input {{input}} is missing.",
       "kmeans": "Blocked: {{input}} is unavailable, so no reproducible clusters are generated.",
       "time_series": "A prior report exists, but current analysis is blocked because {{input}} is missing. The live chart is descriptive, not a forecast.",

@@ -6,9 +6,10 @@ from typing import Any
 import joblib
 import pandas as pd
 from sklearn.compose import ColumnTransformer
-from sklearn.ensemble import RandomForestRegressor
+from sklearn.dummy import DummyRegressor
+from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
 from sklearn.impute import SimpleImputer
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import KFold, cross_val_score, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 
@@ -31,7 +32,7 @@ DURATION_FEATURES = (
 RANDOM_STATE = 42
 
 
-def _pipeline() -> Pipeline:
+def _pipeline(estimator: Any | None = None) -> Pipeline:
     preprocessor = ColumnTransformer(
         transformers=[
             (
@@ -63,7 +64,9 @@ def _pipeline() -> Pipeline:
             ("preprocessor", preprocessor),
             (
                 "model",
-                RandomForestRegressor(
+                estimator
+                if estimator is not None
+                else RandomForestRegressor(
                     n_estimators=300,
                     min_samples_leaf=3,
                     max_features=1.0,
@@ -73,6 +76,53 @@ def _pipeline() -> Pipeline:
             ),
         ]
     )
+
+
+def select_duration_pipeline(
+    features: pd.DataFrame,
+    target: pd.Series,
+) -> tuple[Pipeline, dict[str, Any]]:
+    candidates = {
+        "RandomForestRegressor": RandomForestRegressor(
+            n_estimators=300,
+            min_samples_leaf=3,
+            max_features=1.0,
+            n_jobs=-1,
+            random_state=RANDOM_STATE,
+        ),
+        "GradientBoostingRegressor": GradientBoostingRegressor(
+            loss="huber",
+            n_estimators=200,
+            max_depth=2,
+            learning_rate=0.05,
+            random_state=RANDOM_STATE,
+        ),
+        "DummyRegressor": DummyRegressor(strategy="median"),
+    }
+    splitter = KFold(
+        n_splits=min(3, len(target)),
+        shuffle=True,
+        random_state=RANDOM_STATE,
+    )
+    cv_mae = {
+        name: float(
+            -cross_val_score(
+                _pipeline(estimator),
+                features,
+                target,
+                cv=splitter,
+                scoring="neg_mean_absolute_error",
+                n_jobs=1,
+            ).mean()
+        )
+        for name, estimator in candidates.items()
+    }
+    selected_name = min(cv_mae, key=cv_mae.get)
+    return _pipeline(candidates[selected_name]), {
+        "selected_model": selected_name,
+        "selection_metric": "training-only cross-validated MAE",
+        "selection_cv_mae_days": cv_mae,
+    }
 
 
 def train_duration_model(
@@ -99,15 +149,19 @@ def train_duration_model(
         random_state=RANDOM_STATE,
     )
 
-    pipeline = _pipeline()
+    pipeline, selection = select_duration_pipeline(x_train, y_train)
     pipeline.fit(x_train, y_train)
     predictions = pipeline.predict(x_test)
 
     baseline_prediction = [float(y_train.median())] * len(y_test)
     metrics = regression_metrics(y_test, predictions)
     metrics["median_baseline"] = regression_metrics(y_test, baseline_prediction)
+    metrics["beats_median_baseline"] = (
+        metrics["mae_days"] < metrics["median_baseline"]["mae_days"]
+    )
     metrics["test_rows"] = int(len(y_test))
     metrics["training_rows"] = int(len(y_train))
+    metrics.update(selection)
     metrics["target_unit"] = "days"
     metrics["target_definition"] = (
         "decision/disposal date minus filing date; only resolved cases with "
@@ -145,11 +199,13 @@ def train_duration_model(
             "target": DURATION_TARGET,
             "target_unit": "days",
             "random_state": RANDOM_STATE,
-            "model_type": "RandomForestRegressor",
+            "model_type": selection["selected_model"],
+            "prediction_ready": metrics["beats_median_baseline"],
             "evaluation": {
                 "mae_days": metrics["mae_days"],
                 "rmse_days": metrics["rmse_days"],
                 "r2": metrics["r2"],
+                "beats_median_baseline": metrics["beats_median_baseline"],
                 "evaluation_note": metrics["evaluation_note"],
             },
         },

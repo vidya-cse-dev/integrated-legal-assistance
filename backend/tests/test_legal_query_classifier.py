@@ -303,7 +303,7 @@ class LegalQueryClassifierTests(unittest.TestCase):
             patch.object(
                 legalchat_route.jwt,
                 "decode",
-                return_value={"sub": "73"},
+                return_value={"sub": "73", "role": "public_user"},
             ),
             patch.object(
                 legalchat_route,

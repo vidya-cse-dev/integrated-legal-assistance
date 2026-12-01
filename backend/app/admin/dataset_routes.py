@@ -55,17 +55,25 @@ INGESTION_PREVIEW_ROWS = 10
 COURT_MODEL_INVENTORY = [
     {
         "key": "duration_random_forest",
-        "artifact_status": "historical",
-        "execution_status": "not_run",
-        "training_records": 506,
-        "r2": -0.107,
+        "artifact_status": "on_demand_not_persisted",
+        "execution_status": "candidate_selection_on_dataset",
+        "candidate_algorithms": [
+            "RandomForestRegressor",
+            "GradientBoostingRegressor",
+            "DummyRegressor",
+        ],
+        "selection_metric": "training-only cross-validated MAE",
     },
     {
         "key": "filing_time_random_forest",
-        "artifact_status": "historical",
-        "execution_status": "not_run",
-        "training_records": 506,
-        "below_mean_baseline": True,
+        "artifact_status": "on_demand_not_persisted",
+        "execution_status": "candidate_selection_on_dataset",
+        "candidate_algorithms": [
+            "RandomForestRegressor",
+            "GradientBoostingRegressor",
+            "DummyRegressor",
+        ],
+        "selection_metric": "training-only cross-validated MAE",
     },
     {
         "key": "justice_duration",

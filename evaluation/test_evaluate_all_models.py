@@ -8,6 +8,7 @@ from sklearn.pipeline import Pipeline
 
 from evaluation.evaluate_all_models import (
     _cross_validate_classifier,
+    _save_candidate_model,
     _temporal_holdout,
 )
 
@@ -82,6 +83,20 @@ def test_temporal_holdout_keeps_equal_dates_in_the_same_partition():
     assert frame.loc[train_indices, "filing_date"].max() < cutoff
     assert frame.loc[test_indices, "filing_date"].min() >= cutoff
     assert not set(train_indices).intersection(test_indices)
+
+
+def test_candidate_model_sanitizes_specialization_names(tmp_path):
+    result = _save_candidate_model(
+        tmp_path,
+        "lawyer_personal_intellectual_property_rights,_international_trade_law",
+        {},
+        training_rows=10,
+    )
+
+    model_path = next((tmp_path / "models").glob("*.joblib"))
+    assert model_path.is_file()
+    assert "," not in model_path.name
+    assert result["candidate_artifact_path"].endswith(model_path.name)
 
 
 def test_intent_inventory_matches_source_dataset():

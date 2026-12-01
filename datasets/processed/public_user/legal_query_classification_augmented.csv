@@ -1,0 +1,685 @@
+question,category,source_name,review_status
+My landlord will not return the security deposit after I moved out.,Property Law,original_starter,synthetic_not_expert_verified
+The owner is trying to evict me before my rental agreement ends.,Property Law,original_starter,synthetic_not_expert_verified
+A neighbor moved the fence and is claiming part of my land.,Property Law,original_starter,synthetic_not_expert_verified
+My apartment has serious repairs but the landlord refuses to fix them.,Property Law,original_starter,synthetic_not_expert_verified
+Can a tenant challenge a sudden increase in monthly rent?,Property Law,original_starter,synthetic_not_expert_verified
+The seller has not transferred the property title after receiving payment.,Property Law,original_starter,synthetic_not_expert_verified
+My landlord entered the rented home without giving me notice.,Property Law,original_starter,synthetic_not_expert_verified
+A builder delayed handing over the flat named in our sale agreement.,Property Law,original_starter,synthetic_not_expert_verified
+Someone is occupying a plot that belongs to my family.,Property Law,original_starter,synthetic_not_expert_verified
+The housing society is blocking access to my assigned parking space.,Property Law,original_starter,synthetic_not_expert_verified
+I need help understanding a clause in my lease agreement.,Property Law,original_starter,synthetic_not_expert_verified
+The property owner kept my deposit for damage that I did not cause.,Property Law,original_starter,synthetic_not_expert_verified
+My co-owner wants to sell our inherited house without my agreement.,Property Law,original_starter,synthetic_not_expert_verified
+A real estate agent misrepresented the boundaries of a plot.,Property Law,original_starter,synthetic_not_expert_verified
+The landlord has disconnected water to force me out of the apartment.,Property Law,original_starter,synthetic_not_expert_verified
+My home purchase deed contains the wrong plot number.,Property Law,original_starter,synthetic_not_expert_verified
+Can I ask the court to stop construction across my property boundary?,Property Law,original_starter,synthetic_not_expert_verified
+The tenant stopped paying rent and will not leave the house.,Property Law,original_starter,synthetic_not_expert_verified
+The developer has not returned money after cancelling my flat booking.,Property Law,original_starter,synthetic_not_expert_verified
+I received a notice disputing ownership of the land I purchased.,Property Law,original_starter,synthetic_not_expert_verified
+My spouse and I are considering filing for divorce.,Family Law,original_starter,synthetic_not_expert_verified
+My former partner is not following our child custody arrangement.,Family Law,original_starter,synthetic_not_expert_verified
+How can I request maintenance for my child after separation?,Family Law,original_starter,synthetic_not_expert_verified
+My family is pressuring me into a marriage I do not want.,Family Law,original_starter,synthetic_not_expert_verified
+I want to understand the legal process for adopting a child.,Family Law,original_starter,synthetic_not_expert_verified
+My spouse has taken our child to another city without agreement.,Family Law,original_starter,synthetic_not_expert_verified
+My partner refuses to provide financial support after leaving home.,Family Law,original_starter,synthetic_not_expert_verified
+We need help dividing assets during our divorce.,Family Law,original_starter,synthetic_not_expert_verified
+I want to change the visitation schedule in a custody order.,Family Law,original_starter,synthetic_not_expert_verified
+My marriage certificate has an incorrect date and needs correction.,Family Law,original_starter,synthetic_not_expert_verified
+Can I ask for protection from repeated abuse by a family member?,Family Law,original_starter,synthetic_not_expert_verified
+My parents are disputing who should care for my elderly grandmother.,Family Law,original_starter,synthetic_not_expert_verified
+My ex-spouse has stopped paying court-ordered child support.,Family Law,original_starter,synthetic_not_expert_verified
+How do I register a marriage performed under a customary ceremony?,Family Law,original_starter,synthetic_not_expert_verified
+My spouse wants to take our children abroad during separation.,Family Law,original_starter,synthetic_not_expert_verified
+I need advice about guardianship for my minor niece.,Family Law,original_starter,synthetic_not_expert_verified
+My in-laws are keeping my personal belongings after I moved out.,Family Law,original_starter,synthetic_not_expert_verified
+Can a family court review an earlier maintenance decision?,Family Law,original_starter,synthetic_not_expert_verified
+My spouse is hiding shared assets during divorce proceedings.,Family Law,original_starter,synthetic_not_expert_verified
+I need to establish legal parentage for my child.,Family Law,original_starter,synthetic_not_expert_verified
+Someone stole my bicycle from outside the apartment.,Criminal Law,original_starter,synthetic_not_expert_verified
+I was assaulted and want to report it to the police.,Criminal Law,original_starter,synthetic_not_expert_verified
+Police have accused me of an offence and I need to ask about bail.,Criminal Law,original_starter,synthetic_not_expert_verified
+A person threatened me with physical harm in the street.,Criminal Law,original_starter,synthetic_not_expert_verified
+How can I file a police complaint about a robbery?,Criminal Law,original_starter,synthetic_not_expert_verified
+I have been asked to attend court as a witness in a criminal case.,Criminal Law,original_starter,synthetic_not_expert_verified
+Someone damaged my car intentionally during an argument.,Criminal Law,original_starter,synthetic_not_expert_verified
+I received a summons related to a criminal investigation.,Criminal Law,original_starter,synthetic_not_expert_verified
+A stranger broke into my shop and took cash.,Criminal Law,original_starter,synthetic_not_expert_verified
+I need to understand what happens after an arrest.,Criminal Law,original_starter,synthetic_not_expert_verified
+A person is blackmailing me with threats of violence.,Criminal Law,original_starter,synthetic_not_expert_verified
+My neighbor hit me and I have a medical report.,Criminal Law,original_starter,synthetic_not_expert_verified
+Can the police refuse to register my complaint about an assault?,Criminal Law,original_starter,synthetic_not_expert_verified
+I was falsely accused of damaging public property.,Criminal Law,original_starter,synthetic_not_expert_verified
+Someone took my phone from my bag without permission.,Criminal Law,original_starter,synthetic_not_expert_verified
+I need help responding to a criminal court summons.,Criminal Law,original_starter,synthetic_not_expert_verified
+A group threatened me while trying to take my vehicle.,Criminal Law,original_starter,synthetic_not_expert_verified
+What should I do after witnessing a physical attack?,Criminal Law,original_starter,synthetic_not_expert_verified
+My application for bail has been delayed by the court.,Criminal Law,original_starter,synthetic_not_expert_verified
+A person entered my office and assaulted a coworker.,Criminal Law,original_starter,synthetic_not_expert_verified
+My employer has not paid my salary for two months.,Employment Law,original_starter,synthetic_not_expert_verified
+I was dismissed without being given a reason or notice.,Employment Law,original_starter,synthetic_not_expert_verified
+My company refuses to pay overtime for weekend shifts.,Employment Law,original_starter,synthetic_not_expert_verified
+My manager is withholding my final wages after I resigned.,Employment Law,original_starter,synthetic_not_expert_verified
+I was asked to work without receiving the employment contract.,Employment Law,original_starter,synthetic_not_expert_verified
+My employer has not deposited my retirement contributions.,Employment Law,original_starter,synthetic_not_expert_verified
+The company reduced my pay without discussing it with me.,Employment Law,original_starter,synthetic_not_expert_verified
+I was denied earned leave when my workplace policy allows it.,Employment Law,original_starter,synthetic_not_expert_verified
+My supervisor keeps assigning duties outside my agreed job role.,Employment Law,original_starter,synthetic_not_expert_verified
+I need help understanding a non-compete clause in my job contract.,Employment Law,original_starter,synthetic_not_expert_verified
+My employer is refusing to issue an experience certificate.,Employment Law,original_starter,synthetic_not_expert_verified
+I was terminated after reporting unsafe conditions at work.,Employment Law,original_starter,synthetic_not_expert_verified
+My workplace has not paid the bonus listed in my offer letter.,Employment Law,original_starter,synthetic_not_expert_verified
+A coworker is repeatedly harassing me at the office.,Employment Law,original_starter,synthetic_not_expert_verified
+The company changed my work location without following my contract.,Employment Law,original_starter,synthetic_not_expert_verified
+I am being pressured to resign instead of receiving severance.,Employment Law,original_starter,synthetic_not_expert_verified
+My employer marked me absent while I was on approved medical leave.,Employment Law,original_starter,synthetic_not_expert_verified
+How can I challenge an unfair performance-based termination?,Employment Law,original_starter,synthetic_not_expert_verified
+My workplace refuses to provide payslips for the last year.,Employment Law,original_starter,synthetic_not_expert_verified
+I need to report unpaid wages to the labour authority.,Employment Law,original_starter,synthetic_not_expert_verified
+A shop refuses to replace a phone that stopped working under warranty.,Consumer Rights,original_starter,synthetic_not_expert_verified
+The airline cancelled my ticket but will not issue a refund.,Consumer Rights,original_starter,synthetic_not_expert_verified
+I was charged twice for one online purchase.,Consumer Rights,original_starter,synthetic_not_expert_verified
+A repair service damaged my appliance and refuses to compensate me.,Consumer Rights,original_starter,synthetic_not_expert_verified
+The product advertisement promised features that were not included.,Consumer Rights,original_starter,synthetic_not_expert_verified
+My internet provider continued billing after I cancelled the plan.,Consumer Rights,original_starter,synthetic_not_expert_verified
+A seller delivered a counterfeit item instead of the genuine product.,Consumer Rights,original_starter,synthetic_not_expert_verified
+The bank charged a fee that was not disclosed when I opened the account.,Consumer Rights,original_starter,synthetic_not_expert_verified
+A clinic charged me for a service that was never provided.,Consumer Rights,original_starter,synthetic_not_expert_verified
+The delivery company lost my parcel and rejected my refund request.,Consumer Rights,original_starter,synthetic_not_expert_verified
+My washing machine failed within days and the seller denied warranty service.,Consumer Rights,original_starter,synthetic_not_expert_verified
+A travel company changed the package and refuses to return the difference.,Consumer Rights,original_starter,synthetic_not_expert_verified
+The electricity company billed me for much more than my recorded usage.,Consumer Rights,original_starter,synthetic_not_expert_verified
+I paid for a course that was cancelled and the provider will not refund me.,Consumer Rights,original_starter,synthetic_not_expert_verified
+A subscription service made it difficult to cancel and kept taking payments.,Consumer Rights,original_starter,synthetic_not_expert_verified
+The furniture I received is different from the item shown in the catalogue.,Consumer Rights,original_starter,synthetic_not_expert_verified
+A seller refuses to honor the written return policy.,Consumer Rights,original_starter,synthetic_not_expert_verified
+My insurance claim was rejected despite the policy covering the damage.,Consumer Rights,original_starter,synthetic_not_expert_verified
+A mechanic charged for replacement parts that were never installed.,Consumer Rights,original_starter,synthetic_not_expert_verified
+I want to complain about misleading charges on a mobile phone bill.,Consumer Rights,original_starter,synthetic_not_expert_verified
+Someone is using my bank details without my permission.,Cyber Law,original_starter,synthetic_not_expert_verified
+A scammer sent me a link and stole my online account password.,Cyber Law,original_starter,synthetic_not_expert_verified
+My social media account was hacked and is sending messages to friends.,Cyber Law,original_starter,synthetic_not_expert_verified
+I received a phishing email pretending to be from my bank.,Cyber Law,original_starter,synthetic_not_expert_verified
+Someone posted my private photographs online without consent.,Cyber Law,original_starter,synthetic_not_expert_verified
+My identity details were used to open an account I did not create.,Cyber Law,original_starter,synthetic_not_expert_verified
+A stranger is threatening me through anonymous messages online.,Cyber Law,original_starter,synthetic_not_expert_verified
+Money disappeared after I shared an OTP with a fake support caller.,Cyber Law,original_starter,synthetic_not_expert_verified
+A website published my personal information without asking me.,Cyber Law,original_starter,synthetic_not_expert_verified
+Someone created a fake profile using my name and photographs.,Cyber Law,original_starter,synthetic_not_expert_verified
+My email was accessed from an unknown device and private files were copied.,Cyber Law,original_starter,synthetic_not_expert_verified
+A person is stalking me through messaging apps and tracking links.,Cyber Law,original_starter,synthetic_not_expert_verified
+I was tricked into sending money through a fraudulent UPI request.,Cyber Law,original_starter,synthetic_not_expert_verified
+An online store copied my card number during a suspicious transaction.,Cyber Law,original_starter,synthetic_not_expert_verified
+Someone is threatening to leak my private chat history.,Cyber Law,original_starter,synthetic_not_expert_verified
+My child's gaming account was taken over by an unknown user.,Cyber Law,original_starter,synthetic_not_expert_verified
+A fake job website collected my identity documents and then disappeared.,Cyber Law,original_starter,synthetic_not_expert_verified
+My business database was accessed by an unauthorized person.,Cyber Law,original_starter,synthetic_not_expert_verified
+I keep receiving abusive messages from a fake account.,Cyber Law,original_starter,synthetic_not_expert_verified
+A fraudster used my digital wallet after stealing my login credentials.,Cyber Law,original_starter,synthetic_not_expert_verified
+Where can I find a general overview of how civil courts work?,General,original_starter,synthetic_not_expert_verified
+I need help understanding which kind of legal professional to contact.,General,original_starter,synthetic_not_expert_verified
+What documents should I bring when I speak with a lawyer?,General,original_starter,synthetic_not_expert_verified
+Can you explain the usual steps in a court case in simple language?,General,original_starter,synthetic_not_expert_verified
+I have a legal question but I am not sure what area it belongs to.,General,original_starter,synthetic_not_expert_verified
+How can I find free or low-cost legal aid in my area?,General,original_starter,synthetic_not_expert_verified
+What is the difference between a legal notice and a court order?,General,original_starter,synthetic_not_expert_verified
+I received an official letter and need help understanding the next steps.,General,original_starter,synthetic_not_expert_verified
+How do I book an appointment with a lawyer for general advice?,General,original_starter,synthetic_not_expert_verified
+Can you explain how mediation works for resolving a disagreement?,General,original_starter,synthetic_not_expert_verified
+I want to know how to check the status of a case in court.,General,original_starter,synthetic_not_expert_verified
+What should I do if I cannot understand a legal document?,General,original_starter,synthetic_not_expert_verified
+Is there a way to get legal information in my preferred language?,General,original_starter,synthetic_not_expert_verified
+I need general guidance about responding to an official notice.,General,original_starter,synthetic_not_expert_verified
+How can I prepare for my first consultation with a lawyer?,General,original_starter,synthetic_not_expert_verified
+Can you explain the difference between civil and criminal matters?,General,original_starter,synthetic_not_expert_verified
+Where can I learn about the basic rights available to citizens?,General,original_starter,synthetic_not_expert_verified
+I need help deciding what questions to ask during a legal consultation.,General,original_starter,synthetic_not_expert_verified
+What are the normal steps for submitting paperwork to a court?,General,original_starter,synthetic_not_expert_verified
+Please explain this legal process without assuming a specific case type.,General,original_starter,synthetic_not_expert_verified
+please explain the procedure for land title dispute in india.,Property Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for tenant eviction?,Property Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to ancestral property partition?,Property Law,synthetic_generated,synthetic_unreviewed
+I need help with sale deed issue. What should I do?,Property Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with illegal property possession?,Property Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with boundary dispute?,Property Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about builder possession delay?,Property Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding land title dispute?,Property Law,synthetic_generated,synthetic_unreviewed
+I am facing tenant eviction and need to understand my options.,Property Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving ancestral property partition. Please guide me.,Property Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for sale deed issue in India.,Property Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for illegal property possession?,Property Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to boundary dispute?,Property Law,synthetic_generated,synthetic_unreviewed
+i need help with builder possession delay. what should i do?,Property Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with land title dispute?,Property Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with tenant eviction?,Property Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about ancestral property partition?,Property Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding sale deed issue?,Property Law,synthetic_generated,synthetic_unreviewed
+I am facing illegal property possession and need to understand my options.,Property Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving boundary dispute. Please guide me.,Property Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for builder possession delay in India.,Property Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for land title dispute?,Property Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to tenant eviction?,Property Law,synthetic_generated,synthetic_unreviewed
+I need help with ancestral property partition. What should I do?,Property Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with sale deed issue?,Property Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with illegal property possession?,Property Law,synthetic_generated,synthetic_unreviewed
+what legal steps can i take about boundary dispute?,Property Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding builder possession delay?,Property Law,synthetic_generated,synthetic_unreviewed
+I am facing land title dispute and need to understand my options.,Property Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving tenant eviction. Please guide me.,Property Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for ancestral property partition in India.,Property Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for sale deed issue?,Property Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to illegal property possession?,Property Law,synthetic_generated,synthetic_unreviewed
+I need help with boundary dispute. What should I do?,Property Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with builder possession delay?,Property Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with land title dispute?,Property Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about tenant eviction?,Property Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding ancestral property partition?,Property Law,synthetic_generated,synthetic_unreviewed
+I am facing sale deed issue and need to understand my options.,Property Law,synthetic_generated,synthetic_unreviewed
+i have an issue involving illegal property possession. please guide me.,Property Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for boundary dispute in India.,Property Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for builder possession delay?,Property Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to land title dispute?,Property Law,synthetic_generated,synthetic_unreviewed
+I need help with tenant eviction. What should I do?,Property Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with ancestral property partition?,Property Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with sale deed issue?,Property Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about illegal property possession?,Property Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding boundary dispute?,Property Law,synthetic_generated,synthetic_unreviewed
+I am facing builder possession delay and need to understand my options.,Property Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving land title dispute. Please guide me.,Property Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for tenant eviction in India.,Property Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for ancestral property partition?,Property Law,synthetic_generated,synthetic_unreviewed
+could you explain the process related to sale deed issue?,Property Law,synthetic_generated,synthetic_unreviewed
+I need help with illegal property possession. What should I do?,Property Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with boundary dispute?,Property Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with builder possession delay?,Property Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about land title dispute?,Property Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding tenant eviction?,Property Law,synthetic_generated,synthetic_unreviewed
+I am facing ancestral property partition and need to understand my options.,Property Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving sale deed issue. Please guide me.,Property Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for illegal property possession in India.,Property Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for boundary dispute?,Property Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to builder possession delay?,Property Law,synthetic_generated,synthetic_unreviewed
+I need help with land title dispute. What should I do?,Property Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with tenant eviction?,Property Law,synthetic_generated,synthetic_unreviewed
+where should i approach for help with ancestral property partition?,Property Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about sale deed issue?,Property Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding illegal property possession?,Property Law,synthetic_generated,synthetic_unreviewed
+I am facing boundary dispute and need to understand my options.,Property Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving builder possession delay. Please guide me.,Property Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving land title dispute. Pls guide me.,Property Law,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for ancestral property partition in India.,Property Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving ancestral property partition. Pls guide me.,Property Law,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for illegal property possession in India.,Property Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving illegal property possession. Pls guide me.,Property Law,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for builder possession delay in India.,Property Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving builder possession delay. Pls guide me.,Property Law,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for tenant eviction in India.,Property Law,synthetic_generated,synthetic_unreviewed
+what legal steps can i take about divorce procedure?,Family Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding child custody?,Family Law,synthetic_generated,synthetic_unreviewed
+I am facing spousal maintenance and need to understand my options.,Family Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving domestic violence protection. Please guide me.,Family Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for mutual consent divorce in India.,Family Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for marriage registration?,Family Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to guardianship?,Family Law,synthetic_generated,synthetic_unreviewed
+I need help with divorce procedure. What should I do?,Family Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with child custody?,Family Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with spousal maintenance?,Family Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about domestic violence protection?,Family Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding mutual consent divorce?,Family Law,synthetic_generated,synthetic_unreviewed
+I am facing marriage registration and need to understand my options.,Family Law,synthetic_generated,synthetic_unreviewed
+i have an issue involving guardianship. please guide me.,Family Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for divorce procedure in India.,Family Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for child custody?,Family Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to spousal maintenance?,Family Law,synthetic_generated,synthetic_unreviewed
+I need help with domestic violence protection. What should I do?,Family Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with mutual consent divorce?,Family Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with marriage registration?,Family Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about guardianship?,Family Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding divorce procedure?,Family Law,synthetic_generated,synthetic_unreviewed
+I am facing child custody and need to understand my options.,Family Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving spousal maintenance. Please guide me.,Family Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for domestic violence protection in India.,Family Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for mutual consent divorce?,Family Law,synthetic_generated,synthetic_unreviewed
+could you explain the process related to marriage registration?,Family Law,synthetic_generated,synthetic_unreviewed
+I need help with guardianship. What should I do?,Family Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with divorce procedure?,Family Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with child custody?,Family Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about spousal maintenance?,Family Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding domestic violence protection?,Family Law,synthetic_generated,synthetic_unreviewed
+I am facing mutual consent divorce and need to understand my options.,Family Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving marriage registration. Please guide me.,Family Law,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for guardianship in India.,Family Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for divorce procedure?,Family Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to child custody?,Family Law,synthetic_generated,synthetic_unreviewed
+I need help with spousal maintenance. What should I do?,Family Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with domestic violence protection?,Family Law,synthetic_generated,synthetic_unreviewed
+where should i approach for help with mutual consent divorce?,Family Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about marriage registration?,Family Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding guardianship?,Family Law,synthetic_generated,synthetic_unreviewed
+I am facing divorce procedure and need to understand my options.,Family Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving child custody. Please guide me.,Family Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for spousal maintenance in India.,Family Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for domestic violence protection?,Family Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to mutual consent divorce?,Family Law,synthetic_generated,synthetic_unreviewed
+I need help with marriage registration. What should I do?,Family Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with guardianship?,Family Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with divorce procedure?,Family Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about child custody?,Family Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding spousal maintenance?,Family Law,synthetic_generated,synthetic_unreviewed
+i am facing domestic violence protection and need to understand my options.,Family Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving mutual consent divorce. Please guide me.,Family Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for marriage registration in India.,Family Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for guardianship?,Family Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to divorce procedure?,Family Law,synthetic_generated,synthetic_unreviewed
+I need help with child custody. What should I do?,Family Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with spousal maintenance?,Family Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with domestic violence protection?,Family Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about mutual consent divorce?,Family Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding marriage registration?,Family Law,synthetic_generated,synthetic_unreviewed
+I am facing guardianship and need to understand my options.,Family Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving divorce procedure. Please guide me.,Family Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for child custody in India.,Family Law,synthetic_generated,synthetic_unreviewed
+how can i get legal assistance for spousal maintenance?,Family Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to domestic violence protection?,Family Law,synthetic_generated,synthetic_unreviewed
+I need help with mutual consent divorce. What should I do?,Family Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with marriage registration?,Family Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with guardianship?,Family Law,synthetic_generated,synthetic_unreviewed
+please explain the procedure for guardianship in india.,Family Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving guardianship. Pls guide me.,Family Law,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for child custody in India.,Family Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving child custody. Pls guide me.,Family Law,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for domestic violence protection in India.,Family Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving domestic violence protection. Pls guide me.,Family Law,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for marriage registration in India.,Family Law,synthetic_generated,synthetic_unreviewed
+please explain the procedure for bail application in india.,Criminal Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for theft complaint?,Criminal Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to fraud allegation?,Criminal Law,synthetic_generated,synthetic_unreviewed
+I need help with assault complaint. What should I do?,Criminal Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with FIR registration?,Criminal Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with criminal intimidation?,Criminal Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about anticipatory bail?,Criminal Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding bail application?,Criminal Law,synthetic_generated,synthetic_unreviewed
+I am facing theft complaint and need to understand my options.,Criminal Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving fraud allegation. Please guide me.,Criminal Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for assault complaint in India.,Criminal Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for FIR registration?,Criminal Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to criminal intimidation?,Criminal Law,synthetic_generated,synthetic_unreviewed
+i need help with anticipatory bail. what should i do?,Criminal Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with bail application?,Criminal Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with theft complaint?,Criminal Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about fraud allegation?,Criminal Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding assault complaint?,Criminal Law,synthetic_generated,synthetic_unreviewed
+I am facing FIR registration and need to understand my options.,Criminal Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving criminal intimidation. Please guide me.,Criminal Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for anticipatory bail in India.,Criminal Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for bail application?,Criminal Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to theft complaint?,Criminal Law,synthetic_generated,synthetic_unreviewed
+I need help with fraud allegation. What should I do?,Criminal Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with assault complaint?,Criminal Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with FIR registration?,Criminal Law,synthetic_generated,synthetic_unreviewed
+what legal steps can i take about criminal intimidation?,Criminal Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding anticipatory bail?,Criminal Law,synthetic_generated,synthetic_unreviewed
+I am facing bail application and need to understand my options.,Criminal Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving theft complaint. Please guide me.,Criminal Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for fraud allegation in India.,Criminal Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for assault complaint?,Criminal Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to FIR registration?,Criminal Law,synthetic_generated,synthetic_unreviewed
+I need help with criminal intimidation. What should I do?,Criminal Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with anticipatory bail?,Criminal Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with bail application?,Criminal Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about theft complaint?,Criminal Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding fraud allegation?,Criminal Law,synthetic_generated,synthetic_unreviewed
+I am facing assault complaint and need to understand my options.,Criminal Law,synthetic_generated,synthetic_unreviewed
+i have an issue involving fir registration. please guide me.,Criminal Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for criminal intimidation in India.,Criminal Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for anticipatory bail?,Criminal Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to bail application?,Criminal Law,synthetic_generated,synthetic_unreviewed
+I need help with theft complaint. What should I do?,Criminal Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with fraud allegation?,Criminal Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with assault complaint?,Criminal Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about FIR registration?,Criminal Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding criminal intimidation?,Criminal Law,synthetic_generated,synthetic_unreviewed
+I am facing anticipatory bail and need to understand my options.,Criminal Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving bail application. Please guide me.,Criminal Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for theft complaint in India.,Criminal Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for fraud allegation?,Criminal Law,synthetic_generated,synthetic_unreviewed
+could you explain the process related to assault complaint?,Criminal Law,synthetic_generated,synthetic_unreviewed
+I need help with FIR registration. What should I do?,Criminal Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with criminal intimidation?,Criminal Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with anticipatory bail?,Criminal Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about bail application?,Criminal Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding theft complaint?,Criminal Law,synthetic_generated,synthetic_unreviewed
+I am facing fraud allegation and need to understand my options.,Criminal Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving assault complaint. Please guide me.,Criminal Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for FIR registration in India.,Criminal Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for criminal intimidation?,Criminal Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to anticipatory bail?,Criminal Law,synthetic_generated,synthetic_unreviewed
+I need help with bail application. What should I do?,Criminal Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with theft complaint?,Criminal Law,synthetic_generated,synthetic_unreviewed
+where should i approach for help with fraud allegation?,Criminal Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about assault complaint?,Criminal Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding FIR registration?,Criminal Law,synthetic_generated,synthetic_unreviewed
+I am facing criminal intimidation and need to understand my options.,Criminal Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving anticipatory bail. Please guide me.,Criminal Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving bail application. Pls guide me.,Criminal Law,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for fraud allegation in India.,Criminal Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving fraud allegation. Pls guide me.,Criminal Law,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for FIR registration in India.,Criminal Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving FIR registration. Pls guide me.,Criminal Law,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for anticipatory bail in India.,Criminal Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving anticipatory bail. Pls guide me.,Criminal Law,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for theft complaint in India.,Criminal Law,synthetic_generated,synthetic_unreviewed
+what are my rights when dealing with unpaid salary?,Employment Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with wrongful termination?,Employment Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about workplace harassment?,Employment Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding provident fund claim?,Employment Law,synthetic_generated,synthetic_unreviewed
+I am facing notice period dispute and need to understand my options.,Employment Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving overtime wages. Please guide me.,Employment Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for maternity benefit in India.,Employment Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for unpaid salary?,Employment Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to wrongful termination?,Employment Law,synthetic_generated,synthetic_unreviewed
+I need help with workplace harassment. What should I do?,Employment Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with provident fund claim?,Employment Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with notice period dispute?,Employment Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about overtime wages?,Employment Law,synthetic_generated,synthetic_unreviewed
+can you guide me regarding maternity benefit?,Employment Law,synthetic_generated,synthetic_unreviewed
+I am facing unpaid salary and need to understand my options.,Employment Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving wrongful termination. Please guide me.,Employment Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for workplace harassment in India.,Employment Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for provident fund claim?,Employment Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to notice period dispute?,Employment Law,synthetic_generated,synthetic_unreviewed
+I need help with overtime wages. What should I do?,Employment Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with maternity benefit?,Employment Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with unpaid salary?,Employment Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about wrongful termination?,Employment Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding workplace harassment?,Employment Law,synthetic_generated,synthetic_unreviewed
+I am facing provident fund claim and need to understand my options.,Employment Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving notice period dispute. Please guide me.,Employment Law,synthetic_generated,synthetic_unreviewed
+please explain the procedure for overtime wages in india.,Employment Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for maternity benefit?,Employment Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to unpaid salary?,Employment Law,synthetic_generated,synthetic_unreviewed
+I need help with wrongful termination. What should I do?,Employment Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with workplace harassment?,Employment Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with provident fund claim?,Employment Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about notice period dispute?,Employment Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding overtime wages?,Employment Law,synthetic_generated,synthetic_unreviewed
+I am facing maternity benefit and need to understand my options.,Employment Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving unpaid salary. Please guide me.,Employment Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for wrongful termination in India.,Employment Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for workplace harassment?,Employment Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to provident fund claim?,Employment Law,synthetic_generated,synthetic_unreviewed
+i need help with notice period dispute. what should i do?,Employment Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with overtime wages?,Employment Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with maternity benefit?,Employment Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about unpaid salary?,Employment Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding wrongful termination?,Employment Law,synthetic_generated,synthetic_unreviewed
+I am facing workplace harassment and need to understand my options.,Employment Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving provident fund claim. Please guide me.,Employment Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for notice period dispute in India.,Employment Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for overtime wages?,Employment Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to maternity benefit?,Employment Law,synthetic_generated,synthetic_unreviewed
+I need help with unpaid salary. What should I do?,Employment Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with wrongful termination?,Employment Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with workplace harassment?,Employment Law,synthetic_generated,synthetic_unreviewed
+what legal steps can i take about provident fund claim?,Employment Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding notice period dispute?,Employment Law,synthetic_generated,synthetic_unreviewed
+I am facing overtime wages and need to understand my options.,Employment Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving maternity benefit. Please guide me.,Employment Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for unpaid salary in India.,Employment Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for wrongful termination?,Employment Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to workplace harassment?,Employment Law,synthetic_generated,synthetic_unreviewed
+I need help with provident fund claim. What should I do?,Employment Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with notice period dispute?,Employment Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with overtime wages?,Employment Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about maternity benefit?,Employment Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding unpaid salary?,Employment Law,synthetic_generated,synthetic_unreviewed
+I am facing wrongful termination and need to understand my options.,Employment Law,synthetic_generated,synthetic_unreviewed
+i have an issue involving workplace harassment. please guide me.,Employment Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for provident fund claim in India.,Employment Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for notice period dispute?,Employment Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to overtime wages?,Employment Law,synthetic_generated,synthetic_unreviewed
+I need help with maternity benefit. What should I do?,Employment Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving wrongful termination. Pls guide me.,Employment Law,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for provident fund claim in India.,Employment Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving provident fund claim. Pls guide me.,Employment Law,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for overtime wages in India.,Employment Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving overtime wages. Pls guide me.,Employment Law,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for unpaid salary in India.,Employment Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving unpaid salary. Pls guide me.,Employment Law,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for workplace harassment in India.,Employment Law,synthetic_generated,synthetic_unreviewed
+how can i get legal assistance for defective product refund?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to online order not delivered?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I need help with insurance claim rejection. What should I do?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with poor service complaint?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with misleading advertisement?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about warranty refusal?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding unauthorised bank charge?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I am facing defective product refund and need to understand my options.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I have an issue involving online order not delivered. Please guide me.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for insurance claim rejection in India.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for poor service complaint?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to misleading advertisement?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I need help with warranty refusal. What should I do?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+what are my rights when dealing with unauthorised bank charge?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with defective product refund?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about online order not delivered?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding insurance claim rejection?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I am facing poor service complaint and need to understand my options.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I have an issue involving misleading advertisement. Please guide me.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for warranty refusal in India.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for unauthorised bank charge?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to defective product refund?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I need help with online order not delivered. What should I do?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with insurance claim rejection?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with poor service complaint?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about misleading advertisement?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+can you guide me regarding warranty refusal?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I am facing unauthorised bank charge and need to understand my options.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I have an issue involving defective product refund. Please guide me.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for online order not delivered in India.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for insurance claim rejection?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to poor service complaint?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I need help with misleading advertisement. What should I do?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with warranty refusal?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with unauthorised bank charge?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about defective product refund?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding online order not delivered?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I am facing insurance claim rejection and need to understand my options.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I have an issue involving poor service complaint. Please guide me.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+please explain the procedure for misleading advertisement in india.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for warranty refusal?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to unauthorised bank charge?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I need help with defective product refund. What should I do?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with online order not delivered?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with insurance claim rejection?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about poor service complaint?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding misleading advertisement?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I am facing warranty refusal and need to understand my options.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I have an issue involving unauthorised bank charge. Please guide me.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for defective product refund in India.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for online order not delivered?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to insurance claim rejection?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+i need help with poor service complaint. what should i do?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with misleading advertisement?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with warranty refusal?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about unauthorised bank charge?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding defective product refund?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I am facing online order not delivered and need to understand my options.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I have an issue involving insurance claim rejection. Please guide me.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for poor service complaint in India.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for misleading advertisement?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to warranty refusal?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I need help with unauthorised bank charge. What should I do?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with defective product refund?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with online order not delivered?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+what legal steps can i take about insurance claim rejection?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding poor service complaint?,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I am facing misleading advertisement and need to understand my options.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I have an issue involving warranty refusal. Pls guide me.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for unauthorised bank charge in India.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for defective product refund in India.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I have an issue involving warranty refusal. Please guide me.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I have an issue involving defective product refund. Pls guide me.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for insurance claim rejection in India.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I have an issue involving insurance claim rejection. Pls guide me.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for misleading advertisement in India.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+I have an issue involving misleading advertisement. Pls guide me.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for unauthorised bank charge in India.,Consumer Rights,synthetic_generated,synthetic_unreviewed
+i have an issue involving upi payment fraud. please guide me.,Cyber Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for social media account hacking in India.,Cyber Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for identity theft?,Cyber Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to cyberstalking?,Cyber Law,synthetic_generated,synthetic_unreviewed
+I need help with phishing financial loss. What should I do?,Cyber Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with online impersonation?,Cyber Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with data privacy complaint?,Cyber Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about UPI payment fraud?,Cyber Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding social media account hacking?,Cyber Law,synthetic_generated,synthetic_unreviewed
+I am facing identity theft and need to understand my options.,Cyber Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving cyberstalking. Please guide me.,Cyber Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for phishing financial loss in India.,Cyber Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for online impersonation?,Cyber Law,synthetic_generated,synthetic_unreviewed
+could you explain the process related to data privacy complaint?,Cyber Law,synthetic_generated,synthetic_unreviewed
+I need help with UPI payment fraud. What should I do?,Cyber Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with social media account hacking?,Cyber Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with identity theft?,Cyber Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about cyberstalking?,Cyber Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding phishing financial loss?,Cyber Law,synthetic_generated,synthetic_unreviewed
+I am facing online impersonation and need to understand my options.,Cyber Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving data privacy complaint. Please guide me.,Cyber Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for UPI payment fraud in India.,Cyber Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for social media account hacking?,Cyber Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to identity theft?,Cyber Law,synthetic_generated,synthetic_unreviewed
+I need help with cyberstalking. What should I do?,Cyber Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with phishing financial loss?,Cyber Law,synthetic_generated,synthetic_unreviewed
+where should i approach for help with online impersonation?,Cyber Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about data privacy complaint?,Cyber Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding UPI payment fraud?,Cyber Law,synthetic_generated,synthetic_unreviewed
+I am facing social media account hacking and need to understand my options.,Cyber Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving identity theft. Please guide me.,Cyber Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for cyberstalking in India.,Cyber Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for phishing financial loss?,Cyber Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to online impersonation?,Cyber Law,synthetic_generated,synthetic_unreviewed
+I need help with data privacy complaint. What should I do?,Cyber Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with UPI payment fraud?,Cyber Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with social media account hacking?,Cyber Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about identity theft?,Cyber Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding cyberstalking?,Cyber Law,synthetic_generated,synthetic_unreviewed
+i am facing phishing financial loss and need to understand my options.,Cyber Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving online impersonation. Please guide me.,Cyber Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for data privacy complaint in India.,Cyber Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for UPI payment fraud?,Cyber Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to social media account hacking?,Cyber Law,synthetic_generated,synthetic_unreviewed
+I need help with identity theft. What should I do?,Cyber Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with cyberstalking?,Cyber Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with phishing financial loss?,Cyber Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about online impersonation?,Cyber Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding data privacy complaint?,Cyber Law,synthetic_generated,synthetic_unreviewed
+I am facing UPI payment fraud and need to understand my options.,Cyber Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving social media account hacking. Please guide me.,Cyber Law,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for identity theft in India.,Cyber Law,synthetic_generated,synthetic_unreviewed
+how can i get legal assistance for cyberstalking?,Cyber Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to phishing financial loss?,Cyber Law,synthetic_generated,synthetic_unreviewed
+I need help with online impersonation. What should I do?,Cyber Law,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with data privacy complaint?,Cyber Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with UPI payment fraud?,Cyber Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about social media account hacking?,Cyber Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding identity theft?,Cyber Law,synthetic_generated,synthetic_unreviewed
+I am facing cyberstalking and need to understand my options.,Cyber Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving phishing financial loss. Please guide me.,Cyber Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for online impersonation in India.,Cyber Law,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for data privacy complaint?,Cyber Law,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to UPI payment fraud?,Cyber Law,synthetic_generated,synthetic_unreviewed
+I need help with social media account hacking. What should I do?,Cyber Law,synthetic_generated,synthetic_unreviewed
+what are my rights when dealing with identity theft?,Cyber Law,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with cyberstalking?,Cyber Law,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about phishing financial loss?,Cyber Law,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding online impersonation?,Cyber Law,synthetic_generated,synthetic_unreviewed
+I am facing data privacy complaint and need to understand my options.,Cyber Law,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for identity theft in India.,Cyber Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving identity theft. Pls guide me.,Cyber Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving phishing financial loss. Pls guide me.,Cyber Law,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for data privacy complaint in India.,Cyber Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving data privacy complaint. Pls guide me.,Cyber Law,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for social media account hacking in India.,Cyber Law,synthetic_generated,synthetic_unreviewed
+I have an issue involving social media account hacking. Pls guide me.,Cyber Law,synthetic_generated,synthetic_unreviewed
+where should i approach for help with free legal aid?,General,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about checking court case status?,General,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding finding a district court?,General,synthetic_generated,synthetic_unreviewed
+I am facing documents for lawyer consultation and need to understand my options.,General,synthetic_generated,synthetic_unreviewed
+I have an issue involving filing a legal complaint. Please guide me.,General,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for court jurisdiction in India.,General,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for understanding a legal notice?,General,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to free legal aid?,General,synthetic_generated,synthetic_unreviewed
+I need help with checking court case status. What should I do?,General,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with finding a district court?,General,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with documents for lawyer consultation?,General,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about filing a legal complaint?,General,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding court jurisdiction?,General,synthetic_generated,synthetic_unreviewed
+i am facing understanding a legal notice and need to understand my options.,General,synthetic_generated,synthetic_unreviewed
+I have an issue involving free legal aid. Please guide me.,General,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for checking court case status in India.,General,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for finding a district court?,General,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to documents for lawyer consultation?,General,synthetic_generated,synthetic_unreviewed
+I need help with filing a legal complaint. What should I do?,General,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with court jurisdiction?,General,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with understanding a legal notice?,General,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about free legal aid?,General,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding checking court case status?,General,synthetic_generated,synthetic_unreviewed
+I am facing finding a district court and need to understand my options.,General,synthetic_generated,synthetic_unreviewed
+I have an issue involving documents for lawyer consultation. Please guide me.,General,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for filing a legal complaint in India.,General,synthetic_generated,synthetic_unreviewed
+how can i get legal assistance for court jurisdiction?,General,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to understanding a legal notice?,General,synthetic_generated,synthetic_unreviewed
+I need help with free legal aid. What should I do?,General,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with checking court case status?,General,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with finding a district court?,General,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about documents for lawyer consultation?,General,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding filing a legal complaint?,General,synthetic_generated,synthetic_unreviewed
+I am facing court jurisdiction and need to understand my options.,General,synthetic_generated,synthetic_unreviewed
+I have an issue involving understanding a legal notice. Pls guide me.,General,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for free legal aid in India.,General,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for checking court case status?,General,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to finding a district court?,General,synthetic_generated,synthetic_unreviewed
+I need help with documents for lawyer consultation. What should I do?,General,synthetic_generated,synthetic_unreviewed
+what are my rights when dealing with filing a legal complaint?,General,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with court jurisdiction?,General,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about understanding a legal notice?,General,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding free legal aid?,General,synthetic_generated,synthetic_unreviewed
+I am facing checking court case status and need to understand my options.,General,synthetic_generated,synthetic_unreviewed
+I have an issue involving finding a district court. Please guide me.,General,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for documents for lawyer consultation in India.,General,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for filing a legal complaint?,General,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to court jurisdiction?,General,synthetic_generated,synthetic_unreviewed
+I need help with understanding a legal notice. What should I do?,General,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with free legal aid?,General,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with checking court case status?,General,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about finding a district court?,General,synthetic_generated,synthetic_unreviewed
+can you guide me regarding documents for lawyer consultation?,General,synthetic_generated,synthetic_unreviewed
+I am facing filing a legal complaint and need to understand my options.,General,synthetic_generated,synthetic_unreviewed
+I have an issue involving court jurisdiction. Please guide me.,General,synthetic_generated,synthetic_unreviewed
+Please explain the procedure for understanding a legal notice in India.,General,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for free legal aid?,General,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to checking court case status?,General,synthetic_generated,synthetic_unreviewed
+I need help with finding a district court. What should I do?,General,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with documents for lawyer consultation?,General,synthetic_generated,synthetic_unreviewed
+Where should I approach for help with filing a legal complaint?,General,synthetic_generated,synthetic_unreviewed
+What legal steps can I take about court jurisdiction?,General,synthetic_generated,synthetic_unreviewed
+Can you guide me regarding understanding a legal notice?,General,synthetic_generated,synthetic_unreviewed
+I am facing free legal aid and need to understand my options.,General,synthetic_generated,synthetic_unreviewed
+I have an issue involving checking court case status. Please guide me.,General,synthetic_generated,synthetic_unreviewed
+please explain the procedure for finding a district court in india.,General,synthetic_generated,synthetic_unreviewed
+How can I get legal assistance for documents for lawyer consultation?,General,synthetic_generated,synthetic_unreviewed
+Could you explain the process related to filing a legal complaint?,General,synthetic_generated,synthetic_unreviewed
+I need help with court jurisdiction. What should I do?,General,synthetic_generated,synthetic_unreviewed
+What are my rights when dealing with understanding a legal notice?,General,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for checking court case status in India.,General,synthetic_generated,synthetic_unreviewed
+i have an issue involving understanding a legal notice. please guide me.,General,synthetic_generated,synthetic_unreviewed
+I have an issue involving checking court case status. Pls guide me.,General,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for documents for lawyer consultation in India.,General,synthetic_generated,synthetic_unreviewed
+I have an issue involving documents for lawyer consultation. Pls guide me.,General,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for court jurisdiction in India.,General,synthetic_generated,synthetic_unreviewed
+I have an issue involving court jurisdiction. Pls guide me.,General,synthetic_generated,synthetic_unreviewed
+Pls explain the procedure for free legal aid in India.,General,synthetic_generated,synthetic_unreviewed

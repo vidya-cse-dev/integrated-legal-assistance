@@ -87,6 +87,17 @@ receiving fabricated metrics. Install backend requirements first if needed:
 python -m pip install -r backend/requirements.txt
 ```
 
+Lawyer case-duration and Court/Admin regression analysis compare Random Forest
+and Gradient Boosting candidates with a median-prediction baseline, using
+training-only cross-validated MAE or a provided validation partition when the
+dataset includes train/validation/test splits. The test partition is reserved
+for final evaluation. Regression quality is not classification accuracy, and
+these generated or unverified datasets do not establish real-world
+performance. Candidate selection in the Court/Admin analysis is performed on
+demand and does not persist a newly trained model.
+Admin does not have a separate supervised prediction model; its dataset
+analytics endpoint uses the Court analysis suite.
+
 Omit `--as-of-date` to use the current date. Compatible case CSVs can be
 combined by repeating `--input <path>`; duplicate IDs with conflicting records
 are excluded rather than selected arbitrarily. The duration model derives days
@@ -448,12 +459,15 @@ real-world accuracy. The frontend waits until the question has been idle for
 650 ms and lets users change the category before requesting the existing
 Gemini legal response.
 
-The starter data is `datasets/legal_query_classification.csv`. All rows are
-synthetic development examples written for this project, not real-world data
-or legal advice. The small dataset is for demonstrating the pipeline only;
-metrics from its held-out split are not estimates of production accuracy.
-Improve and review the labeled data before relying on the model with real
-users.
+The classifier's current training data is
+`datasets/processed/public_user/legal_query_classification_augmented.csv`,
+which combines the original starter examples with supplied generated examples
+and removes exact duplicate questions. All rows are synthetic and
+unverified—not real-world data or legal advice. The original
+`datasets/legal_query_classification.csv` remains as the starter set. The
+augmented data demonstrates the pipeline but does not establish production
+accuracy; add reviewed, privacy-safe real questions before relying on the
+model with real users.
 
 Use Python 3.10 or newer. Install backend dependencies from the backend directory:
 
@@ -572,15 +586,17 @@ uses the same chat endpoint, retains the conversation in the browser, and
 sends at most its eight most recent plain-text turns as context. No chat
 history is persisted by this workflow.
 
-For the starter dataset (140 synthetic examples, 105 training and 35 held-out
-test examples, stratified by category, random seed 42), measured held-out
-accuracy is **0.686**, macro precision **0.676**, macro recall **0.686**, and
-macro F1 **0.665**. Per-class results and the confusion matrix are in
-`backend/reports/legal_query_classifier_metrics.json`. These results only
-measure a small synthetic dataset; they do not estimate real-world
-performance. Logistic Regression `predict_proba` values are model probabilities,
-not calibrated estimates of real-world correctness. The UI labels them as model
-probabilities and flags low values or close class scores for review.
+The augmented dataset has 684 unique exact question strings (97–98 per
+category). With a stratified 75/25 split and random seed 42, its held-out
+metrics are **97.08% accuracy**, **97.21% macro precision**, **97.05% macro
+recall**, and **97.06% macro F1** on 171 questions. The 3-fold training-only
+cross-validation macro F1 is **94.37%**. The report and confusion matrix are
+written under `backend/reports/public_user/classification/`. These are
+synthetic, exploratory results; paraphrase/template similarity may remain
+between partitions, so they do not estimate real-world performance.
+Logistic Regression `predict_proba` values are not calibrated estimates of
+real-world correctness. The UI flags low probabilities or close class scores
+for review.
 The current review flag is raised below a 0.40 top-class probability or a
 0.08 margin between the two top categories; users can still change the category.
 

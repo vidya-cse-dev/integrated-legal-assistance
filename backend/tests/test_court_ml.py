@@ -25,6 +25,19 @@ def test_demo_dataset_runs_compatible_court_analyses():
     assert by_key["justice_duration"]["status"] == "ran"
     assert "does not use or reproduce" in by_key["justice_duration"]["message"]
     assert by_key["duration_random_forest"]["metrics"]["testing_records"] > 0
+    for key in ("duration_random_forest", "filing_time_random_forest"):
+        metrics = by_key[key]["metrics"]
+        assert metrics["estimator"] in {
+            "RandomForestRegressor",
+            "GradientBoostingRegressor",
+            "DummyRegressor",
+        }
+        assert metrics["selection_mae_by_candidate"]
+        assert (
+            metrics["selection_mae_by_candidate"][metrics["estimator"]]
+            == min(metrics["selection_mae_by_candidate"].values())
+        )
+        assert "median_baseline_mae" in metrics
     assert len(by_key["kmeans"]["data"]) == 3
     assert by_key["time_series"]["metrics"]["valid_filing_dates"] > 0
     assert all(not item["first"].startswith("female_") for item in by_key["correlation"]["data"])
@@ -65,6 +78,31 @@ def test_approved_upload_schema_runs_all_analyses_using_real_case_dates():
     assert by_key["kmeans"]["metrics"]["duration_column"] == "duration_days"
     assert by_key["time_series"]["metrics"]["valid_decision_dates"] == 24
     assert by_key["correlation"]["metrics"]["numeric_columns"] >= 2
+
+
+def test_court_models_use_provided_train_validation_test_partitions():
+    frame = pd.DataFrame(
+        {
+            "case_number": [f"CASE-{index}" for index in range(60)],
+            "case_type": ["Civil", "Criminal", "Family"] * 20,
+            "case_duration_days": [
+                90 + (index % 10) * 30 for index in range(60)
+            ],
+            "split": ["train"] * 36 + ["validation"] * 12 + ["test"] * 12,
+        }
+    )
+
+    results = run_court_analyses(frame)
+    by_key = {result["key"]: result for result in results}
+
+    for key in ("duration_random_forest", "filing_time_random_forest"):
+        metrics = by_key[key]["metrics"]
+        assert metrics["selection_method"] == "provided_train_validation_test_split"
+        assert metrics["selection_training_records"] == 36
+        assert metrics["selection_validation_records"] == 12
+        assert metrics["training_records"] == 48
+        assert metrics["testing_records"] == 12
+        assert "split" not in metrics["features_used"].split(", ")
 
 
 def test_unavailable_model_inputs_are_reported_without_fake_results():

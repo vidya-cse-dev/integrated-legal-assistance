@@ -1,0 +1,81 @@
+utterance,intent,source
+"Explain the legal rules that may apply to my situation.",Legal Information,manual-seed
+"What are my rights when a service provider refuses a refund?",Legal Information,manual-seed
+"Can you explain the process for filing a complaint?",Legal Information,manual-seed
+"Where can I read about the rules for a rental deposit?",Legal Information,manual-seed
+"Tell me what a legal notice means in plain language.",Legal Information,manual-seed
+"I need general information about my legal options.",Legal Information,manual-seed
+"Can you clarify a clause in my agreement?",Legal Information,manual-seed
+"What steps are usually involved in resolving a dispute?",Legal Information,manual-seed
+"Explain the difference between mediation and court proceedings.",Legal Information,manual-seed
+"Is there a general process for challenging a decision?",Legal Information,manual-seed
+"Help me understand the documents I received.",Legal Information,manual-seed
+"What should I know before responding to a legal notice?",Legal Information,manual-seed
+"Can a landlord legally keep my rental deposit?",Legal Information,manual-seed
+"What legal options do I have if my flat owner refuses repairs?",Legal Information,manual-seed
+"How can I challenge an eviction notice from the owner?",Legal Information,manual-seed
+"I need to understand my rights in a dispute over an apartment.",Legal Information,manual-seed
+"Can I file a case against a property owner who broke our agreement?",Legal Information,manual-seed
+"What steps can I take when a landlord keeps my deposit?",Legal Information,manual-seed
+"Please explain how to respond to a notice from my flat owner.",Legal Information,manual-seed
+"I want information about resolving a disagreement with my housing owner.",Legal Information,manual-seed
+"Find a lawyer who handles property matters.",Lawyer Search,manual-seed
+"Show me lawyers near my location.",Lawyer Search,manual-seed
+"I want to compare lawyers by their specialization.",Lawyer Search,manual-seed
+"Search the directory for a family-law attorney.",Lawyer Search,manual-seed
+"Help me locate a lawyer who speaks Kannada.",Lawyer Search,manual-seed
+"Who can represent me in a court case?",Lawyer Search,manual-seed
+"Find available lawyers in my city.",Lawyer Search,manual-seed
+"Show legal professionals with experience in consumer disputes.",Lawyer Search,manual-seed
+"Where can I browse lawyer profiles?",Lawyer Search,manual-seed
+"Suggest a lawyer based on my issue.",Lawyer Search,manual-seed
+"Look up attorneys near me.",Lawyer Search,manual-seed
+"I need contact details for a qualified lawyer.",Lawyer Search,manual-seed
+"Find an attorney experienced in rental and housing disputes.",Lawyer Search,manual-seed
+"Where can I search for a property lawyer in my area?",Lawyer Search,manual-seed
+"Show me advocates who handle landlord-tenant cases.",Lawyer Search,manual-seed
+"I need to compare attorneys for a dispute about an apartment.",Lawyer Search,manual-seed
+"Recommend a lawyer for my land ownership issue.",Lawyer Search,manual-seed
+"Look for legal representatives who handle eviction disputes.",Lawyer Search,manual-seed
+"Can I browse lawyers specializing in rental agreements?",Lawyer Search,manual-seed
+"Help me find an advocate who can represent me in a property case.",Lawyer Search,manual-seed
+"Book a consultation with a lawyer.",Consultation Request,manual-seed
+"Schedule a meeting with the lawyer I selected.",Consultation Request,manual-seed
+"I want to request a legal consultation.",Consultation Request,manual-seed
+"Can I arrange an appointment to discuss my case?",Consultation Request,manual-seed
+"Set up a call with a legal professional.",Consultation Request,manual-seed
+"Help me submit a consultation request.",Consultation Request,manual-seed
+"Make an appointment for legal advice.",Consultation Request,manual-seed
+"Request a meeting with a property lawyer.",Consultation Request,manual-seed
+"I'd like to discuss my issue with a lawyer.",Consultation Request,manual-seed
+"How do I book a time with an attorney?",Consultation Request,manual-seed
+"Reserve a consultation slot.",Consultation Request,manual-seed
+"Please arrange a lawyer consultation for me.",Consultation Request,manual-seed
+"Schedule an appointment with an advocate to discuss my rental dispute.",Consultation Request,manual-seed
+"Please book a time to speak with a property lawyer.",Consultation Request,manual-seed
+"I'd like to arrange a consultation about my landlord issue.",Consultation Request,manual-seed
+"Can you set up a meeting with the lawyer I chose?",Consultation Request,manual-seed
+"Request an appointment with an attorney about my flat.",Consultation Request,manual-seed
+"I want a phone consultation with a lawyer.",Consultation Request,manual-seed
+"Reserve a time to discuss my eviction with a legal professional.",Consultation Request,manual-seed
+"Arrange a consultation session with an advocate.",Consultation Request,manual-seed
+"Help me figure out what to do next.",General Legal Assistance,manual-seed
+"I'm not sure whether I need information or a lawyer.",General Legal Assistance,manual-seed
+"Guide me through the options available to me.",General Legal Assistance,manual-seed
+"I have a legal problem and need help getting started.",General Legal Assistance,manual-seed
+"Can you help me choose the right service?",General Legal Assistance,manual-seed
+"I need assistance with a legal matter.",General Legal Assistance,manual-seed
+"Please guide me to the right resources.",General Legal Assistance,manual-seed
+"I don't know where to begin with this issue.",General Legal Assistance,manual-seed
+"Help me understand which kind of support I should look for.",General Legal Assistance,manual-seed
+"Show me how this legal assistance service works.",General Legal Assistance,manual-seed
+"What can I do here to get help?",General Legal Assistance,manual-seed
+"Guide me through the next steps for getting support.",General Legal Assistance,manual-seed
+"I need help deciding whether to read legal information or contact a professional.",General Legal Assistance,manual-seed
+"I have a legal concern but am unsure which part of the service to use.",General Legal Assistance,manual-seed
+"Please help me understand the available support options.",General Legal Assistance,manual-seed
+"Guide me through the steps for getting help with a dispute.",General Legal Assistance,manual-seed
+"I need assistance but do not know what kind of help fits.",General Legal Assistance,manual-seed
+"What services can help me with a legal issue?",General Legal Assistance,manual-seed
+"Help me figure out whether to search, consult, or learn about the law.",General Legal Assistance,manual-seed
+"Could you point me toward the right legal assistance service?",General Legal Assistance,manual-seed

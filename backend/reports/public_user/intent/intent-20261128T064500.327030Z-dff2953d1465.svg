@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="468" height="422" viewBox="0 0 468 422" role="img" aria-labelledby="title description">
+<title id="title">Confusion matrix</title>
+<desc id="description">Rows are actual classes and columns are predicted classes.</desc>
+<style>text{font-family:Arial,sans-serif;fill:#172c4c}.axis{font-size:13px;font-weight:700}.label{font-size:12px}.value{font-size:14px;font-weight:700}</style>
+<text class="axis" x="12" y="24">Actual class</text>
+<text class="axis" x="328.0" y="45" text-anchor="middle">Predicted class</text>
+<text class="label" transform="translate(244.0,156) rotate(-42)" text-anchor="start">Legal Information</text>
+<text class="label" transform="translate(300.0,156) rotate(-42)" text-anchor="start">Lawyer Search</text>
+<text class="label" transform="translate(356.0,156) rotate(-42)" text-anchor="start">Consultation Request</text>
+<text class="label" transform="translate(412.0,156) rotate(-42)" text-anchor="start">General Legal Assistance</text>
+<text class="label" x="204" y="203" text-anchor="end">Legal Information</text>
+<rect x="216" y="170" width="56" height="56" fill="rgb(51,51,61)" stroke="#ffffff"/>
+<text class="value" x="244.0" y="203.0" text-anchor="middle" style="fill:#ffffff">225</text>
+<rect x="272" y="170" width="56" height="56" fill="rgb(245,245,255)" stroke="#ffffff"/>
+<text class="value" x="300.0" y="203.0" text-anchor="middle" style="fill:#172c4c">0</text>
+<rect x="328" y="170" width="56" height="56" fill="rgb(245,245,255)" stroke="#ffffff"/>
+<text class="value" x="356.0" y="203.0" text-anchor="middle" style="fill:#172c4c">0</text>
+<rect x="384" y="170" width="56" height="56" fill="rgb(245,245,255)" stroke="#ffffff"/>
+<text class="value" x="412.0" y="203.0" text-anchor="middle" style="fill:#172c4c">0</text>
+<text class="label" x="204" y="259" text-anchor="end">Lawyer Search</text>
+<rect x="216" y="226" width="56" height="56" fill="rgb(245,245,255)" stroke="#ffffff"/>
+<text class="value" x="244.0" y="259.0" text-anchor="middle" style="fill:#172c4c">0</text>
+<rect x="272" y="226" width="56" height="56" fill="rgb(51,51,61)" stroke="#ffffff"/>
+<text class="value" x="300.0" y="259.0" text-anchor="middle" style="fill:#ffffff">225</text>
+<rect x="328" y="226" width="56" height="56" fill="rgb(245,245,255)" stroke="#ffffff"/>
+<text class="value" x="356.0" y="259.0" text-anchor="middle" style="fill:#172c4c">0</text>
+<rect x="384" y="226" width="56" height="56" fill="rgb(245,245,255)" stroke="#ffffff"/>
+<text class="value" x="412.0" y="259.0" text-anchor="middle" style="fill:#172c4c">0</text>
+<text class="label" x="204" y="315" text-anchor="end">Consultation Request</text>
+<rect x="216" y="282" width="56" height="56" fill="rgb(245,245,255)" stroke="#ffffff"/>
+<text class="value" x="244.0" y="315.0" text-anchor="middle" style="fill:#172c4c">0</text>
+<rect x="272" y="282" width="56" height="56" fill="rgb(245,245,255)" stroke="#ffffff"/>
+<text class="value" x="300.0" y="315.0" text-anchor="middle" style="fill:#172c4c">0</text>
+<rect x="328" y="282" width="56" height="56" fill="rgb(51,51,61)" stroke="#ffffff"/>
+<text class="value" x="356.0" y="315.0" text-anchor="middle" style="fill:#ffffff">225</text>
+<rect x="384" y="282" width="56" height="56" fill="rgb(245,245,255)" stroke="#ffffff"/>
+<text class="value" x="412.0" y="315.0" text-anchor="middle" style="fill:#172c4c">0</text>
+<text class="label" x="204" y="371" text-anchor="end">General Legal Assistance</text>
+<rect x="216" y="338" width="56" height="56" fill="rgb(245,245,255)" stroke="#ffffff"/>
+<text class="value" x="244.0" y="371.0" text-anchor="middle" style="fill:#172c4c">0</text>
+<rect x="272" y="338" width="56" height="56" fill="rgb(245,245,255)" stroke="#ffffff"/>
+<text class="value" x="300.0" y="371.0" text-anchor="middle" style="fill:#172c4c">0</text>
+<rect x="328" y="338" width="56" height="56" fill="rgb(245,245,255)" stroke="#ffffff"/>
+<text class="value" x="356.0" y="371.0" text-anchor="middle" style="fill:#172c4c">0</text>
+<rect x="384" y="338" width="56" height="56" fill="rgb(51,51,61)" stroke="#ffffff"/>
+<text class="value" x="412.0" y="371.0" text-anchor="middle" style="fill:#ffffff">225</text>
+</svg>

@@ -1,0 +1,159 @@
+{
+  "dataset": "datasets/processed/public_user/legal_query_classification_augmented.csv",
+  "dataset_provenance": "Synthetic starter examples; not real-world observations.",
+  "total_examples": 684,
+  "training_examples": 513,
+  "test_examples": 171,
+  "production_model_training_examples": 684,
+  "production_model_training_method": "Hyperparameters selected using the training split only; the selected pipeline is then refit on the complete labeled dataset.",
+  "test_size": 0.25,
+  "random_state": 42,
+  "cross_validation_macro_f1": 0.9436726294903366,
+  "best_parameters": {
+    "classifier__C": 16
+  },
+  "accuracy": 0.9707602339181286,
+  "macro_precision": 0.9720879120879121,
+  "macro_recall": 0.9704761904761906,
+  "macro_f1": 0.9705720924553249,
+  "classification_report": {
+    "Property Law": {
+      "precision": 0.92,
+      "recall": 0.9583333333333334,
+      "f1-score": 0.9387755102040817,
+      "support": 24.0
+    },
+    "Family Law": {
+      "precision": 1.0,
+      "recall": 0.9583333333333334,
+      "f1-score": 0.9787234042553191,
+      "support": 24.0
+    },
+    "Criminal Law": {
+      "precision": 1.0,
+      "recall": 0.9166666666666666,
+      "f1-score": 0.9565217391304348,
+      "support": 24.0
+    },
+    "Employment Law": {
+      "precision": 0.9615384615384616,
+      "recall": 1.0,
+      "f1-score": 0.9803921568627451,
+      "support": 25.0
+    },
+    "Consumer Rights": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 25.0
+    },
+    "Cyber Law": {
+      "precision": 0.9230769230769231,
+      "recall": 1.0,
+      "f1-score": 0.96,
+      "support": 24.0
+    },
+    "General": {
+      "precision": 1.0,
+      "recall": 0.96,
+      "f1-score": 0.9795918367346939,
+      "support": 25.0
+    },
+    "accuracy": 0.9707602339181286,
+    "macro avg": {
+      "precision": 0.9720879120879121,
+      "recall": 0.9704761904761906,
+      "f1-score": 0.9705720924553249,
+      "support": 171.0
+    },
+    "weighted avg": {
+      "precision": 0.9723526765632029,
+      "recall": 0.9707602339181286,
+      "f1-score": 0.9708543598017076,
+      "support": 171.0
+    }
+  },
+  "confusion_matrix": {
+    "labels": [
+      "Property Law",
+      "Family Law",
+      "Criminal Law",
+      "Employment Law",
+      "Consumer Rights",
+      "Cyber Law",
+      "General"
+    ],
+    "values": [
+      [
+        23,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        23,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        22,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        25,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        25,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        24,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        24
+      ]
+    ]
+  },
+  "limitations": "Held-out results measure only a small synthetic starter dataset and do not estimate real-world performance. Keyword rules were designed after inspecting this dataset, so the combined evaluation is exploratory and is not independent validation.",
+  "model": {
+    "path": "C:\\Users\\thank\\AppData\\Local\\Temp\\legal-category-candidate-20261128-125757.joblib",
+    "version": "sha256:4ecd5c97ffd1ec554e52af486f4e12149c4c28cae15b1957e2292ad367bb1a46",
+    "type": "TF-IDF + Logistic Regression",
+    "training_examples": 684
+  }
+}

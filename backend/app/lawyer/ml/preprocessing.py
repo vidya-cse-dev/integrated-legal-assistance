@@ -85,7 +85,7 @@ def canonicalize_case_frame(
     for field in CASE_FIELDS:
         source_column = column_map.get(field)
         canonical[field] = (
-            source[source_column] if source_column is not None else pd.NA
+            source[source_column] if source_column is not None else None
         )
     canonical["source_file"] = source_name
     canonical["case_id"] = canonical["case_id"].astype("string").str.strip()
@@ -96,8 +96,14 @@ def canonicalize_case_frame(
                 canonical[field]
                 .astype("string")
                 .str.strip()
-                .replace("", pd.NA)
+                .replace("", None)
+                .astype("object")
             )
+    for field in CASE_FIELDS:
+        canonical[field] = canonical[field].where(
+            canonical[field].notna(),
+            None,
+        )
     return canonical.reset_index(drop=True)
 
 

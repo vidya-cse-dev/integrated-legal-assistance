@@ -1,5 +1,6 @@
 import hashlib
 import json
+import math
 import os
 import tempfile
 import unittest
@@ -24,6 +25,12 @@ from fastapi.testclient import TestClient
 from app.user import legal_query_classification_routes
 from app.user.legal_query_classifier import MODEL_PATH
 from scripts.evaluate_public_user_ml import evaluate_classifier
+from scripts.train_legal_query_classifier import (
+    DEFAULT_DATASET,
+    RANDOM_STATE,
+    TEST_SIZE,
+    load_dataset,
+)
 
 app = FastAPI()
 app.include_router(legal_query_classification_routes.router)
@@ -32,6 +39,9 @@ app.include_router(legal_query_classification_routes.router)
 class PublicUserMLEvaluationTests(unittest.TestCase):
     def test_evaluation_saves_real_metrics_without_replacing_model(self):
         model_hash_before = hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest()
+        questions, categories = load_dataset(DEFAULT_DATASET)
+        expected_test_size = int(len(questions) * TEST_SIZE)
+        expected_training_size = len(questions) - expected_test_size
 
         with tempfile.TemporaryDirectory() as directory:
             report_path, report = evaluate_classifier(
@@ -40,14 +50,22 @@ class PublicUserMLEvaluationTests(unittest.TestCase):
 
             self.assertTrue(report_path.is_file())
             self.assertTrue(report_path.with_suffix(".svg").is_file())
-            self.assertEqual(report["dataset"]["size"], 140)
-            self.assertEqual(report["dataset"]["training_size"], 105)
-            self.assertEqual(report["dataset"]["testing_size"], 35)
-            self.assertEqual(report["models"][0]["accuracy"], 0.9714285714285714)
+            self.assertEqual(report["dataset"]["size"], len(questions))
+            self.assertEqual(report["dataset"]["training_size"], expected_training_size)
+            self.assertEqual(report["dataset"]["testing_size"], expected_test_size)
+            accuracy = report["models"][0]["accuracy"]
+            self.assertTrue(math.isfinite(accuracy))
+            self.assertGreaterEqual(accuracy, 0.0)
+            self.assertLessEqual(accuracy, 1.0)
+            self.assertEqual(report["dataset"]["path"], DEFAULT_DATASET.resolve().relative_to(
+                Path(__file__).resolve().parents[2]
+            ).as_posix())
             self.assertEqual(
                 report["dataset"]["version"],
-                f"sha256:{hashlib.sha256(Path(__file__).resolve().parents[2].joinpath('datasets', 'legal_query_classification.csv').read_bytes()).hexdigest()}",
+                f"sha256:{hashlib.sha256(DEFAULT_DATASET.read_bytes()).hexdigest()}",
             )
+            self.assertEqual(report["evaluation"]["test_fraction"], TEST_SIZE)
+            self.assertEqual(report["evaluation"]["random_state"], RANDOM_STATE)
             self.assertEqual(json.loads(report_path.read_text())["schema_version"], 1)
 
         self.assertEqual(

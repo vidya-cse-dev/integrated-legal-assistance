@@ -22,10 +22,10 @@ class LegalQueryTrainingTests(unittest.TestCase):
 
             self.assertTrue(model_path.is_file())
             self.assertTrue(report_path.is_file())
-            self.assertEqual(metrics["total_examples"], 140)
-            self.assertEqual(metrics["training_examples"], 105)
-            self.assertEqual(metrics["test_examples"], 35)
-            self.assertEqual(metrics["production_model_training_examples"], 140)
+            self.assertEqual(metrics["total_examples"], 684)
+            self.assertEqual(metrics["training_examples"], 513)
+            self.assertEqual(metrics["test_examples"], 171)
+            self.assertEqual(metrics["production_model_training_examples"], 684)
             self.assertIn("version", metrics["model"])
 
     def test_training_refuses_to_replace_an_existing_model_by_default(self):

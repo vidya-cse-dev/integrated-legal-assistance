@@ -2,7 +2,7 @@ import json
 import os
 import tempfile
 import unittest
-from datetime import date
+from datetime import date, timedelta
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
@@ -833,12 +833,15 @@ class AdminWorkflowTests(unittest.TestCase):
         self.addCleanup(upload_dir_patch.stop)
         dataset_dir = dataset_routes.UPLOAD_DIR
         stored_filename = "approved-north.csv"
+        today = date.today()
+        future_hearing = today + timedelta(days=30)
+        past_hearing = today - timedelta(days=30)
         (dataset_dir / stored_filename).write_text(
             "case_number,title,case_type,court_name,filing_date,status,next_hearing_date\n"
-            "U-001,One,Civil,North Court,2026-01-01,pending,2026-11-15\n"
+            f"U-001,One,Civil,North Court,2026-01-01,pending,{future_hearing.isoformat()}\n"
             "U-002,Two,Civil,North Court,2026-02-01,disposed,\n"
-            "U-003,Three,Criminal,North Court,2026-02-03,pending,\n"
-            "U-004,Four,Civil,South Court,2026-03-01,pending,\n",
+            f"U-003,Three,Criminal,North Court,2026-02-03,pending,{today.isoformat()}\n"
+            f"U-004,Four,Civil,South Court,2026-03-01,pending,{past_hearing.isoformat()}\n",
             encoding="utf-8",
         )
         approved_upload = DatasetUpload(
@@ -913,7 +916,7 @@ class AdminWorkflowTests(unittest.TestCase):
         )
         self.assertEqual(payload["pending_cases"], 2)
         self.assertEqual(payload["disposed_cases"], 1)
-        self.assertEqual(payload["upcoming_hearings"], 1)
+        self.assertEqual(payload["upcoming_hearings"], 2)
         self.assertTrue(payload["status_available"])
         self.assertTrue(payload["hearing_dates_available"])
         self.assertEqual(
@@ -1151,7 +1154,15 @@ class AdminWorkflowTests(unittest.TestCase):
         )
         self.assertEqual(
             payload["model_inventory"][0]["execution_status"],
-            "not_run",
+            "candidate_selection_on_dataset",
+        )
+        self.assertIn(
+            "GradientBoostingRegressor",
+            payload["model_inventory"][0]["candidate_algorithms"],
+        )
+        self.assertIn(
+            "DummyRegressor",
+            payload["model_inventory"][0]["candidate_algorithms"],
         )
         self.assertIn("duration_distribution", payload["dataset_wide"])
         self.assertIn("average_duration_days", payload["court_specific"])

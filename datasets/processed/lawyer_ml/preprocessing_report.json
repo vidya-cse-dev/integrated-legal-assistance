@@ -1,59 +1,49 @@
 {
   "provenance": "The supplied CSV provenance was not independently verified. Metrics are exploratory and must not be represented as validated real-world court performance.",
-  "as_of_date": "2026-11-10",
+  "as_of_date": "2026-11-28",
   "sources": [
     {
-      "source": "datasets/court/court_admin_historical_case_dataset.csv",
-      "rows": 1000,
+      "source": "case_duration_training.csv",
+      "rows": 8000,
       "columns": [
         "case_id",
-        "lawyer_id",
         "case_category",
+        "case_type",
         "case_sub_category",
-        "case_stage",
-        "case_status",
-        "filing_date",
-        "case_age_months",
-        "number_of_hearings",
-        "number_of_adjournments",
-        "document_count",
-        "case_complexity",
-        "actual_case_duration_months",
-        "resolution_type",
-        "current_action_required",
-        "court_level",
-        "jurisdiction",
         "court_type",
-        "last_hearing_date",
-        "next_hearing_date",
-        "disposal_date",
-        "pending_reason",
-        "hearing_frequency",
-        "last_activity_type",
-        "case_activity_frequency"
+        "filing_date",
+        "decision_date",
+        "duration_days",
+        "case_status",
+        "data_origin",
+        "label_review_status",
+        "split"
       ]
     }
   ],
-  "input_rows": 1000,
+  "input_rows": 8000,
   "exact_duplicate_rows_removed": 0,
   "rows_missing_case_id_removed": 0,
   "conflicting_duplicate_id_rows_removed": 0,
-  "rows_after_deduplication": 1000,
+  "rows_after_deduplication": 8000,
   "invalid_filing_dates": 0,
   "invalid_decision_dates": 0,
   "missing_filing_dates": 0,
-  "missing_decision_dates": 494,
-  "future_decision_dates": 127,
+  "missing_decision_dates": 0,
+  "future_decision_dates": 142,
   "negative_duration_rows": 0,
-  "resolved_cases_with_usable_dates": 506,
-  "duration_training_rows": 379,
+  "resolved_cases_with_usable_dates": 8000,
+  "duration_training_rows": 7858,
   "duration_days": {
-    "min": 90,
-    "median": 600.0,
-    "max": 1440
+    "min": 1,
+    "median": 244.0,
+    "max": 3000
   },
   "missing_values": {
-    "decision_date": 494,
-    "duration_days": 494
+    "case_stage": 8000,
+    "case_complexity": 8000,
+    "court_level": 8000,
+    "jurisdiction": 8000,
+    "resolution_type": 8000
   }
 }

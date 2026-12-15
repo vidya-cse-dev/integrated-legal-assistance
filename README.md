@@ -163,6 +163,21 @@ context. These shared records are not verified cases handled by that lawyer.
 Duration predictions use resolved rows with valid dates. Approved Court-linked
 cases are not mixed into this model data.
 
+Lawyers can add self-reported cases in My Cases manually or by importing CSV,
+XLS, or XLSX files (up to 50 MB). Imports use the court dataset field mapping
+and validation flow and link each case to the authenticated lawyer. Uploaded
+cases appear in that lawyer's case list and personal analytics while pending
+review; pending uploads are not included in shared lawyer-caseload reporting.
+After administrator approval, the linked cases can contribute to shared lawyer
+caseload reporting. Lawyer uploads do not create or modify operational court
+case records. Each case also has a private workflow stage (Pending, In review,
+Accepted, or Closed); changing that stage does not change the dataset's
+administrator approval status. Lawyers can permanently delete their own uploaded
+dataset, including all its case rows and stored files.
+
+Apply the additive `database/migrations/011_lawyer_case_workflow_stage.sql`
+migration once before deploying the per-case workflow stages.
+
 The separate offline pipeline below still processes the shared historical
 dataset for exploratory evaluation; its artifacts do not feed a lawyer's
 dashboard:

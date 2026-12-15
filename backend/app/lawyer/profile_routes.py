@@ -1,21 +1,34 @@
 import csv
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
 import jwt
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
 from app.models.dataset_upload import DatasetUpload
 from app.models.uploaded_case_status import UploadedCaseStatus
+from app.lawyer.case_import import (
+    delete_lawyer_case,
+    delete_lawyer_case_dataset,
+    is_lawyer_case_dataset,
+    manual_case_csv,
+    parse_field_mappings,
+    prepare_case_upload,
+    preview_rows,
+    read_case_upload,
+    save_lawyer_case_dataset,
+)
 from app.lawyer.photo_utils import get_photo_attribution
+from app.services.audit import record_audit
 from app.user.auth_routes import JWT_ALGORITHM, bearer_scheme, get_jwt_secret
 
 router = APIRouter(prefix="/api/v1/lawyer", tags=["Lawyer Profile"])
@@ -30,6 +43,14 @@ PHOTO_FORMATS = {
         lambda data: data.startswith(b"RIFF") and data[8:12] == b"WEBP",
     ),
 }
+
+
+class LawyerCaseWorkflowStageUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    workflow_stage: Literal["pending", "in_review", "accepted", "closed"]
+
+
 HISTORICAL_CASE_DATASET_PATH = (
     Path(__file__).resolve().parents[3]
     / "datasets"
@@ -185,6 +206,17 @@ class LawyerProfileUpdate(BaseModel):
     consultation_fee: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
 
 
+class LawyerManualCase(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    case_number: str = Field(min_length=1, max_length=100)
+    title: str = Field(min_length=1, max_length=250)
+    case_type: str = Field(min_length=1, max_length=100)
+    court_name: str = Field(min_length=1, max_length=200)
+    filing_date: date
+    status: Literal["pending", "ongoing", "closed", "unverified"] = "pending"
+    decision_date: date | None = None
+
 def get_linked_lawyer(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
     db: Session = Depends(get_db),
@@ -217,6 +249,7 @@ def get_linked_lawyer(
         "user_id": user_id,
         "lawyer_id": lawyer["id"] if lawyer is not None else None,
         "full_name": account["full_name"] or account["email"].split("@", 1)[0],
+        "email": account["email"],
     }
 
 
@@ -268,12 +301,21 @@ def get_linked_uploaded_cases(
     db: Session = Depends(get_db),
 ):
     rows = (
-        db.query(UploadedCaseStatus, DatasetUpload.filename)
+        db.query(
+            UploadedCaseStatus,
+            DatasetUpload.filename,
+            DatasetUpload.id,
+            DatasetUpload.approval_status,
+            DatasetUpload.uploaded_by_id,
+            DatasetUpload.review_notes,
+        )
         .join(DatasetUpload, DatasetUpload.id == UploadedCaseStatus.dataset_id)
         .filter(
             UploadedCaseStatus.lawyer_user_id == identity["user_id"],
-            DatasetUpload.approval_status == "approved",
             DatasetUpload.validation_status == "valid",
+            DatasetUpload.approval_status.in_(["pending", "approved", "rejected"]),
+            DatasetUpload.processing_status != "archived",
+            DatasetUpload.source_type.in_(["court_cases", "historical_cases"]),
         )
         .order_by(UploadedCaseStatus.updated_at.desc())
         .all()
@@ -287,14 +329,205 @@ def get_linked_uploaded_cases(
                 "court_name": case.court_name,
                 "filing_date": case.filing_date.isoformat() if case.filing_date else None,
                 "status": case.status,
+                "workflow_stage": case.workflow_stage,
                 "status_source": case.status_source,
                 "status_remarks": case.status_remarks,
                 "decision_date": case.decision_date.isoformat() if case.decision_date else None,
                 "dataset_filename": filename,
                 "updated_at": case.updated_at.isoformat(),
+                "dataset_id": dataset_id,
+                "case_id": case.id,
+                "approval_status": approval_status,
+                "self_reported": uploaded_by_id == identity["user_id"],
+                "review_notes": review_notes,
             }
-            for case, filename in rows
+            for (
+                case,
+                filename,
+                dataset_id,
+                approval_status,
+                uploaded_by_id,
+                review_notes,
+            ) in rows
         ]
+    }
+
+
+@router.patch("/cases/{case_id}/stage")
+def update_lawyer_case_workflow_stage(
+    case_id: int,
+    update: LawyerCaseWorkflowStageUpdate,
+    identity: dict = Depends(get_linked_lawyer),
+    db: Session = Depends(get_db),
+):
+    uploaded_case = (
+        db.query(UploadedCaseStatus)
+        .filter(
+            UploadedCaseStatus.id == case_id,
+            UploadedCaseStatus.lawyer_user_id == identity["user_id"],
+        )
+        .with_for_update()
+        .first()
+    )
+    if uploaded_case is None:
+        raise HTTPException(status_code=404, detail="Case not found.")
+    dataset = db.get(DatasetUpload, uploaded_case.dataset_id)
+    if dataset is None or not is_lawyer_case_dataset(dataset, identity["user_id"]):
+        raise HTTPException(status_code=404, detail="Case not found.")
+
+    previous_stage = uploaded_case.workflow_stage
+    uploaded_case.workflow_stage = update.workflow_stage
+    uploaded_case.updated_by_id = identity["user_id"]
+    record_audit(
+        db,
+        actor_id=identity["user_id"],
+        action="lawyer_case_workflow_stage_updated",
+        record_type="uploaded_case",
+        record_id=uploaded_case.id,
+        details={
+            "dataset_id": dataset.id,
+            "case_number": uploaded_case.case_number,
+            "previous_stage": previous_stage,
+            "workflow_stage": update.workflow_stage,
+        },
+    )
+    db.commit()
+    db.refresh(uploaded_case)
+    return {
+        "case_id": uploaded_case.id,
+        "workflow_stage": uploaded_case.workflow_stage,
+    }
+
+
+@router.delete("/cases/datasets/{dataset_id}", status_code=204)
+def delete_lawyer_case_dataset_route(
+    dataset_id: int,
+    identity: dict = Depends(get_linked_lawyer),
+    db: Session = Depends(get_db),
+):
+    delete_lawyer_case_dataset(
+        dataset_id=dataset_id,
+        db=db,
+        identity=identity,
+    )
+
+
+@router.delete("/cases/{case_id}")
+def delete_lawyer_case_route(
+    case_id: int,
+    identity: dict = Depends(get_linked_lawyer),
+    db: Session = Depends(get_db),
+):
+    return delete_lawyer_case(
+        case_id=case_id,
+        db=db,
+        identity=identity,
+    )
+
+
+@router.post("/cases/ingestion/preview")
+async def preview_lawyer_case_upload(
+    file: UploadFile = File(...),
+    field_mappings: str | None = Form(None),
+    identity: dict = Depends(get_linked_lawyer),
+):
+    del identity
+    filename, content = await read_case_upload(file)
+    dataframe, report, source_columns, mapping_candidates = prepare_case_upload(
+        content,
+        filename,
+        parse_field_mappings(field_mappings),
+    )
+    return {
+        "filename": filename,
+        "required_fields": [
+            "case_number",
+            "title",
+            "case_type",
+            "court_name",
+            "filing_date",
+        ],
+        "source_columns": source_columns,
+        "detected_format": report["detected_format"],
+        "field_mappings": report["field_mappings"],
+        "mapping_candidates": mapping_candidates,
+        "report": {
+            **report,
+            "file_size_bytes": len(content),
+            "preview_limit": 10,
+        },
+        "preview_rows": preview_rows(dataframe),
+    }
+
+
+@router.post("/cases/ingestion/import")
+async def import_lawyer_case_upload(
+    file: UploadFile = File(...),
+    field_mappings: str | None = Form(None),
+    identity: dict = Depends(get_linked_lawyer),
+    db: Session = Depends(get_db),
+):
+    filename, content = await read_case_upload(file)
+    dataframe, report, _, _ = prepare_case_upload(
+        content,
+        filename,
+        parse_field_mappings(field_mappings),
+    )
+    dataset = save_lawyer_case_dataset(
+        original_name=filename,
+        content=content,
+        dataframe=dataframe,
+        report=report,
+        db=db,
+        identity=identity,
+    )
+    return {
+        "dataset_id": dataset.id,
+        "filename": dataset.filename,
+        "validation_status": dataset.validation_status,
+        "approval_status": dataset.approval_status,
+        "case_count": len(dataframe.index),
+    }
+
+
+@router.post("/cases/manual")
+def create_lawyer_case(
+    data: LawyerManualCase,
+    identity: dict = Depends(get_linked_lawyer),
+    db: Session = Depends(get_db),
+):
+    if data.status == "closed" and data.decision_date is None:
+        raise HTTPException(
+            status_code=422,
+            detail="A closed case requires a decision date.",
+        )
+    if data.status != "closed" and data.decision_date is not None:
+        raise HTTPException(
+            status_code=422,
+            detail="Only a closed case can have a decision date.",
+        )
+    if data.decision_date and data.decision_date < data.filing_date:
+        raise HTTPException(
+            status_code=422,
+            detail="The decision date cannot be earlier than the filing date.",
+        )
+    content = manual_case_csv(data.model_dump(mode="json"))
+    filename = "manual-case.csv"
+    dataframe, report, _, _ = prepare_case_upload(content, filename)
+    dataset = save_lawyer_case_dataset(
+        original_name=filename,
+        content=content,
+        dataframe=dataframe,
+        report=report,
+        db=db,
+        identity=identity,
+    )
+    return {
+        "dataset_id": dataset.id,
+        "filename": dataset.filename,
+        "validation_status": dataset.validation_status,
+        "approval_status": dataset.approval_status,
+        "case_count": len(dataframe.index),
     }
 
 

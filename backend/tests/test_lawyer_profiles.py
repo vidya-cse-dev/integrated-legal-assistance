@@ -21,6 +21,7 @@ os.environ.update(
 )
 
 from fastapi.testclient import TestClient
+from openpyxl import Workbook
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -33,7 +34,7 @@ from app.models.court_access_request import CourtAccessRequest
 from app.models.dataset_upload import DatasetUpload
 from app.models.uploaded_case_status import UploadedCaseStatus
 from app.user.auth_routes import create_token
-from app.lawyer import profile_routes
+from app.lawyer import case_import, profile_routes
 
 
 class LawyerProfileTests(unittest.TestCase):
@@ -153,6 +154,15 @@ class LawyerProfileTests(unittest.TestCase):
         )
         self.photo_dir_patch.start()
         self.addCleanup(self.photo_dir_patch.stop)
+        self.case_dataset_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.case_dataset_dir.cleanup)
+        self.case_dataset_dir_patch = patch.object(
+            case_import,
+            "UPLOAD_DIR",
+            Path(self.case_dataset_dir.name),
+        )
+        self.case_dataset_dir_patch.start()
+        self.addCleanup(self.case_dataset_dir_patch.stop)
         self.customer_headers = {
             "Authorization": f"Bearer {create_token(1000, 'public_user', 'users')}"
         }
@@ -598,6 +608,377 @@ class LawyerProfileTests(unittest.TestCase):
         self.assertEqual(ranked.json()["lawyers"][0]["score"], 100)
         self.assertEqual(ranked.json()["weights"]["verified_experience"], 0)
         self.assertEqual(ranked.json()["weights"]["relevant_case_history"], 0)
+
+    def test_lawyer_csv_case_import_is_private_until_approval_then_joins_shared_analytics(self):
+        csv_content = (
+            "case_id,case_title,case_category,court,filing_date,status,decision_date\n"
+            "CASE-OWN-100,Property dispute,Property Law,City Civil Court,"
+            "2024-01-10,closed,2024-08-21\n"
+        ).encode("utf-8")
+        preview = self.client.post(
+            "/api/v1/lawyer/cases/ingestion/preview",
+            headers=self.lawyer_headers,
+            files={"file": ("my-cases.csv", csv_content, "text/csv")},
+        )
+        self.assertEqual(preview.status_code, 200, preview.text)
+        self.assertEqual(preview.json()["report"]["validation_status"], "valid")
+        self.assertEqual(preview.json()["field_mappings"]["case_number"], "case_id")
+
+        imported = self.client.post(
+            "/api/v1/lawyer/cases/ingestion/import",
+            headers=self.lawyer_headers,
+            files={"file": ("my-cases.csv", csv_content, "text/csv")},
+        )
+        self.assertEqual(imported.status_code, 200, imported.text)
+        self.assertEqual(imported.json()["case_count"], 1)
+        self.assertEqual(imported.json()["approval_status"], "pending")
+
+        own_cases = self.client.get(
+            "/api/v1/lawyer/cases",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(own_cases.status_code, 200, own_cases.text)
+        self.assertEqual(len(own_cases.json()["cases"]), 1)
+        self.assertEqual(own_cases.json()["cases"][0]["case_number"], "CASE-OWN-100")
+        self.assertTrue(own_cases.json()["cases"][0]["self_reported"])
+        self.assertEqual(own_cases.json()["cases"][0]["approval_status"], "pending")
+
+        other_lawyer_cases = self.client.get(
+            "/api/v1/lawyer/cases",
+            headers=self.second_lawyer_headers,
+        )
+        self.assertEqual(other_lawyer_cases.status_code, 200, other_lawyer_cases.text)
+        self.assertEqual(other_lawyer_cases.json()["cases"], [])
+
+        overview = self.client.get(
+            "/api/v1/lawyer/analytics/overview",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(overview.status_code, 200, overview.text)
+        self.assertEqual(overview.json()["source"]["uploaded_case_count"], 1)
+        self.assertEqual(overview.json()["source"]["pending_upload_count"], 1)
+        self.assertEqual(
+            overview.json()["source"]["case_count"],
+            overview.json()["total_cases"],
+        )
+        trends = self.client.get(
+            "/api/v1/lawyer/analytics/case-trends",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(trends.status_code, 200, trends.text)
+        january_filing = next(
+            item for item in trends.json()["trends"] if item["month"] == "2024-01"
+        )
+        self.assertGreaterEqual(january_filing["filed"], 1)
+
+        categories = self.client.get(
+            "/api/v1/lawyer/analytics/case-categories",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(categories.status_code, 200, categories.text)
+        self.assertTrue(
+            any(item["label"] == "Property Law" for item in categories.json()["categories"])
+        )
+
+        approved = self.client.patch(
+            f"/admin/datasets/{imported.json()['dataset_id']}/review",
+            headers=self.admin_headers,
+            data={"status": "approved", "review_notes": "Verified source"},
+        )
+        self.assertEqual(approved.status_code, 200, approved.text)
+
+        shared_analytics = self.client.get(
+            "/admin/analytics/cases",
+            headers=self.admin_headers,
+        )
+        self.assertEqual(shared_analytics.status_code, 200, shared_analytics.text)
+        lawyer_caseload = next(
+            item
+            for item in shared_analytics.json()["lawyer_caseloads"]["lawyers"]
+            if item["lawyer_id"] == 10
+        )
+        self.assertEqual(lawyer_caseload["court_linked_cases"], 1)
+        self.assertEqual(lawyer_caseload["cases"][0]["case_number"], "CASE-OWN-100")
+
+    def test_lawyer_xlsx_case_import_and_manual_case_entry(self):
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.append([
+            "case_number",
+            "title",
+            "case_type",
+            "court_name",
+            "filing_date",
+            "status",
+            "decision_date",
+        ])
+        sheet.append([
+            "CASE-XLSX-100",
+            "Employment dispute",
+            "Employment Law",
+            "Labour Court",
+            "2025-02-01",
+            "ongoing",
+            None,
+        ])
+        workbook_bytes = tempfile.SpooledTemporaryFile()
+        workbook.save(workbook_bytes)
+        workbook_bytes.seek(0)
+        xlsx_content = workbook_bytes.read()
+        workbook_bytes.close()
+
+        imported = self.client.post(
+            "/api/v1/lawyer/cases/ingestion/import",
+            headers=self.lawyer_headers,
+            files={
+                "file": (
+                    "my-cases.xlsx",
+                    xlsx_content,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            },
+        )
+        self.assertEqual(imported.status_code, 200, imported.text)
+        self.assertEqual(imported.json()["case_count"], 1)
+
+        manual = self.client.post(
+            "/api/v1/lawyer/cases/manual",
+            headers=self.lawyer_headers,
+            json={
+                "case_number": "CASE-MANUAL-100",
+                "title": "Consumer complaint",
+                "case_type": "Consumer Law",
+                "court_name": "District Consumer Forum",
+                "filing_date": "2025-03-01",
+                "status": "pending",
+                "decision_date": None,
+            },
+        )
+        self.assertEqual(manual.status_code, 200, manual.text)
+        self.assertEqual(manual.json()["case_count"], 1)
+        self.assertEqual(manual.json()["approval_status"], "pending")
+
+        uploaded_cases = self.client.get(
+            "/api/v1/lawyer/cases",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(uploaded_cases.status_code, 200, uploaded_cases.text)
+        self.assertEqual(
+            {
+                item["case_number"]
+                for item in uploaded_cases.json()["cases"]
+            },
+            {"CASE-XLSX-100", "CASE-MANUAL-100"},
+        )
+
+    def test_lawyer_can_update_private_case_workflow_stage_without_approving_dataset(self):
+        created = self.client.post(
+            "/api/v1/lawyer/cases/manual",
+            headers=self.lawyer_headers,
+            json={
+                "case_number": "CASE-STAGE-100",
+                "title": "Stage workflow matter",
+                "case_type": "Civil Law",
+                "court_name": "City Civil Court",
+                "filing_date": "2025-01-01",
+                "status": "pending",
+            },
+        )
+        self.assertEqual(created.status_code, 200, created.text)
+        case_item = self.client.get(
+            "/api/v1/lawyer/cases",
+            headers=self.lawyer_headers,
+        ).json()["cases"][0]
+        self.assertEqual(case_item["workflow_stage"], "pending")
+
+        updated = self.client.patch(
+            f"/api/v1/lawyer/cases/{case_item['case_id']}/stage",
+            headers=self.lawyer_headers,
+            json={"workflow_stage": "in_review"},
+        )
+        self.assertEqual(updated.status_code, 200, updated.text)
+        self.assertEqual(updated.json()["workflow_stage"], "in_review")
+
+        accepted = self.client.patch(
+            f"/api/v1/lawyer/cases/{case_item['case_id']}/stage",
+            headers=self.lawyer_headers,
+            json={"workflow_stage": "accepted"},
+        )
+        self.assertEqual(accepted.status_code, 200, accepted.text)
+        refreshed = self.client.get(
+            "/api/v1/lawyer/cases",
+            headers=self.lawyer_headers,
+        ).json()["cases"][0]
+        self.assertEqual(refreshed["workflow_stage"], "accepted")
+        self.assertEqual(refreshed["approval_status"], "pending")
+
+        forbidden = self.client.patch(
+            f"/api/v1/lawyer/cases/{case_item['case_id']}/stage",
+            headers=self.second_lawyer_headers,
+            json={"workflow_stage": "closed"},
+        )
+        self.assertEqual(forbidden.status_code, 404)
+        invalid = self.client.patch(
+            f"/api/v1/lawyer/cases/{case_item['case_id']}/stage",
+            headers=self.lawyer_headers,
+            json={"workflow_stage": "approved"},
+        )
+        self.assertEqual(invalid.status_code, 422)
+
+    def test_lawyer_can_delete_only_their_own_case_dataset_and_rows(self):
+        created = self.client.post(
+            "/api/v1/lawyer/cases/manual",
+            headers=self.lawyer_headers,
+            json={
+                "case_number": "CASE-DELETE-100",
+                "title": "Dataset deletion matter",
+                "case_type": "Civil Law",
+                "court_name": "City Civil Court",
+                "filing_date": "2025-01-01",
+                "status": "pending",
+            },
+        )
+        self.assertEqual(created.status_code, 200, created.text)
+        dataset_id = created.json()["dataset_id"]
+        self.session.expire_all()
+        dataset = self.session.get(DatasetUpload, dataset_id)
+        stored_path = case_import.UPLOAD_DIR / dataset.stored_filename
+        canonical_filename = json.loads(dataset.validation_report)["canonical_filename"]
+        canonical_path = case_import.UPLOAD_DIR / canonical_filename
+        self.assertTrue(stored_path.exists())
+        self.assertTrue(canonical_path.exists())
+
+        other_lawyer_delete = self.client.delete(
+            f"/api/v1/lawyer/cases/datasets/{dataset_id}",
+            headers=self.second_lawyer_headers,
+        )
+        self.assertEqual(other_lawyer_delete.status_code, 404)
+
+        deleted = self.client.delete(
+            f"/api/v1/lawyer/cases/datasets/{dataset_id}",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(deleted.status_code, 204, deleted.text)
+        self.session.expire_all()
+        self.assertIsNone(self.session.get(DatasetUpload, dataset_id))
+        self.assertEqual(
+            self.session.query(UploadedCaseStatus)
+            .filter(UploadedCaseStatus.dataset_id == dataset_id)
+            .count(),
+            0,
+        )
+        self.assertFalse(stored_path.exists())
+        self.assertFalse(canonical_path.exists())
+        remaining = self.client.get(
+            "/api/v1/lawyer/cases",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(remaining.status_code, 200, remaining.text)
+        self.assertEqual(remaining.json()["cases"], [])
+
+    def test_lawyer_can_delete_one_case_without_it_returning_after_dataset_approval(self):
+        csv_content = (
+            "case_number,title,case_type,court_name,filing_date,status\n"
+            "CASE-DELETE-ROW-1,First matter,Civil Law,City Civil Court,2025-01-01,pending\n"
+            "CASE-DELETE-ROW-2,Second matter,Civil Law,City Civil Court,2025-01-02,ongoing\n"
+        ).encode("utf-8")
+        imported = self.client.post(
+            "/api/v1/lawyer/cases/ingestion/import",
+            headers=self.lawyer_headers,
+            files={"file": ("delete-rows.csv", csv_content, "text/csv")},
+        )
+        self.assertEqual(imported.status_code, 200, imported.text)
+        dataset_id = imported.json()["dataset_id"]
+        imported_cases = self.client.get(
+            "/api/v1/lawyer/cases",
+            headers=self.lawyer_headers,
+        ).json()["cases"]
+        deleted_case = next(
+            item for item in imported_cases if item["case_number"] == "CASE-DELETE-ROW-1"
+        )
+
+        forbidden = self.client.delete(
+            f"/api/v1/lawyer/cases/{deleted_case['case_id']}",
+            headers=self.second_lawyer_headers,
+        )
+        self.assertEqual(forbidden.status_code, 404)
+
+        deleted = self.client.delete(
+            f"/api/v1/lawyer/cases/{deleted_case['case_id']}",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(deleted.status_code, 200, deleted.text)
+        self.assertFalse(deleted.json()["dataset_deleted"])
+        self.session.expire_all()
+        dataset = self.session.get(DatasetUpload, dataset_id)
+        self.assertIn(
+            "0",
+            json.loads(dataset.validation_report)["excluded_case_keys"],
+        )
+
+        approved = self.client.patch(
+            f"/admin/datasets/{dataset_id}/review",
+            headers=self.admin_headers,
+            data={"status": "approved", "review_notes": "Verified source"},
+        )
+        self.assertEqual(approved.status_code, 200, approved.text)
+
+        self.session.expire_all()
+        dataset_cases = (
+            self.session.query(UploadedCaseStatus)
+            .filter(UploadedCaseStatus.dataset_id == dataset_id)
+            .all()
+        )
+        self.assertEqual(
+            [case.case_number for case in dataset_cases],
+            ["CASE-DELETE-ROW-2"],
+        )
+        remaining = self.client.get(
+            "/api/v1/lawyer/cases",
+            headers=self.lawyer_headers,
+        )
+        self.assertEqual(remaining.status_code, 200, remaining.text)
+        self.assertEqual(
+            [item["case_number"] for item in remaining.json()["cases"]],
+            ["CASE-DELETE-ROW-2"],
+        )
+
+    def test_lawyer_manual_closed_case_requires_decision_date_and_duplicates_are_rejected(self):
+        missing_decision = self.client.post(
+            "/api/v1/lawyer/cases/manual",
+            headers=self.lawyer_headers,
+            json={
+                "case_number": "CASE-CLOSED-100",
+                "title": "Closed matter",
+                "case_type": "Civil Law",
+                "court_name": "City Civil Court",
+                "filing_date": "2025-01-01",
+                "status": "closed",
+            },
+        )
+        self.assertEqual(missing_decision.status_code, 422)
+
+        case_data = {
+            "case_number": "CASE-DUPLICATE-100",
+            "title": "Property matter",
+            "case_type": "Property Law",
+            "court_name": "City Civil Court",
+            "filing_date": "2025-01-01",
+            "status": "pending",
+        }
+        created = self.client.post(
+            "/api/v1/lawyer/cases/manual",
+            headers=self.lawyer_headers,
+            json=case_data,
+        )
+        self.assertEqual(created.status_code, 200, created.text)
+        duplicate = self.client.post(
+            "/api/v1/lawyer/cases/manual",
+            headers=self.lawyer_headers,
+            json=case_data,
+        )
+        self.assertEqual(duplicate.status_code, 409)
+        self.assertIn("already in your case list", duplicate.json()["detail"]["message"])
 
     def test_lawyer_predictions_use_historical_examples_not_linked_assignments(self):
         self._add_assigned_case_history(

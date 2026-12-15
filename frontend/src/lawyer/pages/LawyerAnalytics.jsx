@@ -170,7 +170,11 @@ function LawyerAnalytics() {
       {overview?.source?.notice && (
         <p className="lawyer-analytics-note">
           {cleanLawyerDisplayText(overview.source.notice)}
-          {' '}Analysis includes {number(overview.source.case_count)} historical records.
+          {' '}{t('lawyerAnalytics.sourceSummary', {
+            historicalCount: number(overview.source.historical_case_count),
+            uploadedCount: number(overview.source.uploaded_case_count),
+            pendingReviewCount: number(overview.source.pending_upload_count),
+          })}
         </p>
       )}
 

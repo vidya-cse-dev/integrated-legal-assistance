@@ -457,6 +457,9 @@ def _ensure_uploaded_case_status_rows(
         .filter(UploadedCaseStatus.dataset_id == dataset.id)
         .all()
     }
+    excluded_case_keys = {
+        str(key) for key in _report(dataset).get("excluded_case_keys", [])
+    }
     new_rows = []
     normalized_legacy_keys = 0
     for row_index, (_, row) in enumerate(dataframe.iterrows()):
@@ -465,6 +468,8 @@ def _ensure_uploaded_case_status_rows(
             continue
         case_key = str(row_index)
         legacy_key = f"{row_index}:{case_number.casefold()}"
+        if case_key in excluded_case_keys or legacy_key in excluded_case_keys:
+            continue
         if case_key in existing:
             continue
         legacy = existing.get(legacy_key)

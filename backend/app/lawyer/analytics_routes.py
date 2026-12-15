@@ -5,7 +5,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import text
+from sqlalchemy import and_, or_, text
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
@@ -14,6 +14,8 @@ from app.lawyer.profile_routes import (
     get_historical_case_examples_for_specialization,
     get_linked_lawyer,
 )
+from app.models.dataset_upload import DatasetUpload
+from app.models.uploaded_case_status import UploadedCaseStatus
 
 router = APIRouter(prefix="/api/v1/lawyer", tags=["Lawyer Analytics"])
 
@@ -53,22 +55,96 @@ def _historical_examples(
     examples = get_historical_case_examples_for_specialization(
         profile["specialization"]
     )
+    uploaded_rows = (
+        db.query(
+            UploadedCaseStatus,
+            DatasetUpload.filename,
+            DatasetUpload.approval_status,
+        )
+        .join(DatasetUpload, DatasetUpload.id == UploadedCaseStatus.dataset_id)
+        .filter(
+            UploadedCaseStatus.lawyer_user_id == identity["user_id"],
+            DatasetUpload.validation_status == "valid",
+            DatasetUpload.processing_status != "archived",
+            DatasetUpload.source_type.in_(["court_cases", "historical_cases"]),
+            or_(
+                DatasetUpload.approval_status == "approved",
+                and_(
+                    DatasetUpload.approval_status == "pending",
+                    DatasetUpload.uploaded_by_id == identity["user_id"],
+                ),
+            ),
+        )
+        .order_by(UploadedCaseStatus.updated_at.desc(), UploadedCaseStatus.id.desc())
+        .all()
+    )
+    uploaded_cases = []
+    seen_case_numbers = set()
+    for uploaded_case, filename, approval_status in uploaded_rows:
+        normalized_number = uploaded_case.case_number.strip().casefold()
+        if normalized_number in seen_case_numbers:
+            continue
+        seen_case_numbers.add(normalized_number)
+        uploaded_cases.append({
+            "case_number": uploaded_case.case_number,
+            "case_type": uploaded_case.case_type,
+            "status": uploaded_case.status,
+            "filing_date": (
+                uploaded_case.filing_date.isoformat()
+                if uploaded_case.filing_date
+                else None
+            ),
+            "disposal_date": (
+                uploaded_case.decision_date.isoformat()
+                if uploaded_case.decision_date
+                else None
+            ),
+            "last_hearing_date": None,
+            "number_of_hearings": None,
+            "court_type": uploaded_case.court_name,
+            "court_level": "",
+            "resolution_type": "",
+            "dataset_filename": filename,
+            "approval_status": approval_status,
+        })
+    cases = [
+        *uploaded_cases,
+        *[
+            case
+            for case in examples["cases"]
+            if str(case.get("case_number") or "").strip().casefold()
+            not in seen_case_numbers
+        ],
+    ]
     scope = (
         "specialization_matched_my_cases_historical_examples"
         if examples["match_type"] == "specialization_matched"
         else f"{examples['match_type']}_historical_context"
     )
+    notice = examples["notice"]
+    if uploaded_cases:
+        notice += (
+            " Your uploaded case records are included in these personal analytics; "
+            "they are self-reported and are not independently verified."
+        )
     source = {
-        "available": bool(examples["cases"]),
+        "available": bool(cases),
         "source": examples["source"],
-        "case_count": examples["count"],
+        "case_count": len(cases),
+        "historical_case_count": len(examples["cases"]),
+        "uploaded_case_count": len(uploaded_cases),
+        "pending_upload_count": sum(
+            item["approval_status"] == "pending" for item in uploaded_cases
+        ),
         "matched_category": examples["matched_category"],
         "matched_categories": examples["matched_categories"],
         "match_type": examples["match_type"],
-        "scope": scope,
-        "notice": examples["notice"],
+        "scope": (
+            f"{scope}_plus_uploaded_cases" if uploaded_cases else scope
+        ),
+        "notice": notice,
     }
-    return examples["cases"], source
+    return cases, source
 
 
 @router.get(

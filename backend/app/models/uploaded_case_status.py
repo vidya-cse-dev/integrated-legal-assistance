@@ -29,6 +29,9 @@ class UploadedCaseStatus(Base):
     court_name: Mapped[str] = mapped_column(String(200), nullable=False)
     filing_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    workflow_stage: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="pending"
+    )
     status_source: Mapped[str] = mapped_column(
         String(32), nullable=False, default="unverified"
     )

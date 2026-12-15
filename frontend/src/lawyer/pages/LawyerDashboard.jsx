@@ -8,10 +8,26 @@ import LawyerProfile from './LawyerProfile'
 import LawyerAnalytics from './LawyerAnalytics'
 import PlatformNavbar from '../../components/PlatformNavbar'
 import PreferenceControls from '../../components/PreferenceControls'
+import { cleanDisplayText } from '../../displayText'
 import { logout, requireAuth } from '../../user/authUtils'
+import { rankLawyerProfiles } from '../../user/lawyerRanking.js'
 import '../LawyerDashboard.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
+const RANK_STATUS_KEYS = {
+  loading: 'rankLoading',
+  profile: 'rankProfile',
+  not_listed: 'rankNotListed',
+  error: 'rankError',
+}
+
+async function readJsonResponse(response, fallback) {
+  const body = await response.json().catch(() => null)
+  if (!response.ok) {
+    throw new Error(typeof body?.detail === 'string' ? body.detail : fallback)
+  }
+  return body
+}
 
 function LawyerDashboard() {
   const { t } = useTranslation()
@@ -21,6 +37,9 @@ function LawyerDashboard() {
   const [profileOpen, setProfileOpen] = useState(false)
   const [user, setUser] = useState(null)
   const [notificationError, setNotificationError] = useState('')
+  const [lawyerRank, setLawyerRank] = useState(null)
+  const [lawyerRankStatus, setLawyerRankStatus] = useState('loading')
+  const [lawyerRankError, setLawyerRankError] = useState('')
 
   useEffect(() => {
     let active = true
@@ -53,11 +72,65 @@ function LawyerDashboard() {
       }
     }
 
+    async function refreshLawyerRank() {
+      const token = sessionStorage.getItem('access_token')
+      if (!token) return
+      try {
+        const profileResponse = await fetch(`${API_BASE}/api/v1/lawyer/profile`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (profileResponse.status === 401) {
+          logout()
+          return
+        }
+        const profile = await readJsonResponse(
+          profileResponse,
+          'Unable to load your lawyer profile.',
+        )
+        if (!profile.id) {
+          if (active) setLawyerRankStatus('profile')
+          return
+        }
+
+        const directoryResponse = await fetch(`${API_BASE}/api/v1/lawyers/directory`)
+        const directory = await readJsonResponse(
+          directoryResponse,
+          'Unable to load the lawyer directory.',
+        )
+        if (!Array.isArray(directory.lawyers)) {
+          throw new Error('The lawyer directory returned invalid profiles.')
+        }
+        const rankedLawyers = rankLawyerProfiles(directory.lawyers, {
+          specialization: profile.specialization,
+          location: profile.location,
+        })
+        const position = rankedLawyers.findIndex(
+          (lawyer) => String(lawyer.id) === String(profile.id)
+        )
+        if (!active) return
+        if (position < 0) {
+          setLawyerRankStatus('not_listed')
+          return
+        }
+        setLawyerRank({
+          position: position + 1,
+          total: rankedLawyers.length,
+          score: rankedLawyers[position].rankingScore,
+        })
+        setLawyerRankStatus('ready')
+      } catch (failure) {
+        if (active) {
+          setLawyerRankError(failure.message || 'Your directory rank is currently unavailable.')
+          setLawyerRankStatus('error')
+        }
+      }
+    }
+
     async function initialize() {
       const currentUser = await requireAuth(['lawyer'])
       if (!active || !currentUser) return
       setUser(currentUser)
-      await refreshRequests()
+      await Promise.all([refreshRequests(), refreshLawyerRank()])
     }
 
     initialize()
@@ -210,9 +283,34 @@ function LawyerDashboard() {
         ) : (
           <>
             <header className="lawyer-header">
-              <h1>{t('lawyerDashboard.title')}</h1>
+              <h1>{t('lawyerDashboard.title', { name })}</h1>
               <p>{t('lawyerDashboard.welcome')}</p>
             </header>
+
+            <section className="lawyer-rank-summary" aria-labelledby="lawyer-rank-title">
+              <div>
+                <h2 id="lawyer-rank-title">{t('lawyerDashboard.rankTitle')}</h2>
+                <p>{t('lawyerDashboard.rankDescription')}</p>
+              </div>
+              {lawyerRankStatus === 'ready' ? (
+                <div className="lawyer-rank-summary-metric">
+                  <strong>
+                    {t('lawyerDashboard.rankPosition', {
+                      position: lawyerRank.position,
+                      total: lawyerRank.total,
+                    })}
+                  </strong>
+                  <span>{t('lawyerDashboard.rankScore', { score: lawyerRank.score })}</span>
+                </div>
+              ) : (
+                <p className="lawyer-rank-summary-status" role="status">
+                  {lawyerRankStatus === 'error'
+                    ? cleanDisplayText(lawyerRankError) || t('lawyerDashboard.rankError')
+                    : t(`lawyerDashboard.${RANK_STATUS_KEYS[lawyerRankStatus] || RANK_STATUS_KEYS.error}`)}
+                </p>
+              )}
+              <small>{t('lawyerDashboard.rankLimitations')}</small>
+            </section>
 
             <div className="lawyer-cards">
               <div className="lawyer-card">

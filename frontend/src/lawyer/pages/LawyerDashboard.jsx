@@ -114,8 +114,6 @@ function LawyerDashboard() {
         }
         setLawyerRank({
           position: position + 1,
-          total: rankedLawyers.length,
-          score: rankedLawyers[position].rankingScore,
         })
         setLawyerRankStatus('ready')
       } catch (failure) {
@@ -287,20 +285,15 @@ function LawyerDashboard() {
               <p>{t('lawyerDashboard.welcome')}</p>
             </header>
 
-            <section className="lawyer-rank-summary" aria-labelledby="lawyer-rank-title">
-              <div>
-                <h2 id="lawyer-rank-title">{t('lawyerDashboard.rankTitle')}</h2>
-                <p>{t('lawyerDashboard.rankDescription')}</p>
-              </div>
+            <section
+              className="lawyer-rank-summary"
+              aria-label={t('lawyerDashboard.rankTitle')}
+            >
               {lawyerRankStatus === 'ready' ? (
                 <div className="lawyer-rank-summary-metric">
-                  <strong>
-                    {t('lawyerDashboard.rankPosition', {
-                      position: lawyerRank.position,
-                      total: lawyerRank.total,
-                    })}
-                  </strong>
-                  <span>{t('lawyerDashboard.rankScore', { score: lawyerRank.score })}</span>
+                  <strong>{t('lawyerDashboard.rankPosition', {
+                    position: lawyerRank.position,
+                  })}</strong>
                 </div>
               ) : (
                 <p className="lawyer-rank-summary-status" role="status">
@@ -309,7 +302,6 @@ function LawyerDashboard() {
                     : t(`lawyerDashboard.${RANK_STATUS_KEYS[lawyerRankStatus] || RANK_STATUS_KEYS.error}`)}
                 </p>
               )}
-              <small>{t('lawyerDashboard.rankLimitations')}</small>
             </section>
 
             <div className="lawyer-cards">

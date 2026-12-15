@@ -268,56 +268,32 @@
 }
 
 .lawyer-rank-summary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  gap: 8px 20px;
+  justify-content: center;
   margin: 0 0 24px;
-  padding: 18px 22px;
+  padding: 20px 22px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
 }
 
-.lawyer-rank-summary h2 {
-  margin: 0 0 5px;
-  color: var(--heading);
-  font-size: 18px;
-}
-
-.lawyer-rank-summary p {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
 .lawyer-rank-summary-metric {
-  display: grid;
-  gap: 4px;
-  text-align: right;
+  text-align: center;
 }
 
 .lawyer-rank-summary-metric strong {
   color: var(--primary-blue);
-  font-size: 22px;
-}
-
-.lawyer-rank-summary-metric span,
-.lawyer-rank-summary small {
-  color: var(--text-muted);
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-.lawyer-rank-summary small {
-  grid-column: 1 / -1;
+  font-size: 24px;
 }
 
 .lawyer-rank-summary-status {
   max-width: 280px;
-  text-align: right;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
 }
 
 /* Dashboard Cards */
@@ -970,19 +946,6 @@
 @media (max-width: 520px) {
   .lawyer-cards {
     grid-template-columns: 1fr;
-  }
-
-  .lawyer-rank-summary {
-    grid-template-columns: 1fr;
-  }
-
-  .lawyer-rank-summary-metric,
-  .lawyer-rank-summary-status {
-    text-align: left;
-  }
-
-  .lawyer-rank-summary small {
-    grid-column: auto;
   }
 
   .lawyer-case-import-grid,

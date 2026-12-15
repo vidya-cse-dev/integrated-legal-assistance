@@ -432,7 +432,7 @@ class PublicUserLegalChatTests(unittest.TestCase):
         self.assertIn("Document 2", prompt)
         self.assertNotIn("Document 3", prompt)
         self.assertNotIn("Document 4", prompt)
-        self.assertEqual(generate.call_args.kwargs["max_output_tokens"], 256)
+        self.assertEqual(generate.call_args.kwargs["max_output_tokens"], 700)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["retrieved_documents"], documents)
 
@@ -526,8 +526,11 @@ class PublicUserLegalChatTests(unittest.TestCase):
                 system_instruction, prompt = generate.call_args.args
                 self.assertIn("Lawyer Search (/lawyers.html)", system_instruction)
                 self.assertIn("never invent profiles", system_instruction)
-                self.assertIn("100-150 words", system_instruction)
-                self.assertIn("2-3 brief practical steps", system_instruction)
+                self.assertIn("180-300 word response", system_instruction)
+                self.assertIn("What this means", system_instruction)
+                self.assertIn("Important points", system_instruction)
+                self.assertIn("What to do next", system_instruction)
+                self.assertIn("2-4 numbered practical steps", system_instruction)
                 self.assertIn("exact reference and relevance are supported", system_instruction)
                 self.assertIn("exact URL is provided and marked verified", system_instruction)
                 self.assertIn("at most one focused question", system_instruction)
@@ -535,7 +538,7 @@ class PublicUserLegalChatTests(unittest.TestCase):
                 self.assertIn("directly address the original question", system_instruction)
                 self.assertIn(english_question, prompt)
                 self.assertIn("Source URL verification: unverified", prompt)
-                self.assertEqual(generate.call_args.kwargs["max_output_tokens"], 256)
+                self.assertEqual(generate.call_args.kwargs["max_output_tokens"], 700)
 
     def test_question_translation_prompt_preserves_the_original_question(self):
         with patch.object(

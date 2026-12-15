@@ -789,7 +789,11 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
                     <p><strong>{t('court.caseType')}:</strong> {item.case_type}</p>
                     <p><strong>{t('court.filed')}:</strong> {item.filing_date}</p>
                     <p><strong>{t('court.nextHearing')}:</strong> {item.next_hearing_date || t('court.notScheduled')}</p>
-                    <button type="button" onClick={() => setSelectedCaseId(item.id)}>
+                    <button
+                      type="button"
+                      className="court-case-details-button"
+                      onClick={() => setSelectedCaseId(item.id)}
+                    >
                       {selectedCaseId === item.id ? t('court.selected') : t('court.viewCaseDetails')}
                     </button>
                   </div>

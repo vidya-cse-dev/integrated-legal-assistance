@@ -21,7 +21,25 @@ import './LawyerAnalytics.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 const CHART_COLORS = ['#244c78', '#66836f', '#c39a4a', '#b8795d', '#7794b2', '#536b88']
+const COURT_TYPES = [
+  'Civil Court',
+  'Commercial Court',
+  'Consumer Court',
+  'Criminal Court',
+  'Family Court',
+]
 const number = value => Number(value || 0).toLocaleString('en-IN')
+const featureLabel = feature => {
+  const value = String(feature || '')
+  const prefix = value.match(/^((?:numeric|categorical)_)/)?.[1]
+  const label = prefix ? value.slice(prefix.length) : value
+  const parts = label.split('_')
+  if (prefix === 'categorical_' && parts.length > 1) {
+    const field = parts.shift()
+    return `${field.replaceAll('-', ' ')}: ${parts.join(' ').replaceAll('-', ' ')}`
+  }
+  return label.replaceAll('_', ' ').replaceAll('-', ' ')
+}
 async function request(path, options = {}) {
   const token = sessionStorage.getItem('access_token')
   if (!token) {
@@ -80,10 +98,6 @@ function LawyerAnalytics() {
   const [categoryResult, setCategoryResult] = useState(null)
   const [predictionError, setPredictionError] = useState('')
   const [predictionBusy, setPredictionBusy] = useState(false)
-  const [rankingInput, setRankingInput] = useState({ specialization: '', location: '' })
-  const [ranking, setRanking] = useState(null)
-  const [rankingError, setRankingError] = useState('')
-  const [rankingBusy, setRankingBusy] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -138,29 +152,14 @@ function LawyerAnalytics() {
     }
   }
 
-  async function submitRanking(event) {
-    event.preventDefault()
-    setRankingError('')
-    setRankingBusy(true)
-    try {
-      const query = new URLSearchParams(
-        Object.entries(rankingInput).filter(([, value]) => value.trim())
-      )
-      setRanking(await request(`/api/v1/lawyer/ranking?${query.toString()}`))
-    } catch (failure) {
-      setRankingError(failure.message || 'Could not rank lawyers.')
-    } finally {
-      setRankingBusy(false)
-    }
-  }
-
   const statusItems = (overview?.status_distribution || []).map(item => ({
     ...item,
     label: item.label,
   }))
   const durationMetrics = models?.duration_model
   const categoryMetrics = models?.category_model
-  const durationFeatures = durationMetrics?.feature_importance?.slice(0, 8) || []
+  const durationFeatures = (durationMetrics?.feature_importance?.slice(0, 8) || [])
+    .map(item => ({ ...item, label: featureLabel(item.feature) }))
 
   return (
     <section className="lawyer-analytics">
@@ -296,9 +295,30 @@ function LawyerAnalytics() {
             className="lawyer-analytics-form"
             onSubmit={event => submitPrediction(event, '/api/v1/lawyer/predict/case-duration', durationInput, setDurationResult)}
           >
-            <label>{t('lawyerPages.filingDate')} <input required type="date" value={durationInput.filing_date} onChange={event => setDurationInput({ ...durationInput, filing_date: event.target.value })} /></label>
+            <label>
+              {t('lawyerPages.filingDate')}
+              <span className="lawyer-input-with-clear">
+                <input required type="date" value={durationInput.filing_date} onChange={event => setDurationInput({ ...durationInput, filing_date: event.target.value })} />
+                {durationInput.filing_date && (
+                  <button
+                    type="button"
+                    aria-label={t('lawyerAnalytics.clearFilingDate')}
+                    title={t('lawyerAnalytics.clearFilingDate')}
+                    onClick={() => setDurationInput({ ...durationInput, filing_date: '' })}
+                  >
+                    ×
+                  </button>
+                )}
+              </span>
+            </label>
             <label>{t('lawyerPages.caseType')} <input value={durationInput.case_type} onChange={event => setDurationInput({ ...durationInput, case_type: event.target.value })} /></label>
-            <label>{t('lawyerAnalytics.courtType')} <input value={durationInput.court_type} onChange={event => setDurationInput({ ...durationInput, court_type: event.target.value })} /></label>
+            <label>
+              {t('lawyerAnalytics.courtType')}
+              <select value={durationInput.court_type} onChange={event => setDurationInput({ ...durationInput, court_type: event.target.value })}>
+                <option value="">{t('lawyerAnalytics.selectCourtType')}</option>
+                {COURT_TYPES.map(courtType => <option key={courtType} value={courtType}>{courtType}</option>)}
+              </select>
+            </label>
             {models && !durationMetrics?.supported && (
               <p className="lawyer-analytics-note lawyer-analytics-form-message">
                 {cleanLawyerDisplayText(durationMetrics?.reason) || t('lawyerAnalytics.durationUnavailable')}
@@ -308,7 +328,28 @@ function LawyerAnalytics() {
           </form>
           {durationResult && (
             <div className="lawyer-prediction-result" role="status">
+              <button
+                type="button"
+                className="lawyer-result-dismiss"
+                aria-label={t('lawyerAnalytics.dismissResult')}
+                title={t('lawyerAnalytics.dismissResult')}
+                onClick={() => setDurationResult(null)}
+              >
+                ×
+              </button>
               <strong>{number(Math.round(durationResult.estimated_duration_days))} days estimated</strong>
+              <p>
+                {t('lawyerAnalytics.selectedModel')}: {durationResult.evaluation?.selected_model}
+              </p>
+              <p>
+                {t('lawyerAnalytics.validationMae')}: {durationResult.evaluation?.selection_cv_mae_days
+                  ? `${Number(
+                      durationResult.evaluation.selection_cv_mae_days[
+                        durationResult.evaluation.selected_model
+                      ],
+                    ).toFixed(1)} days`
+                  : t('lawyerPages.unavailable')}
+              </p>
               <p>{cleanLawyerDisplayText(durationResult.notice)}</p>
             </div>
           )}
@@ -322,8 +363,29 @@ function LawyerAnalytics() {
             className="lawyer-analytics-form"
             onSubmit={event => submitPrediction(event, '/api/v1/lawyer/predict/case-category', categoryInput, setCategoryResult)}
           >
-            <label>{t('lawyerPages.filingDate')} <input required type="date" value={categoryInput.filing_date} onChange={event => setCategoryInput({ ...categoryInput, filing_date: event.target.value })} /></label>
-            <label>{t('lawyerAnalytics.courtType')} <input value={categoryInput.court_type} onChange={event => setCategoryInput({ ...categoryInput, court_type: event.target.value })} /></label>
+            <label>
+              {t('lawyerPages.filingDate')}
+              <span className="lawyer-input-with-clear">
+                <input required type="date" value={categoryInput.filing_date} onChange={event => setCategoryInput({ ...categoryInput, filing_date: event.target.value })} />
+                {categoryInput.filing_date && (
+                  <button
+                    type="button"
+                    aria-label={t('lawyerAnalytics.clearFilingDate')}
+                    title={t('lawyerAnalytics.clearFilingDate')}
+                    onClick={() => setCategoryInput({ ...categoryInput, filing_date: '' })}
+                  >
+                    ×
+                  </button>
+                )}
+              </span>
+            </label>
+            <label>
+              {t('lawyerAnalytics.courtType')}
+              <select value={categoryInput.court_type} onChange={event => setCategoryInput({ ...categoryInput, court_type: event.target.value })}>
+                <option value="">{t('lawyerAnalytics.selectCourtType')}</option>
+                {COURT_TYPES.map(courtType => <option key={courtType} value={courtType}>{courtType}</option>)}
+              </select>
+            </label>
             {models && !categoryMetrics?.supported && (
               <p className="lawyer-analytics-note lawyer-analytics-form-message">
                 {cleanLawyerDisplayText(categoryMetrics?.reason) || t('lawyerAnalytics.subcategoryUnavailable')}
@@ -333,8 +395,25 @@ function LawyerAnalytics() {
           </form>
           {categoryResult && (
             <div className="lawyer-prediction-result" role="status">
+              <button
+                type="button"
+                className="lawyer-result-dismiss"
+                aria-label={t('lawyerAnalytics.dismissResult')}
+                title={t('lawyerAnalytics.dismissResult')}
+                onClick={() => setCategoryResult(null)}
+              >
+                ×
+              </button>
               <strong>{categoryResult.predicted_subcategory}</strong>
               <p>{t('lawyerAnalytics.modelConfidence')}: {categoryResult.confidence == null ? t('lawyerPages.unavailable') : `${(categoryResult.confidence * 100).toFixed(1)}%`}</p>
+              <p>{t('lawyerAnalytics.selectedModel')}: {categoryResult.selected_model}</p>
+              <p>
+                {t('lawyerAnalytics.validationAccuracy')}: {categoryResult.selection_cv_accuracy
+                  ? `${(
+                      Number(categoryResult.selection_cv_accuracy[categoryResult.selected_model]) * 100
+                    ).toFixed(1)}%`
+                  : t('lawyerPages.unavailable')}
+              </p>
               <p>{cleanLawyerDisplayText(categoryResult.notice)}</p>
               {categoryResult.evaluation_warning && <p>{cleanLawyerDisplayText(categoryResult.evaluation_warning)}</p>}
             </div>
@@ -343,77 +422,15 @@ function LawyerAnalytics() {
       </div>
       {predictionError && <p className="lawyer-analytics-error" role="alert">{cleanLawyerDisplayText(predictionError)}</p>}
 
-      <div className="lawyer-analytics-grid">
-        <ChartCard title={t('lawyerAnalytics.modelEvaluation')}>
-          {!models ? <EmptyChart>{t('lawyerAnalytics.noModelReport')}</EmptyChart> : (
-            <div className="lawyer-model-metrics">
-              <p>
-                Training scope: historical cases matched to your specialization.
-                Records reviewed: {number(models.source?.case_count)}.
-              </p>
-              {!models.source?.available && (
-                <p>{cleanLawyerDisplayText(models.source?.reason || models.source?.notice) || t('lawyerAnalytics.historicalUnavailable')}</p>
-              )}
-              {Object.keys(models.case_status_counts || {}).length > 0 && (
-                <p>
-                  Case statuses: {Object.entries(models.case_status_counts)
-                    .map(([status, count]) => `${status}: ${number(count)}`).join(', ')}
-                </p>
-              )}
-              <section>
-                <h3>{t('lawyerAnalytics.durationModel')}</h3>
-                {durationMetrics?.supported ? (
-                  <>
-                    <p>{t('lawyerAnalytics.eligibleCases')}: {number(durationMetrics.case_count)}</p>
-                    <p>MAE: {durationMetrics.mae_days == null ? '—' : t('lawyerAnalytics.days', { count: number(durationMetrics.mae_days) })}</p>
-                    <p>RMSE: {durationMetrics.rmse_days == null ? '—' : t('lawyerAnalytics.days', { count: number(durationMetrics.rmse_days) })}</p>
-                    <p>R²: {durationMetrics.r2 == null ? '—' : Number(durationMetrics.r2).toFixed(3)}</p>
-                    <p>{cleanLawyerDisplayText(durationMetrics.evaluation_note)}</p>
-                  </>
-                ) : <p>{cleanLawyerDisplayText(durationMetrics?.reason) || t('lawyerAnalytics.insufficientDurationRecords')}</p>}
-              </section>
-              <section>
-                <h3>{t('lawyerAnalytics.subcategoryModel')}</h3>
-                {categoryMetrics?.supported ? (
-                  <>
-                    <p>{t('lawyerAnalytics.accuracy')}: {(Number(categoryMetrics.accuracy) * 100).toFixed(1)}%</p>
-                    <p>{t('lawyerAnalytics.macroPrecision')}: {(Number(categoryMetrics.precision_macro) * 100).toFixed(1)}%</p>
-                    <p>{t('lawyerAnalytics.macroRecall')}: {(Number(categoryMetrics.recall_macro) * 100).toFixed(1)}%</p>
-                    <p>{t('lawyerAnalytics.macroF1')}: {(Number(categoryMetrics.f1_macro) * 100).toFixed(1)}%</p>
-                    <p>{cleanLawyerDisplayText(categoryMetrics.evaluation_note)}</p>
-                    <details>
-                      <summary>{t('lawyerAnalytics.confusionMatrix')}</summary>
-                      <div className="lawyer-confusion-wrap">
-                        <table>
-                          <thead><tr><th>{t('lawyerAnalytics.actualPredicted')}</th>{categoryMetrics.labels.map(label => <th key={label}>{label}</th>)}</tr></thead>
-                          <tbody>{categoryMetrics.confusion_matrix.map((row, index) => (
-                            <tr key={categoryMetrics.labels[index]}>
-                              <th>{categoryMetrics.labels[index]}</th>
-                              {row.map((count, cellIndex) => <td key={`${index}:${cellIndex}`}>{number(count)}</td>)}
-                            </tr>
-                          ))}</tbody>
-                        </table>
-                      </div>
-                    </details>
-                  </>
-                ) : <p>{cleanLawyerDisplayText(categoryMetrics?.reason) || t('lawyerAnalytics.insufficientCategoryRecords')}</p>}
-              </section>
-              <section>
-                <h3>{t('lawyerAnalytics.outcomePrediction')}</h3>
-                <p>{t('lawyerAnalytics.outcomePredictionDisabled')}</p>
-              </section>
-            </div>
-          )}
-        </ChartCard>
-
-        <ChartCard title={t('lawyerAnalytics.featureImportance')}>
+      <div className="lawyer-analytics-grid lawyer-feature-importance-grid">
+        <ChartCard title={t('lawyerAnalytics.featureImportance')} className="lawyer-feature-importance-card">
           {durationFeatures.length === 0 ? <EmptyChart /> : (
             <div className="lawyer-analytics-chart lawyer-analytics-chart-tall">
               <ResponsiveContainer width="100%" height={Math.max(240, durationFeatures.length * 40)}>
                 <BarChart data={durationFeatures} layout="vertical" margin={{ left: 8, right: 16 }}>
                   <CartesianGrid stroke="var(--chart-grid)" horizontal={false} />
                   <XAxis type="number" />
-                  <YAxis type="category" dataKey="feature" width={165} tick={{ fill: 'var(--chart-text)', fontSize: 10 }} />
+                  <YAxis type="category" dataKey="label" width={220} tick={{ fill: 'var(--chart-text)', fontSize: 11 }} />
                   <Tooltip />
                   <Bar dataKey="importance" name={t('lawyerAnalytics.importance')} fill="#c39a4a" radius={[0, 5, 5, 0]} />
                 </BarChart>
@@ -422,34 +439,6 @@ function LawyerAnalytics() {
           )}
         </ChartCard>
       </div>
-
-      <ChartCard
-        title={t('lawyerAnalytics.lawyerRanking')}
-        note={t('lawyerAnalytics.rankingNote')}
-      >
-        <form className="lawyer-ranking-form" onSubmit={submitRanking}>
-          <label>{t('directory.specialization')} <input value={rankingInput.specialization} onChange={event => setRankingInput({ ...rankingInput, specialization: event.target.value })} /></label>
-          <label>{t('directory.location')} <input value={rankingInput.location} onChange={event => setRankingInput({ ...rankingInput, location: event.target.value })} /></label>
-          <button type="submit" disabled={rankingBusy}>{rankingBusy ? t('lawyerAnalytics.ranking') : t('lawyerAnalytics.rankLawyers')}</button>
-        </form>
-        {rankingError && <p className="lawyer-analytics-error" role="alert">{cleanLawyerDisplayText(rankingError)}</p>}
-          {ranking?.limitations?.map(item => <p className="lawyer-analytics-note" key={item}>{cleanLawyerDisplayText(item)}</p>)}
-        {ranking?.lawyers?.length > 0 && (
-          <ol className="lawyer-ranking-results">
-            {ranking.lawyers.map((lawyer, index) => (
-              <li key={lawyer.lawyer_id}>
-                <span className="lawyer-ranking-position">{index + 1}</span>
-                <div>
-                  <strong>{lawyer.name}</strong>
-                  <span>{lawyer.specialization} · {lawyer.location}</span>
-                  <small>{cleanLawyerDisplayText(lawyer.reasons.join(' · '))}{lawyer.is_demo_profile ? ' · Unverified profile' : ''}</small>
-                </div>
-                <b>{number(lawyer.score)}/100</b>
-              </li>
-            ))}
-          </ol>
-        )}
-      </ChartCard>
 
     </section>
   )

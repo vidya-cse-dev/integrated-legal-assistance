@@ -11,6 +11,7 @@ import {
   LAWYER_BUDGET_FILTERS,
   LAWYER_EXPERIENCE_FILTERS,
 } from './lawyerDirectoryFilters.js'
+import { rankLawyerProfiles } from './lawyerRanking.js'
 const avatarColors = ['blue', 'green', 'orange', 'pink', 'teal', 'purple']
 
 function Lawyers() {
@@ -26,6 +27,7 @@ function Lawyers() {
   const [language, setLanguage] = useState('')
   const [availability, setAvailability] = useState('')
   const [selectedLawyer, setSelectedLawyer] = useState(null)
+  const [rankingEnabled, setRankingEnabled] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -84,6 +86,9 @@ function Lawyers() {
     language,
     availability,
   })
+  const rankedLawyers = rankingEnabled
+    ? rankLawyerProfiles(filteredLawyers, { specialization, location })
+    : []
 
   function clearFilters() {
     setSearch('')
@@ -93,6 +98,7 @@ function Lawyers() {
     setExperience('')
     setLanguage('')
     setAvailability('')
+    setRankingEnabled(false)
   }
 
   function requestConsultation(lawyer) {
@@ -209,6 +215,76 @@ function Lawyers() {
               {t('directory.clearFilters')}
             </button>
           </div>
+
+          <section className="lawyer-ranking-panel" aria-labelledby="lawyer-ranking-title">
+            <div className="lawyer-ranking-copy">
+              <h3 id="lawyer-ranking-title">{t('directory.rankingTitle')}</h3>
+              <p>{t('directory.rankingDescription')}</p>
+            </div>
+            <label>
+              {t('directory.specialization')}
+              <select
+                value={specialization}
+                onChange={(event) => {
+                  setSpecialization(event.target.value)
+                  setRankingEnabled(false)
+                }}
+              >
+                <option value="">{t('directory.allCategories')}</option>
+                {categories.map((category) => <option key={category}>{category}</option>)}
+              </select>
+            </label>
+            <label>
+              {t('directory.location')}
+              <select
+                value={location}
+                onChange={(event) => {
+                  setLocation(event.target.value)
+                  setRankingEnabled(false)
+                }}
+              >
+                <option value="">{t('directory.allLocations')}</option>
+                {locations.map((city) => <option key={city}>{city}</option>)}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="lawyer-ranking-button"
+              disabled={!specialization && !location}
+              onClick={() => setRankingEnabled(true)}
+            >
+              {t('directory.rankLawyers')}
+            </button>
+          </section>
+
+          {rankingEnabled && (
+            <section className="lawyer-ranking-results" aria-live="polite">
+              <div className="lawyer-ranking-heading">
+                <h3>{t('directory.rankedResults')}</h3>
+                <button type="button" onClick={() => setRankingEnabled(false)}>
+                  {t('directory.hideRanking')}
+                </button>
+              </div>
+              {rankedLawyers.length > 0 ? (
+                <ol>
+                  {rankedLawyers.slice(0, 10).map((lawyer, index) => (
+                    <li key={lawyer.id}>
+                      <span className="lawyer-ranking-position">{index + 1}</span>
+                      <div>
+                        <strong>{lawyer.name}</strong>
+                        <span>{lawyer.specialization} · {lawyer.location}</span>
+                        <small>{lawyer.rankingReasons.join(' · ')}</small>
+                      </div>
+                      <b>{lawyer.rankingScore}/100</b>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p>{t('directory.noRankingMatches')}</p>
+              )}
+              <p className="lawyer-ranking-limitations">{t('directory.rankingLimitations')}</p>
+            </section>
+          )}
 
           {loading ? (
             <p className="lawyer-directory-status" role="status">{t('directory.loading')}</p>

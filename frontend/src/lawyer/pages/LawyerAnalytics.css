@@ -74,6 +74,16 @@
   grid-column: 1 / -1;
 }
 
+.lawyer-feature-importance-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lawyer-feature-importance-card {
+  width: 100%;
+  max-width: 980px;
+  justify-self: center;
+}
+
 .lawyer-analytics-card > h2 {
   margin: 0 0 12px;
   color: var(--heading);
@@ -106,15 +116,13 @@
   margin-top: 10px;
 }
 
-.lawyer-analytics-form,
-.lawyer-ranking-form {
+.lawyer-analytics-form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
-.lawyer-analytics-form label,
-.lawyer-ranking-form label {
+.lawyer-analytics-form label {
   display: grid;
   gap: 6px;
   color: var(--text-muted);
@@ -123,7 +131,7 @@
 }
 
 .lawyer-analytics-form input,
-.lawyer-ranking-form input {
+.lawyer-analytics-form select {
   width: 100%;
   min-height: 40px;
   box-sizing: border-box;
@@ -135,8 +143,39 @@
   font: inherit;
 }
 
-.lawyer-analytics-form button,
-.lawyer-ranking-form button {
+.lawyer-input-with-clear {
+  position: relative;
+  display: block;
+}
+
+.lawyer-input-with-clear input {
+  padding-right: 36px;
+}
+
+.lawyer-input-with-clear button {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.lawyer-input-with-clear button:hover,
+.lawyer-input-with-clear button:focus-visible {
+  background: var(--surface-muted);
+  color: var(--heading);
+}
+
+.lawyer-analytics-form button {
   align-self: end;
   min-height: 40px;
   padding: 8px 14px;
@@ -153,23 +192,49 @@
   grid-column: 1 / -1;
 }
 
-.lawyer-analytics-form button:hover,
-.lawyer-ranking-form button:hover {
+.lawyer-analytics-form button:hover {
   filter: brightness(1.08);
 }
 
-.lawyer-analytics-form button:disabled,
-.lawyer-ranking-form button:disabled {
+.lawyer-analytics-form button:disabled {
   cursor: wait;
   opacity: 0.65;
 }
 
 .lawyer-prediction-result {
+  position: relative;
   margin-top: 14px;
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface-muted);
+}
+
+.lawyer-result-dismiss {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.lawyer-result-dismiss:hover,
+.lawyer-result-dismiss:focus-visible {
+  border-color: #a52a2a;
+  color: #a52a2a;
+}
+
+.lawyer-prediction-result > strong {
+  display: block;
+  padding-right: 34px;
 }
 
 .lawyer-prediction-result strong {
@@ -240,60 +305,6 @@
   background: var(--surface-muted);
 }
 
-.lawyer-ranking-form {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
-  align-items: end;
-}
-
-.lawyer-ranking-results {
-  display: grid;
-  gap: 8px;
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.lawyer-ranking-results li {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-muted);
-}
-
-.lawyer-ranking-position {
-  display: grid;
-  width: 26px;
-  height: 26px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--surface-hover);
-  color: var(--heading);
-  font-weight: 700;
-}
-
-.lawyer-ranking-results li > div {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-}
-
-.lawyer-ranking-results strong,
-.lawyer-ranking-results b {
-  color: var(--heading);
-}
-
-.lawyer-ranking-results span,
-.lawyer-ranking-results small {
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-
 .lawyer-analytics-error {
   margin: 0;
   padding: 12px;
@@ -309,9 +320,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .lawyer-ranking-form {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (max-width: 480px) {
@@ -319,11 +327,4 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .lawyer-ranking-results li {
-    grid-template-columns: 28px minmax(0, 1fr);
-  }
-
-  .lawyer-ranking-results li > b {
-    grid-column: 2;
-  }
 }

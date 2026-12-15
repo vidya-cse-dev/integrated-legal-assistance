@@ -6,9 +6,11 @@ from typing import Any, Mapping
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
-from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
+from sklearn.dummy import DummyClassifier, DummyRegressor
+from sklearn.ensemble import GradientBoostingRegressor, RandomForestClassifier, RandomForestRegressor
 from sklearn.impute import SimpleImputer
-from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import KFold, StratifiedKFold, cross_val_score, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 from sqlalchemy import text
@@ -201,31 +203,124 @@ def _categorical_pipeline(
     )
 
 
-def _duration_pipeline() -> Pipeline:
+def _duration_pipeline(estimator: Any | None = None) -> Pipeline:
     return _categorical_pipeline(
         DURATION_CATEGORICAL_FEATURES,
         DURATION_NUMERIC_FEATURES,
-        RandomForestRegressor(
-            n_estimators=200,
+        estimator if estimator is not None else RandomForestRegressor(
+            n_estimators=300,
             min_samples_leaf=2,
+            max_features=1.0,
             random_state=RANDOM_STATE,
             n_jobs=-1,
         ),
     )
 
 
-def _category_pipeline() -> Pipeline:
+def _category_pipeline(estimator: Any | None = None) -> Pipeline:
     return _categorical_pipeline(
         CATEGORY_CATEGORICAL_FEATURES,
         CATEGORY_NUMERIC_FEATURES,
-        RandomForestClassifier(
-            n_estimators=200,
+        estimator if estimator is not None else RandomForestClassifier(
+            n_estimators=300,
             min_samples_leaf=2,
             class_weight="balanced_subsample",
             random_state=RANDOM_STATE,
             n_jobs=-1,
         ),
     )
+
+
+def _select_duration_pipeline(
+    features: pd.DataFrame,
+    target: pd.Series,
+) -> tuple[Pipeline, dict[str, Any]]:
+    candidates = {
+        "RandomForestRegressor": RandomForestRegressor(
+            n_estimators=300,
+            min_samples_leaf=2,
+            max_features=1.0,
+            random_state=RANDOM_STATE,
+            n_jobs=-1,
+        ),
+        "GradientBoostingRegressor": GradientBoostingRegressor(
+            loss="huber",
+            n_estimators=200,
+            learning_rate=0.05,
+            max_depth=2,
+            random_state=RANDOM_STATE,
+        ),
+        "DummyRegressor": DummyRegressor(strategy="median"),
+    }
+    splitter = KFold(
+        n_splits=min(3, len(target)),
+        shuffle=True,
+        random_state=RANDOM_STATE,
+    )
+    scores = {
+        name: float(
+            -cross_val_score(
+                _duration_pipeline(estimator),
+                features,
+                target,
+                cv=splitter,
+                scoring="neg_mean_absolute_error",
+                n_jobs=1,
+            ).mean()
+        )
+        for name, estimator in candidates.items()
+    }
+    selected = min(scores, key=scores.get)
+    return _duration_pipeline(candidates[selected]), {
+        "selected_model": selected,
+        "selection_metric": "training-only cross-validated MAE",
+        "selection_cv_mae_days": scores,
+    }
+
+
+def _select_category_pipeline(
+    features: pd.DataFrame,
+    target: pd.Series,
+) -> tuple[Pipeline, dict[str, Any]]:
+    candidates = {
+        "RandomForestClassifier": RandomForestClassifier(
+            n_estimators=300,
+            min_samples_leaf=2,
+            class_weight="balanced_subsample",
+            random_state=RANDOM_STATE,
+            n_jobs=-1,
+        ),
+        "LogisticRegression": LogisticRegression(
+            class_weight="balanced",
+            max_iter=5000,
+            random_state=RANDOM_STATE,
+        ),
+        "DummyClassifier": DummyClassifier(strategy="most_frequent"),
+    }
+    splitter = StratifiedKFold(
+        n_splits=min(3, int(target.value_counts().min())),
+        shuffle=True,
+        random_state=RANDOM_STATE,
+    )
+    scores = {
+        name: float(
+            cross_val_score(
+                _category_pipeline(estimator),
+                features,
+                target,
+                cv=splitter,
+                scoring="accuracy",
+                n_jobs=1,
+            ).mean()
+        )
+        for name, estimator in candidates.items()
+    }
+    selected = max(scores, key=scores.get)
+    return _category_pipeline(candidates[selected]), {
+        "selected_model": selected,
+        "selection_metric": "training-only cross-validated accuracy",
+        "selection_cv_accuracy": scores,
+    }
 
 
 def _duration_metrics(frame: pd.DataFrame) -> dict[str, Any]:
@@ -263,7 +358,7 @@ def _duration_metrics(frame: pd.DataFrame) -> dict[str, Any]:
         test_size=0.2,
         random_state=RANDOM_STATE,
     )
-    pipeline = _duration_pipeline()
+    pipeline, selection = _select_duration_pipeline(x_train, y_train)
     pipeline.fit(x_train, y_train)
     predictions = pipeline.predict(x_test)
     metrics = regression_metrics(y_test, predictions)
@@ -271,14 +366,17 @@ def _duration_metrics(frame: pd.DataFrame) -> dict[str, Any]:
         y_test,
         [float(y_train.median())] * len(y_test),
     )
+    beats_median_baseline = metrics["mae_days"] < baseline["mae_days"]
     pipeline.fit(x, y)
     return {
         **result,
+        **selection,
         "supported": True,
         **metrics,
         "median_baseline": baseline,
         "training_rows": int(len(x_train)),
         "test_rows": int(len(x_test)),
+        "beats_median_baseline": beats_median_baseline,
         "feature_importance": feature_importances(pipeline),
         "evaluation_note": (
             "The metrics use a held-out split; the final model uses all eligible "
@@ -326,7 +424,7 @@ def _category_metrics(frame: pd.DataFrame) -> dict[str, Any]:
         random_state=RANDOM_STATE,
         stratify=labels,
     )
-    pipeline = _category_pipeline()
+    pipeline, selection = _select_category_pipeline(x_train, y_train)
     pipeline.fit(x_train, y_train)
     predictions = pipeline.predict(x_test)
     classes = sorted(labels.unique())
@@ -336,6 +434,7 @@ def _category_metrics(frame: pd.DataFrame) -> dict[str, Any]:
     pipeline.fit(x, labels)
     return {
         **result,
+        **selection,
         "supported": True,
         **metrics,
         "training_rows": int(len(x_train)),
@@ -425,7 +524,8 @@ def predict_personal_duration(
         frame["duration_training_eligible"].fillna(False),
         "duration_days",
     ].astype(float)
-    pipeline = _duration_pipeline().fit(x, y)
+    pipeline, selection = _select_duration_pipeline(x, y)
+    pipeline.fit(x, y)
     values = _input_features(payload, DURATION_FEATURES)
     return {
         "estimated_duration_days": max(
@@ -436,6 +536,9 @@ def predict_personal_duration(
         "case_history_count": report["case_count"],
         "training_scope": "specialization_matched_my_cases_historical_examples",
         "evaluation": {
+            "selected_model": selection["selected_model"],
+            "selection_metric": selection["selection_metric"],
+            "selection_cv_mae_days": selection["selection_cv_mae_days"],
             "mae_days": report["mae_days"],
             "rmse_days": report["rmse_days"],
             "r2": report["r2"],
@@ -461,7 +564,8 @@ def predict_personal_category(
     labeled = labeled.loc[valid_labels]
     y = y.loc[valid_labels]
     x = labeled.loc[:, list(CATEGORY_FEATURES)].copy()
-    pipeline = _category_pipeline().fit(x, y)
+    pipeline, selection = _select_category_pipeline(x, y)
+    pipeline.fit(x, y)
     values = _input_features(payload, CATEGORY_FEATURES)
     probabilities = pipeline.predict_proba(values)[0]
     prediction = str(pipeline.predict(values)[0])
@@ -470,6 +574,9 @@ def predict_personal_category(
         "confidence": float(max(probabilities)) if len(probabilities) else None,
         "example_count": report["case_count"],
         "prediction_ready": report["prediction_ready"],
+        "selected_model": selection["selected_model"],
+        "selection_metric": selection["selection_metric"],
+        "selection_cv_accuracy": selection["selection_cv_accuracy"],
         "evaluation_warning": (
             None
             if report["prediction_ready"]

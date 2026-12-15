@@ -621,8 +621,32 @@ class LawyerProfileTests(unittest.TestCase):
         )
         self.assertTrue(report.json()["duration_model"]["supported"])
         self.assertGreaterEqual(report.json()["duration_model"]["case_count"], 10)
+        self.assertIn(
+            report.json()["duration_model"]["selected_model"],
+            {
+                "RandomForestRegressor",
+                "GradientBoostingRegressor",
+                "DummyRegressor",
+            },
+        )
+        self.assertIn(
+            "selection_cv_mae_days",
+            report.json()["duration_model"],
+        )
         self.assertTrue(report.json()["category_model"]["supported"])
         self.assertEqual(report.json()["category_model"]["target"], "case_sub_category")
+        self.assertIn(
+            report.json()["category_model"]["selected_model"],
+            {
+                "RandomForestClassifier",
+                "LogisticRegression",
+                "DummyClassifier",
+            },
+        )
+        self.assertIn(
+            "selection_cv_accuracy",
+            report.json()["category_model"],
+        )
 
         response = self.client.post(
             "/api/v1/lawyer/predict/case-duration",
@@ -635,6 +659,14 @@ class LawyerProfileTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200, response.text)
         self.assertGreater(response.json()["estimated_duration_days"], 0)
+        self.assertIn(
+            response.json()["evaluation"]["selected_model"],
+            {
+                "RandomForestRegressor",
+                "GradientBoostingRegressor",
+                "DummyRegressor",
+            },
+        )
 
         leakage_input = self.client.post(
             "/api/v1/lawyer/predict/case-duration",
@@ -656,6 +688,14 @@ class LawyerProfileTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200, response.text)
         self.assertTrue(response.json()["predicted_subcategory"])
+        self.assertIn(
+            response.json()["selected_model"],
+            {
+                "RandomForestClassifier",
+                "LogisticRegression",
+                "DummyClassifier",
+            },
+        )
 
         invalid_date = self.client.post(
             "/api/v1/lawyer/predict/case-category",

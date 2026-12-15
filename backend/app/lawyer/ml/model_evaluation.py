@@ -69,13 +69,20 @@ def feature_importances(pipeline: Any) -> list[dict[str, Any]]:
     model = pipeline.named_steps["model"]
     preprocessor = pipeline.named_steps["preprocessor"]
     names = preprocessor.get_feature_names_out()
+    if hasattr(model, "feature_importances_"):
+        importances = model.feature_importances_
+    elif hasattr(model, "coef_"):
+        coefficients = np.asarray(model.coef_)
+        importances = np.mean(np.abs(coefficients), axis=0)
+    else:
+        return []
     return sorted(
         (
             {
                 "feature": str(name),
                 "importance": float(importance),
             }
-            for name, importance in zip(names, model.feature_importances_)
+            for name, importance in zip(names, importances)
         ),
         key=lambda item: item["importance"],
         reverse=True,

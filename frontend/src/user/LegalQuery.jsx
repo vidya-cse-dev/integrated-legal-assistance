@@ -69,6 +69,7 @@ function LegalQuery() {
   const [retrievedDocuments, setRetrievedDocuments] = useState([])
   const [retrievalStatus, setRetrievalStatus] = useState('')
   const manualCategory = useRef(false)
+  const manualCategoryQuestion = useRef('')
   const selectedCategory = useRef(category)
   const [classifiedQuestion, setClassifiedQuestion] = useState('')
   const [classifiedLanguage, setClassifiedLanguage] = useState('')
@@ -185,10 +186,13 @@ function LegalQuery() {
         setClassification(prediction)
         setClassifiedQuestion(normalizedQuestion)
         setClassifiedLanguage(classificationLanguage)
+        const categoryWasManuallyChosenForQuestion =
+          manualCategory.current &&
+          manualCategoryQuestion.current === normalizedQuestion
         selectedCategory.current = categoryAfterPrediction(
           selectedCategory.current,
           prediction,
-          manualCategory.current
+          categoryWasManuallyChosenForQuestion
         )
         setCategory(selectedCategory.current)
       } catch (classificationFailure) {
@@ -311,10 +315,13 @@ function LegalQuery() {
         setClassifiedQuestion(normalizedQuestion)
         setClassifiedLanguage(classificationLanguage)
         predictedCategory = prediction.predicted_category
+        const categoryWasManuallyChosenForQuestion =
+          manualCategory.current &&
+          manualCategoryQuestion.current === normalizedQuestion
         finalCategory = categoryAfterPrediction(
           selectedCategory.current,
           prediction,
-          manualCategory.current
+          categoryWasManuallyChosenForQuestion
         )
         selectedCategory.current = finalCategory
         setCategory(finalCategory)
@@ -386,7 +393,8 @@ function LegalQuery() {
       normalizedQuestion,
       language,
       consultationBudget,
-      manualCategory.current
+      manualCategory.current &&
+        manualCategoryQuestion.current === normalizedQuestion
     )
   } catch (err) {
     setError(
@@ -457,6 +465,7 @@ function LegalQuery() {
                   setClassificationError('')
                   setClassificationLoading(false)
                   manualCategory.current = false
+                  manualCategoryQuestion.current = ''
                   selectedCategory.current = 'General'
                   setCategory('General')
                   setClassifiedQuestion('')
@@ -474,6 +483,7 @@ function LegalQuery() {
                 disabled={loading}
                 onChange={(event) => {
                   manualCategory.current = true
+                  manualCategoryQuestion.current = question.trim()
                   selectedCategory.current = event.target.value
                   setCategory(selectedCategory.current)
                 }}

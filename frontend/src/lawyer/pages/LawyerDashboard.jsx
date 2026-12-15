@@ -5,7 +5,6 @@ import CaseRequests from './CaseRequests'
 import MyCases from './MyCases'
 import Consultations from './Consultations'
 import LawyerProfile from './LawyerProfile'
-import AICaseAnalysis from './AICaseAnalysis'
 import LawyerAnalytics from './LawyerAnalytics'
 import PlatformNavbar from '../../components/PlatformNavbar'
 import PreferenceControls from '../../components/PreferenceControls'
@@ -77,7 +76,6 @@ function LawyerDashboard() {
     cases: <MyCases />,
     consultations: <Consultations />,
     profile: <LawyerProfile />,
-    aiAnalysis: <AICaseAnalysis />,
   }
 
   return (
@@ -244,14 +242,6 @@ function LawyerDashboard() {
 
             <LawyerAnalytics />
 
-            <div className="ai-analysis-button-container">
-              <button
-                className="ai-analysis-button"
-                onClick={() => setActivePage('aiAnalysis')}
-              >
-                ✨ {t('lawyerDashboard.openAnalysis')}
-              </button>
-            </div>
           </>
         )}
       </div>

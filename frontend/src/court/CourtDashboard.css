@@ -1977,6 +1977,25 @@
   margin-top: 20px;
 }
 
+.court-case-details-button {
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid #3159a6;
+  border-radius: 8px;
+  background: #3159a6;
+  color: #fff;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.court-case-details-button:hover:not(:disabled),
+.court-case-details-button:focus-visible {
+  border-color: #244b88;
+  background: #244b88;
+  color: #fff;
+}
+
 .court-case-detail-panel {
   margin-top: 22px;
   padding: 22px;

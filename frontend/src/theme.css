@@ -89,6 +89,38 @@ html[data-theme="dark"] .court-dashboard .court-case-card {
   box-shadow: var(--shadow);
 }
 
+html[data-theme="dark"] .court-app-shell .court-operational-cards article {
+  background: var(--surface-muted) !important;
+  border-color: var(--border) !important;
+  color: var(--text);
+}
+
+html[data-theme="dark"] .court-operational-analytics,
+html[data-theme="dark"] .court-operational-analytics h2,
+html[data-theme="dark"] .court-operational-analytics h3,
+html[data-theme="dark"] .court-operational-analytics label,
+html[data-theme="dark"] .court-operational-analytics p,
+html[data-theme="dark"] .court-operational-analytics span,
+html[data-theme="dark"] .court-operational-analytics strong,
+html[data-theme="dark"] .court-operational-analytics .recharts-text,
+html[data-theme="dark"] .court-operational-analytics .recharts-legend-item-text {
+  color: #f4f7fb !important;
+  fill: #f4f7fb !important;
+}
+
+html[data-theme="dark"] .court-operational-filters input,
+html[data-theme="dark"] .court-operational-filters button {
+  border-color: var(--border);
+  background: var(--surface-muted);
+  color: #f4f7fb;
+}
+
+html[data-theme="dark"] .court-app-shell .court-operational-alert {
+  border-color: #694447;
+  background: #321f25;
+  color: #ffd9d9;
+}
+
 html[data-theme="dark"] .admin-header {
   background: linear-gradient(120deg, var(--surface), var(--surface-muted)) !important;
 }
@@ -372,6 +404,12 @@ html[data-theme="dark"] .court-analytics-button,
 html[data-theme="dark"] .admin-page .primary-button {
   background: #426a9c;
   border-color: #426a9c;
+  color: #fff;
+}
+
+html[data-theme="dark"] .court-case-details-button {
+  border-color: #5f88bd;
+  background: #5f88bd;
   color: #fff;
 }
 
@@ -1054,7 +1092,6 @@ html[data-theme="dark"] .dataset-status-badge {
 .admin-page .primary-button,
 .lawyer-card button,
 .lawyer-dashboard > button,
-.ai-analysis-button,
 .court-analytics-button,
 .welcome-primary {
   border-color: var(--primary-blue);
@@ -1066,7 +1103,6 @@ html[data-theme="dark"] .dataset-status-badge {
 .admin-page .primary-button:hover,
 .lawyer-card button:hover,
 .lawyer-dashboard > button:hover,
-.ai-analysis-button:hover,
 .court-analytics-button:hover,
 .welcome-primary:hover {
   border-color: #365493;

@@ -5,6 +5,7 @@ import { requireAuth, getAccessToken, logout } from "./authUtils";
 import PlatformNavbar, { BrandMark } from "../components/PlatformNavbar";
 import PreferenceControls from "../components/PreferenceControls";
 import { API_BASE as API } from "./apiBase.js";
+import { countOngoingCases } from "./dashboardStats.js";
 import "./Dashboard.css";
 
 const services = [
@@ -127,8 +128,10 @@ export default function Dashboard() {
   const [consultationCount, setConsultationCount] = useState(0);
   const [consultationRequests, setConsultationRequests] = useState([]);
   const [courtCases, setCourtCases] = useState([]);
+  const [courtCasesLoading, setCourtCasesLoading] = useState(true);
   const [courtCasesError, setCourtCasesError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -222,6 +225,7 @@ export default function Dashboard() {
     async function refreshCourtCases() {
       const token = getAccessToken();
       if (!token) return;
+      setCourtCasesLoading(true);
       try {
         const response = await fetch(`${API}/api/v1/cases/my-uploaded`, {
           headers: { Authorization: `Bearer ${token}` },
@@ -240,6 +244,8 @@ export default function Dashboard() {
         }
       } catch (failure) {
         if (active) setCourtCasesError(failure.message || "Unable to load your court case updates.");
+      } finally {
+        if (active) setCourtCasesLoading(false);
       }
     }
 
@@ -252,37 +258,55 @@ export default function Dashboard() {
   }, [user]);
 
   async function refreshQueries() {
+    if (refreshing) return
+    setRefreshing(true)
+    setCourtCasesLoading(true)
+    setError("")
     try {
-      setError("");
-
       const headers = {
         Authorization: `Bearer ${getAccessToken()}`,
       };
 
-      const [queryResponse, consultationResponse] = await Promise.all([
+      const [queryResponse, consultationResponse, courtCaseResponse] = await Promise.all([
         fetch(`${API}/api/v1/legal-queries/my`, { headers }),
         fetch(`${API}/api/v1/consultations/my`, { headers }),
+        fetch(`${API}/api/v1/cases/my-uploaded`, { headers }),
       ]);
 
-      if (queryResponse.status === 401 || consultationResponse.status === 401) {
+      if (
+        queryResponse.status === 401 ||
+        consultationResponse.status === 401 ||
+        courtCaseResponse.status === 401
+      ) {
         logout();
         return;
       }
 
-      if (!queryResponse.ok || !consultationResponse.ok) {
+      if (!queryResponse.ok || !consultationResponse.ok || !courtCaseResponse.ok) {
         throw new Error("Unable to refresh dashboard data.");
       }
 
-      const queryData = await queryResponse.json();
-      const consultationData = await consultationResponse.json();
+      const [queryData, consultationData, courtCaseData] = await Promise.all([
+        queryResponse.json(),
+        consultationResponse.json(),
+        courtCaseResponse.json(),
+      ]);
 
       setQueries(
         Array.isArray(queryData) ? queryData : queryData.queries ?? []
       );
       setConsultationCount(Number(consultationData.count) || 0);
       setConsultationRequests(consultationData.consultations || []);
+      setCourtCases(Array.isArray(courtCaseData?.cases) ? courtCaseData.cases : []);
+      setCourtCasesError("");
     } catch (err) {
       setError(err.message || "Unable to refresh dashboard data.");
+      setCourtCasesError(
+        err.message || "Unable to load your court case updates."
+      );
+    } finally {
+      setCourtCasesLoading(false);
+      setRefreshing(false);
     }
   }
 
@@ -306,6 +330,7 @@ export default function Dashboard() {
     (request) => request.status !== 'Pending'
   );
   const notificationCount = pendingQueries + updatedConsultations.length;
+  const ongoingCaseCount = countOngoingCases(courtCases, consultationRequests);
 
   return (
     <div className="user-dashboard dashboard-without-sidebar">
@@ -432,9 +457,11 @@ export default function Dashboard() {
           <StatCard
             icon="scale"
             color="orange"
-            number="—"
+            number={courtCasesLoading ? "…" : courtCasesError ? "!" : ongoingCaseCount}
             title={t('userDashboard.ongoingCases')}
-            subtitle={t('userDashboard.casesInProgress')}
+            subtitle={courtCasesError
+              ? t('userDashboard.caseUpdatesUnavailable')
+              : t('userDashboard.casesAndConsultationsInProgress')}
           />
           <StatCard
             icon="bell"
@@ -448,8 +475,16 @@ export default function Dashboard() {
         <section className="consultation-updates" aria-labelledby="consultation-updates-title">
           <div className="section-heading-row">
             <h2 id="consultation-updates-title">{t('userDashboard.consultationRequests')}</h2>
-            <button type="button" className="consultation-refresh" onClick={refreshQueries}>
-              {t('userDashboard.refreshStatus')}
+            <button
+              type="button"
+              className="consultation-refresh"
+              onClick={refreshQueries}
+              disabled={refreshing}
+              aria-busy={refreshing}
+            >
+              {refreshing
+                ? t('userDashboard.refreshing')
+                : t('userDashboard.refreshStatus')}
             </button>
           </div>
           {consultationRequests.length === 0 ? (
@@ -542,7 +577,15 @@ export default function Dashboard() {
         <section className="recent-queries">
           <div className="section-heading-row">
             <h2>{t('userDashboard.recentQueries')}</h2>
-            <button onClick={refreshQueries}>{t('userDashboard.refresh')} ↻</button>
+            <button
+              onClick={refreshQueries}
+              disabled={refreshing}
+              aria-busy={refreshing}
+            >
+              {refreshing
+                ? t('userDashboard.refreshing')
+                : `${t('userDashboard.refresh')} ↻`}
+            </button>
           </div>
 
           {loading ? (

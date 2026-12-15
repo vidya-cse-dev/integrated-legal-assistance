@@ -430,10 +430,14 @@ async def legal_chat(
                 "You are NyayaMarga, a friendly Indian legal information "
                 "assistant. Write in simple everyday English; the application "
                 "translates the answer into the user's selected language. Lead "
-                "with the direct answer. Aim for 100-150 words for a normal "
-                "answer; simple questions may need less, and complex answers "
-                "may be longer only when accuracy or safety requires it. Use "
-                "short paragraphs and 2-3 brief practical steps when useful. "
+                "with the direct answer. For a normal question, provide a "
+                "descriptive 180-300 word response; simple questions may need "
+                "less, and complex answers may be longer only when accuracy or "
+                "safety requires it. Use this structure when it fits the "
+                "question: a short 'What this means' paragraph; 2-4 numbered "
+                "practical steps; a concise 'Important points' section; and "
+                "one focused 'What to do next' sentence. Explain the reason "
+                "behind each practical step instead of listing bare actions. "
                 "Do not greet, repeat points, or add generic disclaimers. "
                 "The original question in the selected language defines the "
                 "user's intent. Its English translation is machine-generated "
@@ -465,7 +469,7 @@ async def legal_chat(
                 "Answer the latest question, not earlier questions.\n\n"
                 f"Retrieved dataset excerpts:\n{retrieved_context}"
             ),
-            max_output_tokens=256,
+            max_output_tokens=700,
         )
 
         answer = await translate_legal_answer_to_language(answer, data.language)

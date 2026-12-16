@@ -1033,7 +1033,7 @@ class LawyerRecommendationTests(unittest.TestCase):
         self.assertEqual(recommendation["city"], "Bengaluru")
         self.assertEqual(body["task"], "rental_agreement_drafting")
 
-    def test_recommendations_exclude_sample_profiles_even_with_source_ids(self):
+    def test_recommendations_include_directory_visible_demo_profiles(self):
         database = FakeDatabase(
             [
                 lawyer(
@@ -1060,8 +1060,16 @@ class LawyerRecommendationTests(unittest.TestCase):
             columns,
         )
 
-        self.assertEqual(response["lawyers"], [])
-        self.assertIn("COALESCE(lawyer.is_demo, 1) = 0", database.statement)
+        self.assertEqual(
+            [lawyer["name"] for lawyer in response["lawyers"]],
+            ["Ananya Sharma"],
+        )
+        self.assertTrue(response["lawyers"][0]["is_sample_data"])
+        self.assertIn("source_lawyer_id IS NOT NULL", database.statement)
+        self.assertIn(
+            "cannot independently verify professional qualifications",
+            response["eligibility_notice"],
+        )
 
     def test_schema_without_status_fields_uses_directory_policy(self):
         database = FakeDatabase([])

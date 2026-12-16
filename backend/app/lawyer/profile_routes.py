@@ -711,7 +711,12 @@ def get_public_lawyer_photo(lawyer_id: int, db: Session = Depends(get_db)):
     if "is_active" in columns:
         conditions.append("is_active = 1")
     if "is_demo" in columns:
-        conditions.append("COALESCE(is_demo, 1) = 0")
+        if "source_lawyer_id" in columns:
+            conditions.append(
+                "(COALESCE(is_demo, 0) = 0 OR source_lawyer_id IS NOT NULL)"
+            )
+        else:
+            conditions.append("is_demo = 0")
     filename = db.execute(
         text(
             "SELECT profile_photo_filename FROM lawyers WHERE "
@@ -746,6 +751,7 @@ def get_public_lawyer_directory(db: Session = Depends(get_db)):
         "consultation_fee": "consultation_fee",
         "description": "description",
         "availability": "availability",
+        "is_demo": "is_demo",
         "source_lawyer_id": "source_lawyer_id",
         "is_verified": "is_verified",
         "profile_photo_filename": "profile_photo_filename",
@@ -770,8 +776,10 @@ def get_public_lawyer_directory(db: Session = Depends(get_db)):
     where_clauses = []
     if "is_active" in columns:
         where_clauses.append("l.is_active = 1")
-    if "is_demo" in columns:
-        where_clauses.append("COALESCE(l.is_demo, 1) = 0")
+    if {"is_demo", "source_lawyer_id"} <= columns:
+        where_clauses.append(
+            "(COALESCE(l.is_demo, 0) = 0 OR l.source_lawyer_id IS NOT NULL)"
+        )
     where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
     rows = db.execute(
         text(f"""
@@ -824,6 +832,8 @@ def get_public_lawyer_directory(db: Session = Depends(get_db)):
             "practice_level": practice_level,
             "supervisor_name": row["supervisor_name"],
             "requires_supervision": practice_level in {"junior", "intern"},
+            "is_demo": bool(row["is_demo"]) if row["is_demo"] is not None else False,
+            "is_sample_data": bool(row["is_demo"]) if row["is_demo"] is not None else False,
             "lawyer_id": row["source_lawyer_id"],
             "is_verified": (
                 bool(row["is_verified"])

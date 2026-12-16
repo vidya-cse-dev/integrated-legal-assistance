@@ -435,6 +435,16 @@
   background: #e2f5f4;
 }
 
+.sample-label {
+  display: inline-block;
+  padding: 6px 8px;
+  border-radius: 5px;
+  color: #7c6a3e;
+  background: #fff7e6;
+  font-size: 10px;
+  font-weight: 700;
+}
+
 .lawyer-card h3 {
   margin: 0 0 8px;
   color: #203653;

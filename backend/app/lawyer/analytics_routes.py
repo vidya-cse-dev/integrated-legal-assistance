@@ -287,6 +287,7 @@ def rank_lawyers(
             "completed_consultations": profile["completed_consultations"],
             "average_rating": profile["average_rating"],
             "rating_count": profile["rating_count"],
+            "is_demo_profile": profile["is_demo"],
             "reasons": [
                 f"{profile['experience']} years of reported experience",
                 f"{profile['completed_consultations']} completed consultations",

@@ -9,7 +9,7 @@ import LawyerAnalytics from './LawyerAnalytics'
 import PlatformNavbar from '../../components/PlatformNavbar'
 import PreferenceControls from '../../components/PreferenceControls'
 import { cleanDisplayText } from '../../displayText'
-import { logout, requireAuth } from '../../user/authUtils'
+import { getAccessToken, logout, requireAuth } from '../../user/authUtils.js'
 import '../LawyerDashboard.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
@@ -43,7 +43,7 @@ function LawyerDashboard() {
   useEffect(() => {
     let active = true
     async function refreshRequests() {
-      const token = sessionStorage.getItem('access_token')
+      const token = getAccessToken()
       if (!token) {
         window.location.replace('/auth.html')
         return
@@ -72,7 +72,7 @@ function LawyerDashboard() {
     }
 
     async function refreshLawyerRank() {
-      const token = sessionStorage.getItem('access_token')
+      const token = getAccessToken()
       if (!token) return
       try {
         const profileResponse = await fetch(`${API_BASE}/api/v1/lawyer/profile`, {

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { apiErrorMessage, readApiResponse } from '../apiErrors'
 import PlatformNavbar from '../components/PlatformNavbar'
 import PreferenceControls from '../components/PreferenceControls'
+import { getAuthItem, removeAuthItem, setAuthItem } from '../authStorage.js'
 import './AdminDashboard.css'
 
 const API = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
@@ -224,7 +225,7 @@ function DoughnutChart({ entries, t }) {
 
 export default function AdminDashboard({ initialTab = 'overview' }) {
   const { t } = useTranslation()
-  const [token, setToken] = useState(() => sessionStorage.getItem('adminToken') || '')
+  const [token, setToken] = useState(() => getAuthItem('adminToken') || '')
   const [tab, setTab] = useState(initialTab)
   const [data, setData] = useState(EMPTY_DATA)
   const [dataErrors, setDataErrors] = useState({})
@@ -280,8 +281,8 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
       .then(result => {
         if (active) {
           if (result.unauthorized) {
-            sessionStorage.removeItem('adminToken')
-            sessionStorage.removeItem('activeDashboard')
+            removeAuthItem('adminToken')
+            removeAuthItem('activeDashboard')
             setToken('')
             setData(EMPTY_DATA)
             setDataErrors({})
@@ -350,8 +351,11 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
       const result = await readApiResponse(response)
       if (!response.ok) throw new Error(result?.detail || `Sign in failed (${response.status}).`)
       if (result?.role !== 'admin') throw new Error(t('admin.adminAccountRequired'))
-      sessionStorage.setItem('adminToken', result.access_token)
-      sessionStorage.setItem('activeDashboard', 'admin')
+      removeAuthItem('access_token')
+      removeAuthItem('account_role')
+      removeAuthItem('courtToken')
+      setAuthItem('adminToken', result.access_token)
+      setAuthItem('activeDashboard', 'admin')
       setLoading(true)
       setToken(result.access_token)
       setPassword('')
@@ -363,8 +367,11 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
   }
 
   function signOut() {
-    sessionStorage.removeItem('adminToken')
-    sessionStorage.removeItem('activeDashboard')
+    removeAuthItem('adminToken')
+    removeAuthItem('activeDashboard')
+    removeAuthItem('access_token')
+    removeAuthItem('account_role')
+    removeAuthItem('courtToken')
     setToken('')
     setData(EMPTY_DATA)
     setDataErrors({})

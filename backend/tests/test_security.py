@@ -9,6 +9,7 @@ from fastapi.security import HTTPAuthorizationCredentials
 
 from app.core import security
 from app.core.security import (
+    TOKEN_LIFETIME_SECONDS,
     Principal,
     create_access_token,
     get_current_principal,
@@ -106,6 +107,13 @@ class SecurityTests(unittest.TestCase):
         self.assertEqual(principal.user.id, 8)
         self.assertEqual(require_admin(principal).user.role, "admin")
 
+    def test_staff_access_token_lifetime_supports_persistent_sessions(self):
+        user = AuthUser(id=8, email="admin@example.test", role="admin", is_active=True)
+        with patch.object(security.time, "time", return_value=2_000_000_000):
+            claims = security._decode_token(create_access_token(user))
+
+        self.assertEqual(claims["exp"] - claims["iat"], TOKEN_LIFETIME_SECONDS)
+
     def test_tampered_and_expired_tokens_are_rejected(self):
         user = AuthUser(id=8, email="admin@example.test", role="admin", is_active=True)
         token = create_access_token(user)
@@ -170,6 +178,7 @@ class SecurityTests(unittest.TestCase):
                 user_auth_routes.LoginRequest(
                     email="public@example.com",
                     password="sample-public-password",
+                    role="public_user",
                 ),
                 db,
             )
@@ -188,6 +197,7 @@ class SecurityTests(unittest.TestCase):
 
         self.assertEqual(int(payload["sub"]), user.id)
         self.assertEqual(payload["role"], "public_user")
+        self.assertEqual(payload["exp"] - payload["iat"], TOKEN_LIFETIME_SECONDS)
         self.assertEqual(profile["id"], user.id)
         self.assertEqual(profile["email"], user.email)
 
@@ -205,6 +215,7 @@ class SecurityTests(unittest.TestCase):
             user_auth_routes.LoginRequest(
                 email="admin@example.com",
                 password="sample-admin-password",
+                role="admin",
             ),
             db,
         )

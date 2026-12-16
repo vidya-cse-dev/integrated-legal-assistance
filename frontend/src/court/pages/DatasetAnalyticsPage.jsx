@@ -18,6 +18,7 @@ import {
 } from 'recharts'
 import { apiErrorMessage, readApiResponse } from '../../apiErrors'
 import { cleanDisplayText } from '../../displayText'
+import { getAuthItem } from '../../authStorage.js'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 const CHART_COLORS = ['#244c78', '#c39a4a', '#7794b2', '#536b88', '#91a8bf', '#66836f', '#b8795d']
@@ -502,8 +503,8 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
     setModelRunState({ loading: true, data: null, error: '' })
     try {
       const activeToken = (
-        sessionStorage.getItem('courtToken') ||
-        sessionStorage.getItem('access_token') ||
+        getAuthItem('courtToken') ||
+        getAuthItem('access_token') ||
         token ||
         ''
       ).replace(/^Bearer\s+/i, '').trim()

@@ -1,4 +1,6 @@
 import { API_BASE } from './apiBase.js'
+import { getAccessToken } from './authUtils.js'
+import { removeAuthItem } from '../authStorage.js'
 
 export async function submitLegalChat(
   question,
@@ -11,9 +13,7 @@ export async function submitLegalChat(
   }
 ) {
   const request = async includeToken => {
-    const token = includeToken
-      ? sessionStorage.getItem('access_token')
-      : null
+    const token = includeToken ? getAccessToken() : null
     const body = { question, language, category }
     if (Array.isArray(history) && history.length) body.history = history
     if (applicationAssistant) body.application_assistant = true
@@ -38,11 +38,11 @@ export async function submitLegalChat(
   }
 
   let response = await request(true)
-  if (response.status === 401 && sessionStorage.getItem('access_token')) {
+  if (response.status === 401 && getAccessToken()) {
     const authError = await response.clone().json().catch(() => null)
     if (authError?.detail === 'Invalid or expired token. Please log in again.') {
-      sessionStorage.removeItem('access_token')
-      sessionStorage.removeItem('account_role')
+      removeAuthItem('access_token')
+      removeAuthItem('account_role')
     }
     response = await request(false)
   }

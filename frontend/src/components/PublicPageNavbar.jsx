@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import PlatformNavbar from './PlatformNavbar'
 import PreferenceControls from './PreferenceControls'
-import { getAccessToken, getCurrentUser } from '../user/authUtils'
+import { getAccessToken, getCurrentUser } from '../user/authUtils.js'
+import { getAuthItem, removeAuthItem } from '../authStorage.js'
 import {
   getDashboardRoute,
   getDashboardRouteFromReferrer,
@@ -15,20 +16,20 @@ export default function PublicPageNavbar() {
       window.location.origin,
     )
     if (previousDashboard) return previousDashboard
-    if (!getAccessToken() && !sessionStorage.getItem('adminToken') &&
-        !sessionStorage.getItem('courtToken')) {
-      sessionStorage.removeItem('account_role')
+    if (!getAccessToken() && !getAuthItem('adminToken') &&
+        !getAuthItem('courtToken')) {
+      removeAuthItem('account_role')
     }
-    return getSessionDashboardRoute(sessionStorage)
+    return getSessionDashboardRoute({ getItem: getAuthItem })
   })
 
   useEffect(() => {
     if (getDashboardRouteFromReferrer(document.referrer, window.location.origin)) {
       return undefined
     }
-    if (!getAccessToken() || sessionStorage.getItem('adminToken') ||
-        sessionStorage.getItem('courtToken')) return undefined
-    if (sessionStorage.getItem('account_role')) return undefined
+    if (!getAccessToken() || getAuthItem('adminToken') ||
+        getAuthItem('courtToken')) return undefined
+    if (getAuthItem('account_role')) return undefined
     let active = true
     getCurrentUser().then((user) => {
       if (active && user) {

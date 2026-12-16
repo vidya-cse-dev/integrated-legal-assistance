@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { apiErrorMessage, readApiResponse } from '../../apiErrors'
 import PlatformNavbar from '../../components/PlatformNavbar'
 import PreferenceControls from '../../components/PreferenceControls'
+import { getAuthItem, removeAuthItem, setAuthItem } from '../../authStorage.js'
 import '../CourtDashboard.css'
 import CourtStaffServices from '../components/CourtStaffServices'
 import CourtSidebar from '../components/CourtSidebar'
@@ -26,7 +27,7 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
   const [caseRefresh, setCaseRefresh] = useState(0)
   const [caseResult, setCaseResult] = useState({ key: '', error: '' })
   const [selectedCaseId, setSelectedCaseId] = useState(null)
-  const [token, setToken] = useState(() => sessionStorage.getItem('courtToken') || '')
+  const [token, setToken] = useState(() => getAuthItem('courtToken') || '')
   const [accountEmail, setAccountEmail] = useState('')
   const [accountPassword, setAccountPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -80,8 +81,8 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
         const result = await response.json()
         if (!response.ok) {
           if (response.status === 401 || response.status === 403) {
-            sessionStorage.removeItem('courtToken')
-            sessionStorage.removeItem('activeDashboard')
+            removeAuthItem('courtToken')
+            removeAuthItem('activeDashboard')
             if (active) {
               setToken('')
               setCases([])
@@ -159,8 +160,11 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
       if (result.role !== 'court_staff') {
         throw new Error('An approved court staff account is required.')
       }
-      sessionStorage.setItem('courtToken', result.access_token)
-      sessionStorage.setItem('activeDashboard', 'court')
+      removeAuthItem('access_token')
+      removeAuthItem('account_role')
+      removeAuthItem('adminToken')
+      setAuthItem('courtToken', result.access_token)
+      setAuthItem('activeDashboard', 'court')
       setToken(result.access_token)
       setAccountPassword('')
     } catch (err) {
@@ -233,8 +237,11 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
   }
 
   function handleSignOut() {
-    sessionStorage.removeItem('courtToken')
-    sessionStorage.removeItem('activeDashboard')
+    removeAuthItem('courtToken')
+    removeAuthItem('activeDashboard')
+    removeAuthItem('access_token')
+    removeAuthItem('account_role')
+    removeAuthItem('adminToken')
     setToken('')
     setCases([])
     setAccountError('')

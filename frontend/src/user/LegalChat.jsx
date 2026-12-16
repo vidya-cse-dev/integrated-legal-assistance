@@ -12,6 +12,7 @@ import {
   writeLegalChatHistory,
 } from './legalChatHistory.js'
 import { submitLegalChat } from './publicLegalChat.js'
+import { getAccessToken } from './authUtils.js'
 import './LegalChat.css'
 import { cleanDisplayText } from '../displayText'
 
@@ -51,7 +52,7 @@ function LegalChat() {
   const [message, setMessage] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [storageKey] = useState(() => getLegalChatStorageKey(
-    sessionStorage.getItem('access_token'),
+    getAccessToken(),
     sessionStorage
   ))
   const welcomeMessage = { sender: 'assistant', textKey: 'chat.welcome' }
@@ -322,7 +323,7 @@ function LegalChat() {
                 lawyer.matching_reasons.length > 0 && (
                   <span>{lawyer.matching_reasons.join('; ')}</span>
                 )}
-              {sessionStorage.getItem('access_token') ? (
+              {getAccessToken() ? (
                 <>
                   <button
                     type="button"

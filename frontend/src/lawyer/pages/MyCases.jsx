@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { getAccessToken } from '../../user/authUtils.js'
 import useConsultationRequests from '../useConsultationRequests'
 import { cleanDisplayText as cleanLawyerDisplayText } from '../../displayText'
 
@@ -54,7 +55,7 @@ async function readJsonResponse(response, fallback) {
 }
 
 async function fetchUploadedCases() {
-  const token = sessionStorage.getItem('access_token')
+  const token = getAccessToken()
   if (!token) throw new Error('Your session has expired. Please sign in again.')
   const response = await fetch(`${API_BASE}/api/v1/lawyer/cases`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -114,7 +115,7 @@ function MyCases() {
     setUploadedCasesError('')
     setCaseDeleteMessage('')
     try {
-      const token = sessionStorage.getItem('access_token')
+      const token = getAccessToken()
       const response = await fetch(`${API_BASE}/api/v1/lawyer/cases/datasets/${dataset.id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
@@ -142,7 +143,7 @@ function MyCases() {
     setUploadedCasesError('')
     setCaseDeleteMessage('')
     try {
-      const token = sessionStorage.getItem('access_token')
+      const token = getAccessToken()
       const response = await fetch(`${API_BASE}/api/v1/lawyer/cases/${caseItem.case_id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
@@ -166,7 +167,7 @@ function MyCases() {
     setUpdatingStageCaseId(caseItem.case_id)
     setUploadedCasesError('')
     try {
-      const token = sessionStorage.getItem('access_token')
+      const token = getAccessToken()
       const response = await fetch(`${API_BASE}/api/v1/lawyer/cases/${caseItem.case_id}/stage`, {
         method: 'PATCH',
         headers: {
@@ -207,7 +208,7 @@ function MyCases() {
   useEffect(() => {
     let active = true
     async function loadHistoricalExamples() {
-      const token = sessionStorage.getItem('access_token')
+      const token = getAccessToken()
       if (!token) return
       try {
         const response = await fetch(`${API_BASE}/api/v1/lawyer/historical-case-examples`, {
@@ -238,7 +239,7 @@ function MyCases() {
     setManualError('')
     setManualMessage('')
     try {
-      const token = sessionStorage.getItem('access_token')
+      const token = getAccessToken()
       const response = await fetch(`${API_BASE}/api/v1/lawyer/cases/manual`, {
         method: 'POST',
         headers: {
@@ -275,7 +276,7 @@ function MyCases() {
     setCaseFileBusy(true)
     setCaseFileError('')
     try {
-      const token = sessionStorage.getItem('access_token')
+      const token = getAccessToken()
       const form = new FormData()
       form.append('file', caseFile)
       if (casePreview) form.append('field_mappings', JSON.stringify(fieldMappings))
@@ -305,7 +306,7 @@ function MyCases() {
     setCaseFileBusy(true)
     setCaseFileError('')
     try {
-      const token = sessionStorage.getItem('access_token')
+      const token = getAccessToken()
       const form = new FormData()
       form.append('file', caseFile)
       form.append('field_mappings', JSON.stringify(fieldMappings))

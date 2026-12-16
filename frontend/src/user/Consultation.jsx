@@ -4,6 +4,7 @@ import PublicPageNavbar from '../components/PublicPageNavbar'
 import './Consultation.css'
 
 import { API_BASE } from './apiBase.js'
+import { getAccessToken } from './authUtils.js'
 const LEGAL_CATEGORIES = [
   'General',
   'Family Law',
@@ -66,7 +67,7 @@ function Consultation() {
     event.preventDefault()
     setSubmissionError('')
 
-    const token = sessionStorage.getItem('access_token')
+    const token = getAccessToken()
     if (selectedLawyer?.source === 'recommendation' && !token) {
       setSubmissionError(t('consultationPage.signInRequired'))
       return

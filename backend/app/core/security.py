@@ -15,7 +15,7 @@ from app.db.database import get_db
 from app.models.auth_user import AuthUser
 from app.models.court_access_request import CourtAccessRequest
 
-TOKEN_LIFETIME_SECONDS = 60 * 60
+TOKEN_LIFETIME_SECONDS = 60 * 60 * 24 * 30
 PASSWORD_ITERATIONS = 600_000
 bearer_scheme = HTTPBearer(auto_error=False)
 

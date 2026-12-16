@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { getAccessToken } from '../user/authUtils.js'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 
@@ -14,7 +15,7 @@ export default function useConsultationRequests() {
     async function loadRequests() {
       try {
         const response = await fetch(`${API_BASE}/api/v1/lawyer/consultations`, {
-          headers: { Authorization: `Bearer ${sessionStorage.getItem('access_token')}` },
+          headers: { Authorization: `Bearer ${getAccessToken()}` },
         })
         const body = await response.json().catch(() => null)
         if (!response.ok) {
@@ -46,7 +47,7 @@ export default function useConsultationRequests() {
       const response = await fetch(`${API_BASE}/api/v1/lawyer/consultations/${requestId}`, {
         method: 'PATCH',
         headers: {
-          Authorization: `Bearer ${sessionStorage.getItem('access_token')}`,
+          Authorization: `Bearer ${getAccessToken()}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ status }),

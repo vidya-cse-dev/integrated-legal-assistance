@@ -6,6 +6,7 @@ import PreferenceControls from '../components/PreferenceControls'
 import './Auth.css'
 
 import { API_BASE } from './apiBase.js'
+import { removeAuthItem, setAuthItem } from '../authStorage.js'
 import { getDashboardRoute } from './dashboardRoutes.js'
 
 const roles = [
@@ -107,17 +108,17 @@ function Auth() {
         ? requestedDestination
         : dashboard
 
-      sessionStorage.removeItem('activeDashboard')
-      sessionStorage.removeItem('adminToken')
-      sessionStorage.removeItem('courtToken')
-      sessionStorage.setItem('access_token', data.access_token)
-      sessionStorage.setItem('account_role', verifiedRole)
+      removeAuthItem('activeDashboard')
+      removeAuthItem('adminToken')
+      removeAuthItem('courtToken')
+      setAuthItem('access_token', data.access_token)
+      setAuthItem('account_role', verifiedRole)
       if (verifiedRole === 'admin') {
-        sessionStorage.setItem('adminToken', data.access_token)
-        sessionStorage.setItem('activeDashboard', 'admin')
+        setAuthItem('adminToken', data.access_token)
+        setAuthItem('activeDashboard', 'admin')
       } else if (verifiedRole === 'court' || verifiedRole === 'court_staff') {
-        sessionStorage.setItem('courtToken', data.access_token)
-        sessionStorage.setItem('activeDashboard', 'court')
+        setAuthItem('courtToken', data.access_token)
+        setAuthItem('activeDashboard', 'court')
       }
       window.location.assign(destination)
     } catch (err) {

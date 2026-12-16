@@ -15,7 +15,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { logout } from '../../user/authUtils'
+import { getAccessToken, logout } from '../../user/authUtils.js'
 import { cleanDisplayText as cleanLawyerDisplayText } from '../../displayText'
 import './LawyerAnalytics.css'
 
@@ -41,7 +41,7 @@ const featureLabel = feature => {
   return label.replaceAll('_', ' ').replaceAll('-', ' ')
 }
 async function request(path, options = {}) {
-  const token = sessionStorage.getItem('access_token')
+  const token = getAccessToken()
   if (!token) {
     logout()
     throw new Error('Your session has expired. Please sign in again.')

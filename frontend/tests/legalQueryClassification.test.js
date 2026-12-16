@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, test } from 'node:test'
+import { afterEach, beforeEach, test } from 'node:test'
 
 import {
   categoryAfterPrediction,
@@ -15,11 +15,25 @@ import { submitLegalChat } from '../src/user/publicLegalChat.js'
 const originalFetch = globalThis.fetch
 const originalSessionStorage = globalThis.sessionStorage
 const originalWindow = globalThis.window
+const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+
+beforeEach(() => {
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    writable: true,
+    value: undefined,
+  })
+})
 
 afterEach(() => {
   globalThis.fetch = originalFetch
   globalThis.sessionStorage = originalSessionStorage
   globalThis.window = originalWindow
+  if (originalLocalStorage) {
+    Object.defineProperty(globalThis, 'localStorage', originalLocalStorage)
+  } else {
+    delete globalThis.localStorage
+  }
 })
 
 test('sends the question without requiring a session token', async () => {

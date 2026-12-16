@@ -12,7 +12,7 @@ from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from app.auth.routes import login as authenticate_auth_user
-from app.core.security import hash_password
+from app.core.security import TOKEN_LIFETIME_SECONDS, hash_password
 from app.db.database import get_db
 from app.models.auth_user import AuthUser
 from app.schemas.auth import LoginRequest as CoreLoginRequest
@@ -24,7 +24,7 @@ bearer_scheme = HTTPBearer()
 
 JWT_SECRET = os.getenv("JWT_SECRET") or os.getenv("AUTH_TOKEN_SECRET")
 JWT_ALGORITHM = "HS256"
-TOKEN_MINUTES = 60
+TOKEN_MINUTES = TOKEN_LIFETIME_SECONDS // 60
 
 
 def get_jwt_secret() -> str:
@@ -43,7 +43,7 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
-    role: Literal["public_user", "lawyer"]
+    role: Literal["public_user", "lawyer", "court_staff", "admin"]
 
 
 class ProfileUpdate(BaseModel):

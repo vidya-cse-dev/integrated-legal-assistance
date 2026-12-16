@@ -6,6 +6,7 @@ import CourtDashboard from './court/pages/CourtDashboard'
 import AdminDashboard from './admin/AdminDashboard'
 import PlatformNavbar, { BrandMark } from './components/PlatformNavbar'
 import PreferenceControls from './components/PreferenceControls'
+import { getAuthItem } from './authStorage.js'
 import { useAppTheme } from './preferences/themeContext'
 import LegalQuery from './user/LegalQuery.jsx'
 import Lawyers from './user/Lawyers.jsx'
@@ -24,9 +25,9 @@ function App() {
   const [staffView, setStaffView] = useState(() => {
     if (window.location.pathname !== '/staff.html') return 'welcome'
 
-    const activeDashboard = sessionStorage.getItem('activeDashboard')
-    const hasCourtToken = Boolean(sessionStorage.getItem('courtToken'))
-    const hasAdminToken = Boolean(sessionStorage.getItem('adminToken'))
+    const activeDashboard = getAuthItem('activeDashboard')
+    const hasCourtToken = Boolean(getAuthItem('courtToken'))
+    const hasAdminToken = Boolean(getAuthItem('adminToken'))
 
     if (activeDashboard === 'court' && hasCourtToken) return 'court'
     if (activeDashboard === 'admin' && hasAdminToken) return 'admin'

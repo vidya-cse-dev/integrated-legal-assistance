@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { getAccessToken } from '../../user/authUtils.js'
 import './LawyerProfile.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
@@ -26,7 +27,7 @@ async function readResponse(response) {
 
 function LawyerProfile() {
   const { t } = useTranslation()
-  const token = sessionStorage.getItem('access_token')
+  const token = getAccessToken()
   const [lawyer, setLawyer] = useState(emptyProfile)
   const [photoUrl, setPhotoUrl] = useState('')
   const [photoAttribution, setPhotoAttribution] = useState('')

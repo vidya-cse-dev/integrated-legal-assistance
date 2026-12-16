@@ -13,6 +13,7 @@ import {
 } from './lawyerRecommendations.js'
 import { classifyUserIntent } from './userIntentClassification.js'
 import { API_BASE } from './apiBase.js'
+import { getAccessToken } from './authUtils.js'
 import PublicPageNavbar from '../components/PublicPageNavbar'
 import './LegalQuery.css'
 import { cleanDisplayText } from '../displayText'
@@ -127,7 +128,7 @@ function LegalQuery() {
   }, [])
 
   useEffect(() => {
-    const token = sessionStorage.getItem('access_token')
+    const token = getAccessToken()
     if (!token) return undefined
 
     let cancelled = false
@@ -361,7 +362,7 @@ function LegalQuery() {
       )
     }
     if (historyWasSaved) {
-      const token = sessionStorage.getItem('access_token')
+      const token = getAccessToken()
       if (token) {
         fetchLegalQueryHistory(token)
         .then((queries) => {

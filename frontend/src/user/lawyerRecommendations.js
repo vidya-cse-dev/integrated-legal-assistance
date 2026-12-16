@@ -1,4 +1,5 @@
 import { API_BASE } from './apiBase.js'
+import { getAccessToken } from './authUtils.js'
 
 export async function fetchLawyerRecommendations(
   category,
@@ -11,7 +12,7 @@ export async function fetchLawyerRecommendations(
     signal,
   } = {}
 ) {
-  const token = sessionStorage.getItem('access_token')
+  const token = getAccessToken()
   if (!token) {
     throw new Error('Sign in to view personalized lawyer recommendations.')
   }
@@ -94,7 +95,7 @@ export async function fetchAssistantLawyerRecommendations(
   category,
   { question = '', language, signal } = {}
 ) {
-  const token = sessionStorage.getItem('access_token')
+  const token = getAccessToken()
   if (!token) {
     return {
       category,

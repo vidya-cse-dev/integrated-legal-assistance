@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { API_BASE } from './apiBase.js'
+import { getAccessToken } from './authUtils.js'
+import { removeAuthItem } from '../authStorage.js'
 import PublicPageNavbar from '../components/PublicPageNavbar'
 import './Profile.css'
 
@@ -71,7 +73,7 @@ function Profile() {
 
   useEffect(() => {
     let active = true
-    const token = sessionStorage.getItem('access_token')
+    const token = getAccessToken()
 
     if (!token) {
       window.location.replace('/auth.html')
@@ -85,8 +87,8 @@ function Profile() {
         const result = await response.json().catch(() => ({}))
         if (!response.ok) {
           if (response.status === 401) {
-            sessionStorage.removeItem('access_token')
-            sessionStorage.removeItem('account_role')
+            removeAuthItem('access_token')
+            removeAuthItem('account_role')
             window.location.replace('/auth.html')
           }
           throw new Error(result.detail || 'Unable to load your profile.')
@@ -141,7 +143,7 @@ function Profile() {
   }, [i18n])
 
   async function saveProfile(profileToSave) {
-    const token = sessionStorage.getItem('access_token')
+    const token = getAccessToken()
     if (!token) {
       window.location.replace('/auth.html')
       return

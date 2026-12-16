@@ -43,7 +43,7 @@ export default defineConfig({
       '/admin': 'http://127.0.0.1:8000',
       '/court': 'http://127.0.0.1:8000',
       '/helpdesk': 'http://127.0.0.1:8000',
-      '/lawyer': 'http://127.0.0.1:8000',
+      '^/lawyer(?:/|$)': 'http://127.0.0.1:8000',
     },
   },
   appType: 'spa',

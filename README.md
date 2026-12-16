@@ -123,7 +123,8 @@ without changing their sample/demo status. The seeder uses the existing
 `lawyers.auth_user_id`, and refuses to run unless `APP_ENV=development` and the
 configured database is local MySQL with a `_dev` or `_development` name. The
 requested initial password is shared across these demo accounts and should
-never be used outside local development.
+never be used outside local development. Synthetic profiles are excluded from
+the public directory and recommendations, and cannot receive consultations.
 
 ```powershell
 Set-Location C:\Projects\integrated-legal-assistance\backend
@@ -196,16 +197,6 @@ tasks such as notary-registration application support, and clearly labels the
 supervisor details as self-reported. It does not recommend interns for complex
 matters or present them as authorized to notarize documents or represent clients
 independently. No placeholder profiles are generated when none exist.
-
-For local recommendation testing, seed two clearly labeled fictional junior
-and intern profiles after applying migration 013. This command is restricted
-to a local development MySQL database and is idempotent; demo profiles cannot
-receive consultation requests.
-
-```powershell
-Set-Location C:\Projects\integrated-legal-assistance\backend
-python -m app.scripts.seed_sample_junior_lawyers
-```
 
 The separate offline pipeline below still processes the shared historical
 dataset for exploratory evaluation; its artifacts do not feed a lawyer's

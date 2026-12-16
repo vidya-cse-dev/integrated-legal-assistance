@@ -106,7 +106,6 @@ export async function fetchAssistantLawyerRecommendations(
 }
 
 export function chooseRecommendedLawyer(lawyer) {
-  if (lawyer.is_sample_data) return
   sessionStorage.setItem(
     'selectedLawyer',
     JSON.stringify({ ...lawyer, source: 'recommendation' })

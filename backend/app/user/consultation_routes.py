@@ -139,10 +139,7 @@ def create_consultation(
         if not lawyer:
             raise HTTPException(status_code=404, detail="Selected lawyer was not found.")
         if "is_demo" in lawyer_columns and bool(lawyer["is_demo"]):
-            raise HTTPException(
-                status_code=409,
-                detail="Demo lawyer profiles cannot receive consultation requests.",
-            )
+            raise HTTPException(status_code=404, detail="Selected lawyer was not found.")
 
     subject = data.subject.strip()
     description = data.description.strip()

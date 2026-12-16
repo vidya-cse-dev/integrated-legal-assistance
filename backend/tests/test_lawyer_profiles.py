@@ -339,11 +339,40 @@ class LawyerProfileTests(unittest.TestCase):
         self.assertTrue(junior["requires_supervision"])
         self.assertEqual(junior["practice_level"], "intern")
 
-    def test_sample_dataset_is_shared_by_public_directory_and_recommendations(self):
+        self.session.execute(text("""
+            INSERT INTO users
+                (id, full_name, email, password_hash, role, is_active, created_at)
+            VALUES
+                (1000, 'Public User', 'public@example.com', 'not-used',
+                 'public_user', 1, CURRENT_TIMESTAMP)
+        """))
+        self.session.commit()
+        consultation = self.client.post(
+            "/api/v1/consultations",
+            headers=self.customer_headers,
+            json={
+                "lawyer_id": saved.json()["lawyer_id"],
+                "subject": "Document preparation",
+                "description": "I need supervised help preparing a document.",
+                "contact_name": "Public User",
+                "contact_email": "public@example.com",
+                "contact_phone": "+1 555 010 4444",
+                "requested_date": "2026-11-10T12:00:00",
+            },
+        )
+        self.assertEqual(consultation.status_code, 201, consultation.text)
+
+    def test_sample_profiles_are_excluded_from_public_lawyer_results(self):
         from app.scripts.import_sample_lawyers import import_sample_lawyers
 
         imported = import_sample_lawyers(self.session)
         self.assertEqual(imported, 100)
+        self.session.execute(
+            text(
+                "UPDATE lawyers SET specialization = 'Cyber Law', "
+                "experience = 8, consultation_fee = 1200 WHERE id = 11"
+            )
+        )
         self.session.execute(
             text(
                 "UPDATE lawyers SET profile_photo_filename = "
@@ -361,23 +390,15 @@ class LawyerProfileTests(unittest.TestCase):
 
         directory = self.client.get("/api/v1/lawyers/directory")
         self.assertEqual(directory.status_code, 200, directory.text)
-        sample_profiles = [
-            profile
-            for profile in directory.json()["lawyers"]
-            if profile["is_sample_data"]
-        ]
-        self.assertEqual(len(sample_profiles), 100)
+        directory_lawyers = directory.json()["lawyers"]
+        self.assertNotIn(12, {profile["id"] for profile in directory_lawyers})
+        self.assertFalse(any(profile.get("lawyer_id") for profile in directory_lawyers))
         self.assertTrue(
             all(
-                profile["photo_attribution"] == "Generated Photos"
-                for profile in sample_profiles
+                "is_demo" not in profile and "is_sample_data" not in profile
+                for profile in directory_lawyers
             )
         )
-        self.assertEqual(
-            {profile["lawyer_id"] for profile in sample_profiles},
-            {f"L{index:03d}" for index in range(1, 101)},
-        )
-        self.assertNotIn(12, {profile["id"] for profile in directory.json()["lawyers"]})
 
         sample_photo = Path(profile_routes.PHOTO_DIR) / "generated-test.webp"
         sample_photo.parent.mkdir(parents=True, exist_ok=True)
@@ -386,7 +407,7 @@ class LawyerProfileTests(unittest.TestCase):
             text("SELECT id FROM lawyers WHERE source_lawyer_id = 'L001'")
         ).scalar_one()
         public_sample_photo = self.client.get(f"/api/v1/lawyers/{sample_id}/photo")
-        self.assertEqual(public_sample_photo.status_code, 200)
+        self.assertEqual(public_sample_photo.status_code, 404)
         hidden_demo_photo = self.client.get("/api/v1/lawyers/12/photo")
         self.assertEqual(hidden_demo_photo.status_code, 404)
 
@@ -394,30 +415,27 @@ class LawyerProfileTests(unittest.TestCase):
             "/api/v1/lawyers/recommendations",
             params={
                 "category": "Cyber Law",
-                "question": (
-                    "Please review a cyber-law document in Bengaluru and "
-                    "answer in Kannada."
-                ),
+                "category_confirmed": "true",
+                "question": "I need assistance with cyber law.",
                 "consultation_budget": 1000,
             },
             headers=self.customer_headers,
         )
         self.assertEqual(recommendation.status_code, 200, recommendation.text)
         lawyers = recommendation.json()["lawyers"]
-        self.assertTrue(lawyers)
-        self.assertTrue(all(lawyer["is_sample_data"] for lawyer in lawyers))
+        self.assertEqual([lawyer["id"] for lawyer in lawyers], [11])
         self.assertTrue(
-            all(lawyer["photo_attribution"] == "Generated Photos" for lawyer in lawyers)
-        )
-        self.assertIn(
-            "cannot independently verify professional qualifications",
-            recommendation.json()["eligibility_notice"],
+            all(
+                "is_demo" not in lawyer and "is_sample_data" not in lawyer
+                for lawyer in lawyers
+            )
         )
 
         property_result = self.client.get(
             "/api/v1/lawyers/recommendations",
             params={
                 "category": "Family Law",
+                "category_confirmed": "true",
                 "question": "Is the family property self-acquired or ancestral?",
             },
             headers=self.customer_headers,
@@ -434,14 +452,7 @@ class LawyerProfileTests(unittest.TestCase):
                 for lawyer in property_result.json()["lawyers"]
             )
         )
-        self.assertIn(
-            "cannot independently verify professional qualifications",
-            property_result.json()["eligibility_notice"],
-        )
-        self.assertIn(
-            "cannot independently verify professional qualifications",
-            recommendation.json()["eligibility_notice"],
-        )
+        self.assertNotIn("is_sample_data", property_result.json()["lawyers"][0])
 
         for category in (
             "Property Law",
@@ -452,17 +463,48 @@ class LawyerProfileTests(unittest.TestCase):
         ):
             response = self.client.get(
                 "/api/v1/lawyers/recommendations",
-                params={"category": category},
+                params={"category": category, "category_confirmed": "true"},
                 headers=self.customer_headers,
             )
             self.assertEqual(response.status_code, 200, response.text)
             if response.json()["lawyers"]:
-                self.assertIn(
-                    "cannot independently verify professional qualifications",
-                    response.json()["eligibility_notice"],
+                self.assertTrue(
+                    all(
+                        "is_demo" not in lawyer and "is_sample_data" not in lawyer
+                        for lawyer in response.json()["lawyers"]
+                    )
                 )
             else:
-                self.assertIn("No active, non-demo", response.json()["eligibility_notice"])
+                self.assertIn(
+                    "No active lawyer profiles",
+                    response.json()["eligibility_notice"],
+                )
+
+        no_city_match = self.client.get(
+            "/api/v1/lawyers/recommendations",
+            params={
+                "category": "Cyber Law",
+                "category_confirmed": "true",
+                "location": "Reykjavik",
+            },
+            headers=self.customer_headers,
+        )
+        self.assertEqual(no_city_match.status_code, 200, no_city_match.text)
+        self.assertTrue(no_city_match.json()["lawyers"])
+        self.assertIn("other cities", no_city_match.json()["message"])
+
+        no_budget_match = self.client.get(
+            "/api/v1/lawyers/recommendations",
+            params={
+                "category": "Cyber Law",
+                "category_confirmed": "true",
+                "consultation_budget": 1,
+            },
+            headers=self.customer_headers,
+        )
+        self.assertEqual(no_budget_match.status_code, 200, no_budget_match.text)
+        self.assertTrue(no_budget_match.json()["lawyers"])
+        self.assertIn("fits within", no_budget_match.json()["message"])
 
         no_city_match = self.client.get(
             "/api/v1/lawyers/recommendations",
@@ -677,8 +719,8 @@ class LawyerProfileTests(unittest.TestCase):
             },
         )
 
-        self.assertEqual(response.status_code, 409)
-        self.assertIn("Demo lawyer profiles", response.json()["detail"])
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["detail"], "Selected lawyer was not found.")
 
     def test_completed_consultation_feedback_is_private_single_use_and_affects_performance_rank(self):
         self.session.execute(text("""

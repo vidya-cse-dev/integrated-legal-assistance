@@ -567,11 +567,7 @@ def _is_recommendation_eligible(
 ) -> bool:
     if "is_active" in available_fields and not _status_is_true(row.get("is_active")):
         return False
-    if (
-        "is_demo" in available_fields
-        and _status_is_true(row.get("is_demo"))
-        and not row.get("source_lawyer_id")
-    ):
+    if "is_demo" in available_fields and _status_is_true(row.get("is_demo")):
         return False
     if row.get("auth_user_id") is not None:
         if "auth_is_active" in available_fields and not _status_is_true(
@@ -981,7 +977,6 @@ async def _build_recommendations(
         "consultation_fee": ("lawyer", "consultation_fee"),
         "description": ("lawyer", "description"),
         "is_demo": ("lawyer", "is_demo"),
-        "is_sample_data": ("lawyer", "is_demo"),
         "source_lawyer_id": ("lawyer", "source_lawyer_id"),
         "auth_user_id": ("lawyer", "auth_user_id"),
         "qualification_verified": ("lawyer", "qualification_verified"),
@@ -1050,13 +1045,7 @@ async def _build_recommendations(
         )
     where_clauses = ["lawyer.is_active = 1"] if "is_active" in columns else []
     if "is_demo" in columns:
-        if "source_lawyer_id" in columns:
-            where_clauses.append(
-                "(COALESCE(lawyer.is_demo, 0) = 0 "
-                "OR lawyer.source_lawyer_id IS NOT NULL)"
-            )
-        else:
-            where_clauses.append("COALESCE(lawyer.is_demo, 1) = 0")
+        where_clauses.append("COALESCE(lawyer.is_demo, 1) = 0")
     where_sql = (
         f"WHERE {' AND '.join(where_clauses)}"
         if where_clauses
@@ -1108,11 +1097,6 @@ async def _build_recommendations(
             "consultation_fee": row.get("consultation_fee"),
             "description": row.get("description"),
             "lawyer_id": row.get("source_lawyer_id"),
-            "is_sample_data": (
-                bool(row.get("is_demo"))
-                if row.get("is_demo") is not None
-                else False
-            ),
             "is_verified": (
                 _status_is_true(row.get("is_verified"))
                 if row.get("is_verified") is not None

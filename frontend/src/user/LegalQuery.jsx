@@ -746,11 +746,6 @@ function LegalQuery() {
                             {lawyer.name}
                           </button>
                         </h3>
-                        {lawyer.is_sample_data && (
-                          <p className="recommendation-eligibility-notice" role="note">
-                            {t('directory.sampleProfileNotice')}
-                          </p>
-                        )}
                         {lawyer.requires_supervision && (
                           <>
                             <span className="junior-practice-level-label">
@@ -787,12 +782,9 @@ function LegalQuery() {
                       <button
                         type="button"
                         className="submit-question"
-                        disabled={lawyer.is_sample_data}
                         onClick={() => chooseRecommendedLawyer(lawyer)}
                       >
-                        {lawyer.is_sample_data
-                          ? t('directory.sampleConsultationDisabled')
-                          : t('directory.requestConsultation')}
+                        {t('directory.requestConsultation')}
                       </button>
                     </div>
                   </div>

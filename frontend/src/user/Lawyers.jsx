@@ -102,7 +102,6 @@ function Lawyers() {
   }
 
   function requestConsultation(lawyer) {
-    if (lawyer.is_sample_data) return
     sessionStorage.setItem('selectedLawyer', JSON.stringify(lawyer))
     window.location.assign('/consultation.html')
   }
@@ -321,11 +320,6 @@ function Lawyers() {
                   </div>
 
                   <h3>{lawyer.name}</h3>
-                  {lawyer.is_sample_data && (
-                    <p className="sample-label" role="note">
-                      {t('directory.sampleProfileNotice')}
-                    </p>
-                  )}
                   {lawyer.lawyer_id && (
                     <span className="lawyer-source-id">{lawyer.lawyer_id}</span>
                   )}
@@ -406,12 +400,9 @@ function Lawyers() {
                     <button
                       type="button"
                       className="consult-button"
-                      disabled={lawyer.is_sample_data}
                       onClick={() => requestConsultation(lawyer)}
                     >
-                      {lawyer.is_sample_data
-                        ? t('directory.sampleConsultationDisabled')
-                        : t('directory.requestConsultation')}
+                      {t('directory.requestConsultation')}
                     </button>
                   </div>
                 </article>
@@ -485,11 +476,6 @@ function Lawyers() {
 
 
             <h2 id="profile-title">{selectedLawyer.name}</h2>
-            {selectedLawyer.is_sample_data && (
-              <p className="sample-label" role="note">
-                {t('directory.sampleProfileNotice')}
-              </p>
-            )}
             {selectedLawyer.photo_attribution && (
               <p className="lawyer-photo-attribution" role="note">
                 {t('directory.generatedPortraitNotice')}{' '}
@@ -548,12 +534,9 @@ function Lawyers() {
             <button
               type="button"
               className="consult-button modal-consult"
-              disabled={selectedLawyer.is_sample_data}
               onClick={() => requestConsultation(selectedLawyer)}
             >
-              {selectedLawyer.is_sample_data
-                ? t('directory.sampleConsultationDisabled')
-                : t('directory.requestConsultation')}
+              {t('directory.requestConsultation')}
             </button>
           </section>
         </div>

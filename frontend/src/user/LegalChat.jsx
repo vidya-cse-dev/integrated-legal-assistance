@@ -296,11 +296,6 @@ function LegalChat() {
             <article key={lawyer.id} className="chat-lawyer-profile">
               <strong>{lawyer.name}</strong>
               <span>{lawyer.specialization}</span>
-              {lawyer.is_sample_data && (
-                <span className="junior-profile-notice" role="note">
-                  {t('directory.sampleProfileNotice')}
-                </span>
-              )}
               {lawyer.requires_supervision && (
                 <>
                   <span className="junior-profile-notice">{t('directory.juniorProfile')}</span>
@@ -337,18 +332,11 @@ function LegalChat() {
                   </button>
                   <button
                     type="button"
-                    disabled={lawyer.is_sample_data}
                     onClick={() => chooseRecommendedLawyer(lawyer)}
                   >
-                    {lawyer.is_sample_data
-                      ? t('directory.sampleConsultationDisabled')
-                      : t('directory.requestConsultation')}
+                    {t('directory.requestConsultation')}
                   </button>
                 </>
-              ) : lawyer.is_sample_data ? (
-                <span className="junior-profile-notice" role="note">
-                  {t('directory.sampleConsultationDisabled')}
-                </span>
               ) : (
                 <a href="/auth.html">{t('chat.signInToConsult')}</a>
               )}

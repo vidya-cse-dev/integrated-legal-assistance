@@ -497,22 +497,3 @@ test('passes the selected recommendation ID into the consultation workflow', () 
   assert.equal(JSON.parse(storedValue).source, 'recommendation')
   assert.equal(globalThis.window.location.href, '/consultation.html')
 })
-
-test('does not open a consultation workflow for a fictional sample lawyer', () => {
-  let storedValue
-  globalThis.sessionStorage = {
-    setItem: (_key, value) => {
-      storedValue = value
-    },
-  }
-  globalThis.window = { location: { href: '' } }
-
-  chooseRecommendedLawyer({
-    id: 21,
-    name: 'Sample Junior Advocate 1',
-    is_sample_data: true,
-  })
-
-  assert.equal(storedValue, undefined)
-  assert.equal(globalThis.window.location.href, '')
-})

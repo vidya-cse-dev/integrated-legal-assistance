@@ -746,11 +746,6 @@ function LegalQuery() {
                             {lawyer.name}
                           </button>
                         </h3>
-                        {lawyer.is_sample_data && (
-                          <p className="recommendation-eligibility-notice" role="note">
-                            {t('directory.sampleProfileNotice')}
-                          </p>
-                        )}
                         {lawyer.requires_supervision && (
                           <>
                             <span className="junior-practice-level-label">

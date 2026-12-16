@@ -321,11 +321,6 @@ function Lawyers() {
                   </div>
 
                   <h3>{lawyer.name}</h3>
-                  {lawyer.is_sample_data && (
-                    <p className="sample-label" role="note">
-                      {t('directory.sampleProfileNotice')}
-                    </p>
-                  )}
                   {lawyer.lawyer_id && (
                     <span className="lawyer-source-id">{lawyer.lawyer_id}</span>
                   )}
@@ -485,11 +480,6 @@ function Lawyers() {
 
 
             <h2 id="profile-title">{selectedLawyer.name}</h2>
-            {selectedLawyer.is_sample_data && (
-              <p className="sample-label" role="note">
-                {t('directory.sampleProfileNotice')}
-              </p>
-            )}
             {selectedLawyer.photo_attribution && (
               <p className="lawyer-photo-attribution" role="note">
                 {t('directory.generatedPortraitNotice')}{' '}

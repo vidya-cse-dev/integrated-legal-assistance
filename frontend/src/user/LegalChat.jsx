@@ -296,11 +296,6 @@ function LegalChat() {
             <article key={lawyer.id} className="chat-lawyer-profile">
               <strong>{lawyer.name}</strong>
               <span>{lawyer.specialization}</span>
-              {lawyer.is_sample_data && (
-                <span className="junior-profile-notice" role="note">
-                  {t('directory.sampleProfileNotice')}
-                </span>
-              )}
               {lawyer.requires_supervision && (
                 <>
                   <span className="junior-profile-notice">{t('directory.juniorProfile')}</span>

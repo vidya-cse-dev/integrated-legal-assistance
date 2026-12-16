@@ -75,7 +75,6 @@
     "languages": "Languages",
     "juniorProfile": "Junior / intern profile",
     "supervisedJuniorNotice": "Junior/intern profile: support must be supervised by {{supervisor}}. Supervisor details are self-reported; verify credentials. Not authorized for independent representation or notarization.",
-    "sampleProfileNotice": "Fictional demo profile — not a real lawyer or service provider.",
     "sampleConsultationDisabled": "Demo profile — consultation unavailable."
   },
   "profilePage": {

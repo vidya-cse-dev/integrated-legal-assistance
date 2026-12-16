@@ -8,6 +8,8 @@ import { API_BASE as API } from "./apiBase.js";
 import { countOngoingCases } from "./dashboardStats.js";
 import "./Dashboard.css";
 
+const CONSULTATION_LOAD_ERROR = "Unable to load your consultation count.";
+
 const services = [
   {
     icon: "chat",
@@ -193,7 +195,7 @@ export default function Dashboard() {
         }
 
         if (!consultationResponse.ok) {
-          throw new Error("Unable to load your consultation count.");
+          throw new Error(CONSULTATION_LOAD_ERROR);
         }
 
         const queryData = await queryResponse.json();
@@ -233,6 +235,9 @@ export default function Dashboard() {
         if (!response.ok) return;
         const consultationData = await response.json();
         if (active) {
+          setError((currentError) =>
+            currentError === CONSULTATION_LOAD_ERROR ? "" : currentError
+          );
           setConsultationCount(Number(consultationData.count) || 0);
           setConsultationRequests(consultationData.consultations || []);
         }

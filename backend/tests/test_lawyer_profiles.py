@@ -1560,11 +1560,39 @@ class LawyerProfileTests(unittest.TestCase):
 
             login = self.client.post(
                 "/api/v1/auth/login",
-                json={"email": email, "password": "valid-password-123"},
+                json={
+                    "email": email,
+                    "password": "valid-password-123",
+                    "role": role,
+                },
             )
             self.assertEqual(login.status_code, 200)
             self.assertEqual(login.json()["user"]["role"], role)
             self.assertTrue(login.json()["access_token"])
+
+            other_role = "lawyer" if role == "public_user" else "public_user"
+            mismatched_login = self.client.post(
+                "/api/v1/auth/login",
+                json={
+                    "email": email,
+                    "password": "valid-password-123",
+                    "role": other_role,
+                },
+            )
+            self.assertEqual(mismatched_login.status_code, 401)
+            self.assertEqual(
+                mismatched_login.json()["detail"],
+                "Invalid email or password for the selected account type.",
+            )
+
+        missing_role = self.client.post(
+            "/api/v1/auth/login",
+            json={
+                "email": "new-customer@example.com",
+                "password": "valid-password-123",
+            },
+        )
+        self.assertEqual(missing_role.status_code, 422)
 
     def test_auth_users_public_session_uses_matching_legacy_consultation_id(self):
         account = AuthUser(

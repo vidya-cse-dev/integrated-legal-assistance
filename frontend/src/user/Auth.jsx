@@ -41,7 +41,7 @@ function Auth() {
       return
     }
 
-    // Only public users can register through public signup.
+    // Only public-user and lawyer accounts can register here.
     if (mode === 'signup' && !['public_user', 'lawyer'].includes(role)) {
       setError(t('auth.signupRoles'))
       return

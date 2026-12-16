@@ -43,6 +43,7 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
+    role: Literal["public_user", "lawyer"]
 
 
 class ProfileUpdate(BaseModel):
@@ -158,6 +159,11 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
             CoreLoginRequest(email=email, password=data.password),
             db,
         )
+        if authenticated.role != data.role:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid email or password for the selected account type.",
+            )
         token = (
             authenticated.access_token
             if authenticated.role in {"admin", "court_staff"}
@@ -191,6 +197,12 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
 
     if not user["is_active"]:
         raise HTTPException(status_code=403, detail="This account is inactive.")
+
+    if user["role"] != data.role:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password for the selected account type.",
+        )
 
     token = create_token(user["id"], user["role"])
     return {

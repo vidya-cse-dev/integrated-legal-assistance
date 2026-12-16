@@ -355,6 +355,17 @@
   margin-bottom: 20px;
 }
 
+.lawyer-rank-badge {
+  padding: 6px 10px;
+  border: 1px solid #d5e2f5;
+  border-radius: 999px;
+  background: #edf3fd;
+  color: #315f9c;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .lawyer-source-id {
   display: inline-block;
   margin: 0 6px 6px 0;

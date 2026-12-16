@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import inspect, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
@@ -17,6 +18,7 @@ from app.user.auth_routes import (
 )
 from app.lawyer.profile_routes import get_linked_lawyer
 from app.models.dataset_upload import DatasetUpload
+from app.models.lawyer_feedback import LawyerFeedback
 from app.models.uploaded_case_status import UploadedCaseStatus
 
 router = APIRouter(prefix="/api/v1", tags=["Consultations"])
@@ -35,6 +37,11 @@ class ConsultationRequest(BaseModel):
 
 class ConsultationStatusUpdate(BaseModel):
     status: Literal["Accepted", "Rejected", "Completed"]
+
+
+class ConsultationFeedbackCreate(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    comment: str = Field(default="", max_length=1000)
 
 
 def get_consultation_user_id(db: Session, user_id: int, claims: dict, create_missing: bool = False) -> int | None:
@@ -210,9 +217,14 @@ def get_my_consultation_count(
         text("""
             SELECT cr.id, cr.subject, cr.description, cr.requested_date,
                    cr.status, cr.created_at, cr.lawyer_id,
-                   l.name AS lawyer_name
+                   l.name AS lawyer_name,
+                   lf.rating AS feedback_rating,
+                   CASE WHEN lf.id IS NULL THEN 0 ELSE 1 END AS feedback_submitted
             FROM consultation_requests AS cr
             LEFT JOIN lawyers AS l ON l.id = cr.lawyer_id
+            LEFT JOIN lawyer_feedback AS lf
+              ON lf.consultation_id = cr.id
+             AND lf.reviewer_user_id = cr.user_id
             WHERE cr.user_id = :user_id
             ORDER BY cr.created_at DESC, cr.id DESC
         """),
@@ -221,6 +233,82 @@ def get_my_consultation_count(
     return {
         "count": count,
         "consultations": [dict(consultation) for consultation in consultations],
+    }
+
+
+@router.post("/consultations/{consultation_id}/feedback", status_code=201)
+def submit_consultation_feedback(
+    consultation_id: int,
+    data: ConsultationFeedbackCreate,
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+):
+    try:
+        payload = jwt.decode(
+            credentials.credentials,
+            get_jwt_secret(),
+            algorithms=[JWT_ALGORITHM],
+        )
+        user_id = int(payload["sub"])
+    except (jwt.InvalidTokenError, KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token.",
+        ) from exc
+
+    if not is_active_public_user(db, user_id):
+        raise HTTPException(status_code=401, detail="User not found or inactive.")
+
+    consultation_user_id = get_consultation_user_id(db, user_id, payload)
+    if consultation_user_id is None:
+        raise HTTPException(status_code=404, detail="Completed consultation not found.")
+
+    consultation = db.execute(
+        text("""
+            SELECT id, lawyer_id, status
+            FROM consultation_requests
+            WHERE id = :consultation_id AND user_id = :user_id
+        """),
+        {"consultation_id": consultation_id, "user_id": consultation_user_id},
+    ).mappings().first()
+    if consultation is None or consultation["lawyer_id"] is None:
+        raise HTTPException(status_code=404, detail="Completed consultation not found.")
+    if consultation["status"] != "Completed":
+        raise HTTPException(
+            status_code=409,
+            detail="Feedback is available after the consultation is completed.",
+        )
+
+    existing_feedback = db.query(LawyerFeedback).filter_by(
+        consultation_id=consultation_id
+    ).first()
+    if existing_feedback is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="Feedback has already been submitted for this consultation.",
+        )
+
+    feedback = LawyerFeedback(
+        consultation_id=consultation_id,
+        lawyer_id=consultation["lawyer_id"],
+        reviewer_user_id=consultation_user_id,
+        rating=data.rating,
+        comment=data.comment.strip() or None,
+    )
+    db.add(feedback)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Feedback has already been submitted for this consultation.",
+        ) from exc
+
+    return {
+        "consultation_id": consultation_id,
+        "rating": feedback.rating,
+        "feedback_submitted": True,
     }
 
 

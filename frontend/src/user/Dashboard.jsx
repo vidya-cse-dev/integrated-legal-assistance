@@ -135,6 +135,34 @@ export default function Dashboard() {
   const [error, setError] = useState("");
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [feedbackConsultation, setFeedbackConsultation] = useState(null);
+  const [feedbackRating, setFeedbackRating] = useState(0);
+  const [feedbackComment, setFeedbackComment] = useState("");
+  const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
+  const [feedbackError, setFeedbackError] = useState("");
+  const [feedbackNotice, setFeedbackNotice] = useState("");
+
+  useEffect(() => {
+    if (!user || feedbackConsultation) return undefined;
+    const dismissedKey = `dismissedConsultationFeedback:${user.id || user.email}`;
+    const dismissedIds = new Set(
+      (sessionStorage.getItem(dismissedKey) || "").split(",").filter(Boolean)
+    );
+    const completedWithoutFeedback = consultationRequests.find((request) => (
+      request.status === "Completed" &&
+      request.lawyer_id &&
+      !request.feedback_submitted &&
+      !dismissedIds.has(String(request.id))
+    ));
+    if (!completedWithoutFeedback) return undefined;
+    const timerId = window.setTimeout(() => {
+      setFeedbackConsultation(completedWithoutFeedback);
+      setFeedbackRating(0);
+      setFeedbackComment("");
+      setFeedbackError("");
+    }, 0);
+    return () => window.clearTimeout(timerId);
+  }, [user, consultationRequests, feedbackConsultation]);
 
   useEffect(() => {
     let active = true;
@@ -307,6 +335,76 @@ export default function Dashboard() {
     } finally {
       setCourtCasesLoading(false);
       setRefreshing(false);
+    }
+  }
+
+  function dismissFeedbackPrompt() {
+    if (!feedbackConsultation || !user) return;
+    const dismissedKey = `dismissedConsultationFeedback:${user.id || user.email}`;
+    const dismissedIds = new Set(
+      (sessionStorage.getItem(dismissedKey) || "").split(",").filter(Boolean)
+    );
+    dismissedIds.add(String(feedbackConsultation.id));
+    sessionStorage.setItem(dismissedKey, [...dismissedIds].join(","));
+    setFeedbackConsultation(null);
+  }
+
+  function openFeedbackPrompt(request) {
+    if (!user) return;
+    const dismissedKey = `dismissedConsultationFeedback:${user.id || user.email}`;
+    const dismissedIds = new Set(
+      (sessionStorage.getItem(dismissedKey) || "").split(",").filter(Boolean)
+    );
+    dismissedIds.delete(String(request.id));
+    sessionStorage.setItem(dismissedKey, [...dismissedIds].join(","));
+    setFeedbackConsultation(request);
+    setFeedbackRating(0);
+    setFeedbackComment("");
+    setFeedbackError("");
+  }
+
+  async function submitConsultationFeedback(event) {
+    event.preventDefault();
+    if (!feedbackConsultation || !feedbackRating) {
+      setFeedbackError(t("userDashboard.feedbackRatingRequired"));
+      return;
+    }
+    setFeedbackSubmitting(true);
+    setFeedbackError("");
+    try {
+      const response = await fetch(
+        `${API}/api/v1/consultations/${feedbackConsultation.id}/feedback`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${getAccessToken()}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            rating: feedbackRating,
+            comment: feedbackComment,
+          }),
+        },
+      );
+      const body = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(body?.detail || t("userDashboard.feedbackSubmitFailed"));
+      }
+      setConsultationRequests((previous) => previous.map((request) => (
+        request.id === feedbackConsultation.id
+          ? {
+            ...request,
+            feedback_submitted: true,
+            feedback_rating: body.rating,
+          }
+          : request
+      )));
+      setFeedbackNotice(t("userDashboard.feedbackSaved"));
+      setFeedbackConsultation(null);
+    } catch (failure) {
+      setFeedbackError(failure.message || t("userDashboard.feedbackSubmitFailed"));
+    } finally {
+      setFeedbackSubmitting(false);
     }
   }
 
@@ -487,12 +585,16 @@ export default function Dashboard() {
                 : t('userDashboard.refreshStatus')}
             </button>
           </div>
+          {feedbackNotice && <p className="feedback-notice" role="status">{feedbackNotice}</p>}
           {consultationRequests.length === 0 ? (
             <p className="consultation-updates-empty">{t('userDashboard.noConsultationRequests')}</p>
           ) : (
             <div className="consultation-update-list">
               {consultationRequests.map((request) => (
-                <article className="consultation-update-row" key={request.id}>
+                <article
+                  className={`consultation-update-row${request.status === "Completed" ? " consultation-feedback-row" : ""}`}
+                  key={request.id}
+                >
                   <div>
                     <strong>{request.lawyer_name || t('userDashboard.generalConsultation')}</strong>
                     <p>{request.subject}</p>
@@ -501,6 +603,23 @@ export default function Dashboard() {
                   <span className={`consultation-update-status status-${request.status.toLowerCase()}`}>
                     {request.status}
                   </span>
+                  {request.status === "Completed" && request.lawyer_id && (
+                    request.feedback_submitted ? (
+                      <span className="consultation-feedback-rating" aria-label={t("userDashboard.yourRating", {
+                        rating: request.feedback_rating,
+                      })}>
+                        ★ {request.feedback_rating}/5
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="feedback-open-button"
+                        onClick={() => openFeedbackPrompt(request)}
+                      >
+                        {t("userDashboard.leaveFeedback")}
+                      </button>
+                    )
+                  )}
                 </article>
               ))}
             </div>
@@ -625,6 +744,77 @@ export default function Dashboard() {
           </span>
         </footer>
       </main>
+      {feedbackConsultation && (
+        <div className="feedback-modal-backdrop">
+          <section
+            className="feedback-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="feedback-modal-title"
+          >
+            <button
+              type="button"
+              className="feedback-modal-close"
+              aria-label={t("userDashboard.feedbackNotNow")}
+              onClick={dismissFeedbackPrompt}
+            >
+              ×
+            </button>
+            <h2 id="feedback-modal-title">{t("userDashboard.feedbackTitle")}</h2>
+            <p>{t("userDashboard.feedbackPrompt", {
+              lawyer: feedbackConsultation.lawyer_name || t("userDashboard.aLawyer"),
+            })}</p>
+            <form onSubmit={submitConsultationFeedback}>
+              <fieldset className="feedback-rating-options">
+                <legend>{t("userDashboard.feedbackRatingLabel")}</legend>
+                <div>
+                  {[1, 2, 3, 4, 5].map((rating) => (
+                    <button
+                      type="button"
+                      key={rating}
+                      className={rating <= feedbackRating ? "selected" : ""}
+                      aria-label={t("userDashboard.feedbackRatingOption", { rating })}
+                      aria-pressed={feedbackRating === rating}
+                      onClick={() => setFeedbackRating(rating)}
+                    >
+                      ★
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <label className="feedback-comment-label">
+                {t("userDashboard.feedbackComment")}
+                <textarea
+                  value={feedbackComment}
+                  onChange={(event) => setFeedbackComment(event.target.value)}
+                  maxLength={1000}
+                  rows={4}
+                />
+              </label>
+              {feedbackError && <p className="feedback-error" role="alert">{feedbackError}</p>}
+              <div className="feedback-modal-actions">
+                <button
+                  type="button"
+                  className="feedback-not-now"
+                  onClick={dismissFeedbackPrompt}
+                  disabled={feedbackSubmitting}
+                >
+                  {t("userDashboard.feedbackNotNow")}
+                </button>
+                <button
+                  type="submit"
+                  className="feedback-submit"
+                  disabled={feedbackSubmitting || !feedbackRating}
+                >
+                  {feedbackSubmitting
+                    ? t("userDashboard.feedbackSubmitting")
+                    : t("userDashboard.feedbackSubmit")}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

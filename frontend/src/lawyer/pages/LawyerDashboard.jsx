@@ -10,7 +10,6 @@ import PlatformNavbar from '../../components/PlatformNavbar'
 import PreferenceControls from '../../components/PreferenceControls'
 import { cleanDisplayText } from '../../displayText'
 import { logout, requireAuth } from '../../user/authUtils'
-import { rankLawyerProfiles } from '../../user/lawyerRanking.js'
 import '../LawyerDashboard.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
@@ -100,20 +99,16 @@ function LawyerDashboard() {
         if (!Array.isArray(directory.lawyers)) {
           throw new Error('The lawyer directory returned invalid profiles.')
         }
-        const rankedLawyers = rankLawyerProfiles(directory.lawyers, {
-          specialization: profile.specialization,
-          location: profile.location,
-        })
-        const position = rankedLawyers.findIndex(
-          (lawyer) => String(lawyer.id) === String(profile.id)
+        const lawyer = directory.lawyers.find(
+          (item) => String(item.id) === String(profile.id)
         )
         if (!active) return
-        if (position < 0) {
+        if (!lawyer || !Number.isInteger(lawyer.performance_rank)) {
           setLawyerRankStatus('not_listed')
           return
         }
         setLawyerRank({
-          position: position + 1,
+          position: lawyer.performance_rank,
         })
         setLawyerRankStatus('ready')
       } catch (failure) {

@@ -94,6 +94,17 @@ class SeedClientConsultationsTests(unittest.TestCase):
             )
         """))
         self.session.execute(text("""
+            CREATE TABLE lawyer_feedback (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                consultation_id INTEGER NOT NULL UNIQUE,
+                lawyer_id INTEGER NOT NULL,
+                reviewer_user_id INTEGER NOT NULL,
+                rating INTEGER NOT NULL,
+                comment TEXT,
+                created_at DATETIME NOT NULL
+            )
+        """))
+        self.session.execute(text("""
             INSERT INTO lawyers (id, name, specialization, is_active)
             VALUES
                 (1, 'Lawyer One', 'Family Law', 1),

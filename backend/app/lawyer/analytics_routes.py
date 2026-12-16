@@ -13,6 +13,7 @@ from app.lawyer import analytics
 from app.lawyer.profile_routes import (
     get_historical_case_examples_for_specialization,
     get_linked_lawyer,
+    get_public_lawyer_directory,
 )
 from app.models.dataset_upload import DatasetUpload
 from app.models.uploaded_case_status import UploadedCaseStatus
@@ -274,82 +275,52 @@ def rank_lawyers(
 ):
     requested_specialization = (specialization or "").strip().casefold()
     requested_location = (location or "").strip().casefold()
-    if not requested_specialization and not requested_location:
-        raise HTTPException(
-            status_code=400,
-            detail="Provide a specialization, a location, or both to rank lawyers.",
-        )
-
-    rows = db.execute(
-        text("""
-            SELECT id, name, specialization, location, is_demo
-            FROM lawyers
-            WHERE is_active = 1
-        """)
-    ).mappings().all()
-    if not rows:
-        return {
-            "count": 0,
-            "weights": {},
-            "lawyers": [],
-            "limitations": [
-                "No active lawyer profiles are available for ranking."
+    profiles = get_public_lawyer_directory(db)["lawyers"]
+    results = [
+        {
+            "lawyer_id": int(profile["id"]),
+            "name": profile["name"],
+            "specialization": profile["specialization"],
+            "location": profile["location"],
+            "rank": profile["performance_rank"],
+            "score": profile["performance_score"],
+            "completed_consultations": profile["completed_consultations"],
+            "average_rating": profile["average_rating"],
+            "rating_count": profile["rating_count"],
+            "is_demo_profile": profile["is_demo"],
+            "reasons": [
+                f"{profile['experience']} years of reported experience",
+                f"{profile['completed_consultations']} completed consultations",
+                (
+                    f"{profile['average_rating']}/5 from {profile['rating_count']} client ratings"
+                    if profile["average_rating"] is not None
+                    else "No client ratings yet"
+                ),
             ],
         }
-
-    specialization_weight = 70 if requested_specialization and requested_location else (
-        100 if requested_specialization else 0
-    )
-    location_weight = 30 if requested_specialization and requested_location else (
-        100 if requested_location else 0
-    )
-    results: list[dict[str, Any]] = []
-    for row in rows:
-        score = 0.0
-        reasons: list[str] = []
-        if requested_specialization:
-            matches = (
-                (row["specialization"] or "").strip().casefold()
-                == requested_specialization
-            )
-            if matches:
-                score += specialization_weight
-                reasons.append(f"Specialization match (+{specialization_weight})")
-            else:
-                reasons.append("Specialization does not match")
-        if requested_location:
-            matches = (
-                (row["location"] or "").strip().casefold() == requested_location
-            )
-            if matches:
-                score += location_weight
-                reasons.append(f"Location match (+{location_weight})")
-            else:
-                reasons.append("Location does not match")
-        results.append(
-            {
-                "lawyer_id": int(row["id"]),
-                "name": row["name"],
-                "specialization": row["specialization"],
-                "location": row["location"],
-                "score": round(score, 2),
-                "reasons": reasons,
-                "is_demo_profile": bool(row["is_demo"]),
-            }
+        for profile in profiles
+        if (
+            not requested_specialization
+            or str(profile["specialization"] or "").strip().casefold()
+            == requested_specialization
         )
-    results.sort(key=lambda item: (-item["score"], item["name"].casefold()))
+        and (
+            not requested_location
+            or str(profile["location"] or "").strip().casefold()
+            == requested_location
+        )
+    ]
     return {
         "count": len(results),
         "weights": {
-            "specialization": specialization_weight,
-            "location": location_weight,
-            "verified_experience": 0,
-            "relevant_case_history": 0,
+            "experience": 20,
+            "completed_consultations": 30,
+            "client_ratings": 50,
         },
         "lawyers": results[:20],
         "limitations": [
-            "Experience is not scored because the database has no verification status; reported profile experience is not verified.",
-            "Relevant case history is not scored because the historical dataset has no lawyer IDs and no reliable case-to-lawyer links.",
-            "Imported profile status is included in results; it is not evidence of advocate credentials.",
+            "Experience is self-reported and is not independently verified.",
+            "Completed consultations are included as workload, not as proof of legal outcomes.",
+            "Client ratings are accepted once per completed consultation and are adjusted for low review counts.",
         ],
     }

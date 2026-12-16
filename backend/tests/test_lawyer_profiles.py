@@ -605,9 +605,100 @@ class LawyerProfileTests(unittest.TestCase):
         )
         self.assertEqual(ranked.status_code, 200, ranked.text)
         self.assertEqual(ranked.json()["lawyers"][0]["lawyer_id"], 10)
-        self.assertEqual(ranked.json()["lawyers"][0]["score"], 100)
-        self.assertEqual(ranked.json()["weights"]["verified_experience"], 0)
-        self.assertEqual(ranked.json()["weights"]["relevant_case_history"], 0)
+        self.assertEqual(ranked.json()["lawyers"][0]["rank"], 1)
+        self.assertGreater(ranked.json()["lawyers"][0]["score"], 35)
+        self.assertEqual(ranked.json()["weights"]["experience"], 20)
+        self.assertEqual(ranked.json()["weights"]["completed_consultations"], 30)
+        self.assertEqual(ranked.json()["weights"]["client_ratings"], 50)
+
+    def test_completed_consultation_feedback_is_private_single_use_and_affects_performance_rank(self):
+        self.session.execute(text("""
+            INSERT INTO users
+                (id, full_name, email, password_hash, role, is_active, created_at)
+            VALUES
+                (1000, 'Public User', 'public@example.com', 'not-used',
+                 'public_user', 1, CURRENT_TIMESTAMP),
+                (1001, 'Other User', 'other@example.com', 'not-used',
+                 'public_user', 1, CURRENT_TIMESTAMP)
+        """))
+        for consultation_id, lawyer_id, status in (
+            (100, 10, "Completed"),
+            (101, 10, "Completed"),
+            (102, 11, "Accepted"),
+        ):
+            self.session.execute(
+                text("""
+                    INSERT INTO consultation_requests
+                        (id, user_id, lawyer_id, subject, description, contact_name,
+                         contact_email, contact_phone, requested_date, status, created_at)
+                    VALUES
+                        (:id, 1000, :lawyer_id, 'Consultation', 'Details', 'Public User',
+                         'public@example.com', '1234567890', '2025-01-01 10:00:00',
+                         :status, CURRENT_TIMESTAMP)
+                """),
+                {"id": consultation_id, "lawyer_id": lawyer_id, "status": status},
+            )
+        self.session.commit()
+        user_headers = {
+            "Authorization": f"Bearer {create_token(1000, 'public_user', 'users')}"
+        }
+        other_user_headers = {
+            "Authorization": f"Bearer {create_token(1001, 'public_user', 'users')}"
+        }
+
+        early_feedback = self.client.post(
+            "/api/v1/consultations/102/feedback",
+            headers=user_headers,
+            json={"rating": 5, "comment": "Not completed yet"},
+        )
+        self.assertEqual(early_feedback.status_code, 409)
+        other_user_feedback = self.client.post(
+            "/api/v1/consultations/100/feedback",
+            headers=other_user_headers,
+            json={"rating": 5},
+        )
+        self.assertEqual(other_user_feedback.status_code, 404)
+
+        feedback = self.client.post(
+            "/api/v1/consultations/100/feedback",
+            headers=user_headers,
+            json={"rating": 5, "comment": "Helpful consultation"},
+        )
+        self.assertEqual(feedback.status_code, 201, feedback.text)
+        self.assertEqual(feedback.json()["rating"], 5)
+        duplicate = self.client.post(
+            "/api/v1/consultations/100/feedback",
+            headers=user_headers,
+            json={"rating": 1},
+        )
+        self.assertEqual(duplicate.status_code, 409)
+
+        consultations = self.client.get(
+            "/api/v1/consultations/my",
+            headers=user_headers,
+        )
+        self.assertEqual(consultations.status_code, 200, consultations.text)
+        rated = next(
+            item for item in consultations.json()["consultations"]
+            if item["id"] == 100
+        )
+        self.assertTrue(rated["feedback_submitted"])
+        self.assertEqual(rated["feedback_rating"], 5)
+        unrated = next(
+            item for item in consultations.json()["consultations"]
+            if item["id"] == 101
+        )
+        self.assertFalse(unrated["feedback_submitted"])
+
+        directory = self.client.get("/api/v1/lawyers/directory")
+        self.assertEqual(directory.status_code, 200, directory.text)
+        profiles = {item["id"]: item for item in directory.json()["lawyers"]}
+        self.assertEqual(profiles[10]["completed_consultations"], 2)
+        self.assertEqual(profiles[10]["average_rating"], 5.0)
+        self.assertEqual(profiles[10]["rating_count"], 1)
+        self.assertNotIn("comment", profiles[10])
+        self.assertLess(profiles[10]["performance_rank"], profiles[11]["performance_rank"])
+        self.assertGreater(profiles[10]["performance_score"], profiles[11]["performance_score"])
 
     def test_lawyer_csv_case_import_is_private_until_approval_then_joins_shared_analytics(self):
         csv_content = (

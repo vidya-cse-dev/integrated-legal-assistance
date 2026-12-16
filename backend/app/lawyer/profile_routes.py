@@ -734,60 +734,112 @@ def get_public_lawyer_directory(db: Session = Depends(get_db)):
         "profile_photo_filename": "profile_photo_filename",
     }
     selected_columns = [
-        f"{name_column} AS name",
-        f"{experience_column} AS experience",
-        f"{city_column} AS location",
-        "specialization",
+        f"l.{name_column} AS name",
+        f"l.{experience_column} AS experience",
+        f"l.{city_column} AS location",
+        "l.specialization",
     ]
     selected_columns.extend(
-        f"{column} AS {alias}" if column in columns else f"NULL AS {alias}"
+        f"l.{column} AS {alias}" if column in columns else f"NULL AS {alias}"
         for alias, column in optional_columns.items()
     )
+    selected_columns.extend([
+        "COALESCE(completed.completed_consultations, 0) AS completed_consultations",
+        "COALESCE(feedback.rating_count, 0) AS rating_count",
+        "feedback.average_rating AS average_rating",
+    ])
     where_clauses = []
     if "is_active" in columns:
-        where_clauses.append("is_active = 1")
+        where_clauses.append("l.is_active = 1")
     if {"is_demo", "source_lawyer_id"} <= columns:
         where_clauses.append(
-            "(COALESCE(is_demo, 0) = 0 OR source_lawyer_id IS NOT NULL)"
+            "(COALESCE(l.is_demo, 0) = 0 OR l.source_lawyer_id IS NOT NULL)"
         )
     where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
     rows = db.execute(
         text(f"""
-            SELECT id, {', '.join(selected_columns)}
-            FROM lawyers
+            SELECT l.id, {', '.join(selected_columns)}
+            FROM lawyers AS l
+            LEFT JOIN (
+                SELECT lawyer_id, COUNT(*) AS completed_consultations
+                FROM consultation_requests
+                WHERE status = 'Completed'
+                GROUP BY lawyer_id
+            ) AS completed ON completed.lawyer_id = l.id
+            LEFT JOIN (
+                SELECT lawyer_id, COUNT(*) AS rating_count,
+                       AVG(rating) AS average_rating
+                FROM lawyer_feedback
+                GROUP BY lawyer_id
+            ) AS feedback ON feedback.lawyer_id = l.id
             {where_sql}
-            ORDER BY {name_column}, id
+            ORDER BY l.{name_column}, l.id
         """)
     ).mappings().all()
+    lawyers = []
+    for row in rows:
+        experience = max(0.0, float(row["experience"] or 0))
+        completed_count = int(row["completed_consultations"] or 0)
+        rating_count = int(row["rating_count"] or 0)
+        average_rating = (
+            float(row["average_rating"]) if rating_count else None
+        )
+        bayesian_rating = (
+            ((average_rating or 0) * rating_count + 3.5 * 5)
+            / (rating_count + 5)
+        )
+        performance_score = (
+            min(experience, 30) / 30 * 20
+            + min(completed_count, 50) / 50 * 30
+            + bayesian_rating / 5 * 50
+        )
+        lawyer = {
+            "id": row["id"],
+            "name": row["name"],
+            "specialization": row["specialization"],
+            "experience": row["experience"],
+            "location": row["location"],
+            "languages": row["languages"],
+            "consultation_fee": row["consultation_fee"],
+            "description": row["description"],
+            "availability": row["availability"],
+            "is_demo": bool(row["is_demo"]) if row["is_demo"] is not None else False,
+            "is_sample_data": bool(row["is_demo"]) if row["is_demo"] is not None else False,
+            "lawyer_id": row["source_lawyer_id"],
+            "is_verified": (
+                bool(row["is_verified"])
+                if row["is_verified"] is not None
+                else None
+            ),
+            "photo_url": (
+                f"/api/v1/lawyers/{row['id']}/photo"
+                if row["profile_photo_filename"]
+                else None
+            ),
+            "photo_attribution": get_photo_attribution(
+                row["profile_photo_filename"]
+            ),
+            "completed_consultations": completed_count,
+            "average_rating": round(average_rating, 2) if average_rating is not None else None,
+            "rating_count": rating_count,
+            "performance_score": round(performance_score, 2),
+            "_experience_for_sort": experience,
+        }
+        lawyers.append(lawyer)
+
+    lawyers.sort(
+        key=lambda lawyer: (
+            -lawyer["performance_score"],
+            -lawyer["rating_count"],
+            -lawyer["completed_consultations"],
+            -lawyer["_experience_for_sort"],
+            str(lawyer["name"] or "").casefold(),
+            lawyer["id"],
+        )
+    )
+    for position, lawyer in enumerate(lawyers, start=1):
+        lawyer["performance_rank"] = position
+        del lawyer["_experience_for_sort"]
     return {
-        "lawyers": [
-            {
-                "id": row["id"],
-                "name": row["name"],
-                "specialization": row["specialization"],
-                "experience": row["experience"],
-                "location": row["location"],
-                "languages": row["languages"],
-                "consultation_fee": row["consultation_fee"],
-                "description": row["description"],
-                "availability": row["availability"],
-                "is_demo": bool(row["is_demo"]) if row["is_demo"] is not None else False,
-                "is_sample_data": bool(row["is_demo"]) if row["is_demo"] is not None else False,
-                "lawyer_id": row["source_lawyer_id"],
-                "is_verified": (
-                    bool(row["is_verified"])
-                    if row["is_verified"] is not None
-                    else None
-                ),
-                "photo_url": (
-                    f"/api/v1/lawyers/{row['id']}/photo"
-                    if row["profile_photo_filename"]
-                    else None
-                ),
-                "photo_attribution": get_photo_attribution(
-                    row["profile_photo_filename"]
-                ),
-            }
-            for row in rows
-        ]
+        "lawyers": lawyers
     }

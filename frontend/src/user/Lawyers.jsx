@@ -87,7 +87,7 @@ function Lawyers() {
     availability,
   })
   const rankedLawyers = rankingEnabled
-    ? rankLawyerProfiles(filteredLawyers, { specialization, location })
+    ? rankLawyerProfiles(filteredLawyers)
     : []
 
   function clearFilters() {
@@ -267,15 +267,25 @@ function Lawyers() {
               </div>
               {rankedLawyers.length > 0 ? (
                 <ol>
-                  {rankedLawyers.slice(0, 10).map((lawyer, index) => (
+                  {rankedLawyers.slice(0, 10).map((lawyer) => (
                     <li key={lawyer.id}>
-                      <span className="lawyer-ranking-position">{index + 1}</span>
+                      <span className="lawyer-ranking-position">{lawyer.performance_rank}</span>
                       <div>
                         <strong>{lawyer.name}</strong>
                         <span>{lawyer.specialization} · {lawyer.location}</span>
-                        <small>{lawyer.rankingReasons.join(' · ')}</small>
+                        <small>
+                          {t('directory.performanceSummary', {
+                          experience: lawyer.experience || 0,
+                          completed: lawyer.completed_consultations || 0,
+                          })} · {lawyer.rating_count
+                            ? t('directory.ratingSummary', {
+                              rating: lawyer.average_rating,
+                              count: lawyer.rating_count,
+                            })
+                            : t('directory.noRatingsYet')}
+                        </small>
                       </div>
-                      <b>{lawyer.rankingScore}/100</b>
+                      <b>{t('directory.performanceScore', { score: lawyer.rankingScore })}</b>
                     </li>
                   ))}
                 </ol>
@@ -304,6 +314,9 @@ function Lawyers() {
                         />
                       ) : lawyer.initials}
                     </div>
+                    <span className="lawyer-rank-badge">
+                      {t('directory.rankPosition', { rank: lawyer.performance_rank })}
+                    </span>
                   </div>
 
                   <h3>{lawyer.name}</h3>
@@ -318,6 +331,23 @@ function Lawyers() {
                   <div className="lawyer-detail">
                     <span aria-hidden="true">▤</span>
                     {t('directory.yearsExperience', { count: lawyer.experience })}
+                  </div>
+
+                  <div className="lawyer-detail">
+                    <span aria-hidden="true">✓</span>
+                    {t('directory.completedConsultations', {
+                      count: lawyer.completed_consultations || 0,
+                    })}
+                  </div>
+
+                  <div className="lawyer-detail">
+                    <span aria-hidden="true">★</span>
+                    {lawyer.average_rating == null
+                      ? t('directory.noRatingsYet')
+                      : t('directory.ratingSummary', {
+                        rating: lawyer.average_rating,
+                        count: lawyer.rating_count,
+                      })}
                   </div>
 
                   <div className="lawyer-detail">

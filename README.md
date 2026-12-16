@@ -178,6 +178,15 @@ dataset, including all its case rows and stored files.
 Apply the additive `database/migrations/011_lawyer_case_workflow_stage.sql`
 migration once before deploying the per-case workflow stages.
 
+Lawyer directory ranks are shared across accounts and use reported experience,
+completed consultations, and client ratings; profile-match preferences no longer
+determine a lawyer's rank. The performance score weights experience (up to 30
+years) at 20%, completed consultations (up to 50) at 30%, and client ratings at
+50%; ratings use a five-review, 3.5-star prior to reduce the impact of very small
+samples. The client dashboard asks for a one-time rating after a lawyer marks a
+consultation completed. Apply
+`database/migrations/012_lawyer_feedback.sql` before deploying this workflow.
+
 The separate offline pipeline below still processes the shared historical
 dataset for exploratory evaluation; its artifacts do not feed a lawyer's
 dashboard:

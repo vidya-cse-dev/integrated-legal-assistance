@@ -2,10 +2,19 @@ import { useEffect, useState } from 'react'
 import PlatformNavbar from './PlatformNavbar'
 import PreferenceControls from './PreferenceControls'
 import { getAccessToken, getCurrentUser } from '../user/authUtils'
-import { getDashboardRoute, getSessionDashboardRoute } from '../user/dashboardRoutes'
+import {
+  getDashboardRoute,
+  getDashboardRouteFromReferrer,
+  getSessionDashboardRoute,
+} from '../user/dashboardRoutes'
 
 export default function PublicPageNavbar() {
   const [homeHref, setHomeHref] = useState(() => {
+    const previousDashboard = getDashboardRouteFromReferrer(
+      document.referrer,
+      window.location.origin,
+    )
+    if (previousDashboard) return previousDashboard
     if (!getAccessToken() && !sessionStorage.getItem('adminToken') &&
         !sessionStorage.getItem('courtToken')) {
       sessionStorage.removeItem('account_role')
@@ -14,6 +23,9 @@ export default function PublicPageNavbar() {
   })
 
   useEffect(() => {
+    if (getDashboardRouteFromReferrer(document.referrer, window.location.origin)) {
+      return undefined
+    }
     if (!getAccessToken() || sessionStorage.getItem('adminToken') ||
         sessionStorage.getItem('courtToken')) return undefined
     if (sessionStorage.getItem('account_role')) return undefined

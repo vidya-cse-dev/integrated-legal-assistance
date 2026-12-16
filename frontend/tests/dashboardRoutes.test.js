@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import {
   getDashboardRoute,
+  getDashboardRouteFromReferrer,
   getSessionDashboardRoute,
 } from '../src/user/dashboardRoutes.js'
 
@@ -44,5 +45,26 @@ test('does not use a stale role when no account token is present', () => {
       getItem: (key) => (key === 'account_role' ? 'lawyer' : null),
     }),
     '/dashboard.html',
+  )
+})
+
+test('keeps the previous same-origin dashboard as the return destination', () => {
+  const origin = 'http://127.0.0.1:5173'
+
+  assert.equal(
+    getDashboardRouteFromReferrer(`${origin}/lawyer-dashboard.html`, origin),
+    '/lawyer-dashboard.html',
+  )
+  assert.equal(
+    getDashboardRouteFromReferrer(`${origin}/staff.html`, origin),
+    '/staff.html',
+  )
+  assert.equal(
+    getDashboardRouteFromReferrer('https://example.com/dashboard.html', origin),
+    null,
+  )
+  assert.equal(
+    getDashboardRouteFromReferrer(`${origin}/legal-query.html`, origin),
+    null,
   )
 })

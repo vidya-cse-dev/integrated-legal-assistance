@@ -42,6 +42,7 @@ export async function submitLegalChat(
     const authError = await response.clone().json().catch(() => null)
     if (authError?.detail === 'Invalid or expired token. Please log in again.') {
       sessionStorage.removeItem('access_token')
+      sessionStorage.removeItem('account_role')
     }
     response = await request(false)
   }

@@ -25,11 +25,11 @@ export function BrandMark({ size = 36 }) {
   )
 }
 
-export function NyayaMargaBrand() {
+export function NyayaMargaBrand({ homeHref = '/' }) {
   const { t } = useTranslation()
 
   return (
-    <a className="platform-navbar-brand" href="/" aria-label={t('brand.home')}>
+    <a className="platform-navbar-brand" href={homeHref} aria-label={t('brand.home')}>
       <span className="platform-navbar-mark"><BrandMark /></span>
       <span className="platform-navbar-brand-copy">
         <strong>NyayaMarga</strong>
@@ -49,7 +49,7 @@ export default function PlatformNavbar({
 
   return (
     <header className={`platform-navbar ${className}`.trim()}>
-      <NyayaMargaBrand />
+      <NyayaMargaBrand homeHref={homeHref} />
       <div className="platform-navbar-actions">
         <a
           className="platform-navbar-home"

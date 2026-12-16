@@ -86,6 +86,7 @@ function Profile() {
         if (!response.ok) {
           if (response.status === 401) {
             sessionStorage.removeItem('access_token')
+            sessionStorage.removeItem('account_role')
             window.location.replace('/auth.html')
           }
           throw new Error(result.detail || 'Unable to load your profile.')

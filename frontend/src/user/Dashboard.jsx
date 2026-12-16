@@ -437,7 +437,7 @@ export default function Dashboard() {
 
   return (
     <div className="user-dashboard dashboard-without-sidebar">
-      <PlatformNavbar className="dashboard-topbar">
+      <PlatformNavbar className="dashboard-topbar" homeHref="/dashboard.html">
         <div className="topbar-actions">
           <div className="dashboard-action-wrapper">
             <button

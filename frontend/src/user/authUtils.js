@@ -21,10 +21,13 @@ export async function getCurrentUser() {
 
     if (!response.ok) {
       sessionStorage.removeItem('access_token')
+      sessionStorage.removeItem('account_role')
       return null
     }
 
-    return await response.json()
+    const user = await response.json()
+    if (user?.role) sessionStorage.setItem('account_role', user.role)
+    return user
   } catch (error) {
     console.error('Could not verify the current user:', error)
     return null
@@ -49,5 +52,6 @@ export async function requireAuth(allowedRoles = []) {
 
 export function logout() {
   sessionStorage.removeItem('access_token')
+  sessionStorage.removeItem('account_role')
   window.location.replace('/auth.html')
 }

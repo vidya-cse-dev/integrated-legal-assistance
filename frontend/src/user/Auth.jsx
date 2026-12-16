@@ -6,6 +6,7 @@ import PreferenceControls from '../components/PreferenceControls'
 import './Auth.css'
 
 import { API_BASE } from './apiBase.js'
+import { getDashboardRoute } from './dashboardRoutes.js'
 
 const roles = [
   { value: 'public_user', title: 'publicUser', description: 'publicUserDescription', icon: '♙' },
@@ -93,15 +94,7 @@ function Auth() {
 
       const verifiedRole = data.user.role
 
-      const dashboardRoutes = {
-        public_user: '/dashboard.html',
-        lawyer: '/lawyer-dashboard.html',
-        court: '/staff.html',
-        court_staff: '/staff.html',
-        admin: '/staff.html'
-      }
-
-      const dashboard = dashboardRoutes[verifiedRole]
+      const dashboard = getDashboardRoute(verifiedRole)
 
       if (!dashboard) {
         throw new Error(t('auth.unsupportedRole'))
@@ -118,6 +111,7 @@ function Auth() {
       sessionStorage.removeItem('adminToken')
       sessionStorage.removeItem('courtToken')
       sessionStorage.setItem('access_token', data.access_token)
+      sessionStorage.setItem('account_role', verifiedRole)
       if (verifiedRole === 'admin') {
         sessionStorage.setItem('adminToken', data.access_token)
         sessionStorage.setItem('activeDashboard', 'admin')

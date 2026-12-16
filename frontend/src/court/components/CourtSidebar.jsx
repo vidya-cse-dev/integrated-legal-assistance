@@ -5,7 +5,10 @@ import PreferenceControls from '../../components/PreferenceControls'
 export default function CourtSidebar({ activePage, onNavigate, onSignOut }) {
   const { t } = useTranslation()
   return (
-    <PlatformNavbar className="court-navbar court-workspace-navbar">
+    <PlatformNavbar
+      className="court-navbar court-workspace-navbar"
+      homeHref="/staff.html"
+    >
       <nav className="court-sidebar-nav" aria-label={t('court.workspace')}>
         <button
           type="button"

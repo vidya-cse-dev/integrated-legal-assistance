@@ -1616,7 +1616,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
   if (!token) {
     return (
       <div className="admin-shell admin-login-shell">
-        <PlatformNavbar className="admin-navbar">
+        <PlatformNavbar className="admin-navbar" homeHref="/staff.html">
           <PreferenceControls />
         </PlatformNavbar>
         <main className="admin-page">
@@ -1645,7 +1645,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
 
   return (
     <div className="admin-shell">
-      <PlatformNavbar className="admin-navbar">
+      <PlatformNavbar className="admin-navbar" homeHref="/staff.html">
         <div className="notification-wrap">
           <button className="secondary-button" onClick={signOut}>{t('admin.signOut')}</button>
           <button

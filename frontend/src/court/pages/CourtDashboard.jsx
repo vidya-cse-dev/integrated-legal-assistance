@@ -411,7 +411,7 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
           onSignOut={handleSignOut}
         />
       ) : (
-        <PlatformNavbar className="court-navbar">
+        <PlatformNavbar className="court-navbar" homeHref="/staff.html">
           <PreferenceControls />
         </PlatformNavbar>
       )}

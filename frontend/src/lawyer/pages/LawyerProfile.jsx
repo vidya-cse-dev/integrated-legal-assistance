@@ -12,6 +12,8 @@ const emptyProfile = {
   languages: '',
   availability: 'Available',
   consultation_fee: '0.00',
+  practice_level: 'licensed',
+  supervisor_name: '',
 }
 
 async function readResponse(response) {
@@ -52,6 +54,8 @@ function LawyerProfile() {
           languages: profile.languages || '',
           availability: profile.availability || 'Available',
           consultation_fee: String(profile.consultation_fee ?? 0),
+          practice_level: profile.practice_level || 'licensed',
+          supervisor_name: profile.supervisor_name || '',
         })
         setPhotoUrl(profile.photo_url || '')
         setPhotoAttribution(profile.photo_attribution || '')
@@ -73,7 +77,13 @@ function LawyerProfile() {
 
   function handleChange(event) {
     const { name, value } = event.target
-    setLawyer((previous) => ({ ...previous, [name]: value }))
+    setLawyer((previous) => ({
+      ...previous,
+      [name]: value,
+      ...(name === 'practice_level' && value === 'licensed'
+        ? { supervisor_name: '' }
+        : {}),
+    }))
   }
 
   function handlePhotoChange(event) {
@@ -177,6 +187,7 @@ function LawyerProfile() {
           <span className="lawyer-profile-eyebrow">{t('lawyerPages.publicDirectory')}</span>
           <h1>{t('lawyerPages.professionalProfile')}</h1>
           <p>{t('lawyerPages.updateDirectoryDetails')}</p>
+          <p className="lawyer-profile-note">{t('lawyerPages.juniorProfileNotice')}</p>
         </div>
       </header>
 
@@ -244,6 +255,27 @@ function LawyerProfile() {
               required
             />
           </label>
+          <label>
+            {t('lawyerPages.practiceLevel')}
+            <select name="practice_level" value={lawyer.practice_level} onChange={handleChange}>
+              <option value="licensed">{t('lawyerPages.practiceLicensed')}</option>
+              <option value="junior">{t('lawyerPages.practiceJunior')}</option>
+              <option value="intern">{t('lawyerPages.practiceIntern')}</option>
+            </select>
+          </label>
+          {lawyer.practice_level !== 'licensed' && (
+            <label>
+              {t('lawyerPages.supervisorName')}
+              <input
+                name="supervisor_name"
+                value={lawyer.supervisor_name}
+                onChange={handleChange}
+                required
+                minLength="2"
+                maxLength="150"
+              />
+            </label>
+          )}
           <label>
             {t('profilePage.city')}
             <input name="location" value={lawyer.location} onChange={handleChange} required minLength="2" maxLength="100" />

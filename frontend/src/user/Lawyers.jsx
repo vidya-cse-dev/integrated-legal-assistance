@@ -327,6 +327,18 @@ function Lawyers() {
                   <span className="lawyer-specialty">
                     {lawyer.specialization}
                   </span>
+                  {lawyer.requires_supervision && (
+                    <>
+                      <span className="junior-practice-level-label">
+                        {t('directory.juniorProfile')}
+                      </span>
+                      <p className="junior-lawyer-notice" role="note">
+                        {t('directory.supervisedJuniorNotice', {
+                          supervisor: lawyer.supervisor_name || t('legalQueryPage.notListed'),
+                        })}
+                      </p>
+                    </>
+                  )}
 
                   <div className="lawyer-detail">
                     <span aria-hidden="true">▤</span>
@@ -479,6 +491,18 @@ function Lawyers() {
             <p className="lawyer-specialty">
               {selectedLawyer.specialization}
             </p>
+            {selectedLawyer.requires_supervision && (
+              <>
+                <span className="junior-practice-level-label">
+                  {t('directory.juniorProfile')}
+                </span>
+                <p className="junior-lawyer-notice" role="note">
+                  {t('directory.supervisedJuniorNotice', {
+                    supervisor: selectedLawyer.supervisor_name || t('legalQueryPage.notListed'),
+                  })}
+                </p>
+              </>
+            )}
 
             {cleanDisplayText(selectedLawyer.description) && (
               <p>{cleanDisplayText(selectedLawyer.description)}</p>

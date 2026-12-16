@@ -9,7 +9,7 @@ import jwt
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
@@ -204,6 +204,21 @@ class LawyerProfileUpdate(BaseModel):
     languages: str = Field(min_length=2, max_length=255)
     availability: Literal["Available", "Busy", "Unavailable"] = "Available"
     consultation_fee: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
+    practice_level: Literal["licensed", "junior", "intern"] = "licensed"
+    supervisor_name: str | None = Field(default=None, max_length=150)
+
+    @field_validator("supervisor_name")
+    @classmethod
+    def clean_supervisor_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.strip() or None
+
+    @model_validator(mode="after")
+    def require_supervisor_for_junior_profiles(self) -> "LawyerProfileUpdate":
+        if self.practice_level in {"junior", "intern"} and not self.supervisor_name:
+            raise ValueError("A supervisor name is required for junior and intern profiles.")
+        return self
 
 
 class LawyerManualCase(BaseModel):
@@ -268,13 +283,16 @@ def get_lawyer_profile(
             "languages": "",
             "availability": "Available",
             "consultation_fee": 0,
+            "practice_level": "licensed",
+            "supervisor_name": None,
             "photo_url": None,
             "photo_attribution": None,
         }
     profile = db.execute(
         text("""
                  SELECT id, name, specialization, experience, location, languages,
-                     availability, consultation_fee, profile_photo_filename
+                     availability, consultation_fee, practice_level, supervisor_name,
+                     profile_photo_filename
             FROM lawyers
             WHERE id = :lawyer_id
         """),
@@ -571,6 +589,8 @@ def update_lawyer_profile(
         "languages": data.languages.strip(),
         "availability": data.availability,
         "consultation_fee": str(data.consultation_fee),
+        "practice_level": data.practice_level,
+        "supervisor_name": data.supervisor_name,
     }
     if identity["lawyer_id"] is None:
         result = db.execute(
@@ -578,10 +598,11 @@ def update_lawyer_profile(
                 INSERT INTO lawyers
                     (name, specialization, experience, location, languages,
                      consultation_fee, description, availability, is_active,
-                     is_demo, auth_user_id)
+                     is_demo, auth_user_id, practice_level, supervisor_name)
                 VALUES
                     (:name, :specialization, :experience, :location, :languages,
-                     :consultation_fee, :description, :availability, 1, 0, :user_id)
+                     :consultation_fee, :description, :availability, 1, 0, :user_id,
+                     :practice_level, :supervisor_name)
             """),
             {**values, "description": f"{data.specialization.strip()} legal services."},
         )
@@ -596,7 +617,9 @@ def update_lawyer_profile(
                 location = :location,
                 languages = :languages,
                 availability = :availability,
-                consultation_fee = :consultation_fee
+                consultation_fee = :consultation_fee,
+                practice_level = :practice_level,
+                supervisor_name = :supervisor_name
             WHERE id = :lawyer_id
             """),
             values,
@@ -732,6 +755,8 @@ def get_public_lawyer_directory(db: Session = Depends(get_db)):
         "source_lawyer_id": "source_lawyer_id",
         "is_verified": "is_verified",
         "profile_photo_filename": "profile_photo_filename",
+        "practice_level": "practice_level",
+        "supervisor_name": "supervisor_name",
     }
     selected_columns = [
         f"l.{name_column} AS name",
@@ -781,6 +806,7 @@ def get_public_lawyer_directory(db: Session = Depends(get_db)):
         experience = max(0.0, float(row["experience"] or 0))
         completed_count = int(row["completed_consultations"] or 0)
         rating_count = int(row["rating_count"] or 0)
+        practice_level = str(row["practice_level"] or "licensed").casefold()
         average_rating = (
             float(row["average_rating"]) if rating_count else None
         )
@@ -803,6 +829,9 @@ def get_public_lawyer_directory(db: Session = Depends(get_db)):
             "consultation_fee": row["consultation_fee"],
             "description": row["description"],
             "availability": row["availability"],
+            "practice_level": practice_level,
+            "supervisor_name": row["supervisor_name"],
+            "requires_supervision": practice_level in {"junior", "intern"},
             "is_demo": bool(row["is_demo"]) if row["is_demo"] is not None else False,
             "is_sample_data": bool(row["is_demo"]) if row["is_demo"] is not None else False,
             "lawyer_id": row["source_lawyer_id"],

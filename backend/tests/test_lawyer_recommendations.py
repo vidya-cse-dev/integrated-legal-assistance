@@ -52,6 +52,8 @@ QUALIFIED_PROFILE_FIELDS = {
     "profile_photo_filename",
     "consultation_fee",
     "description",
+    "practice_level",
+    "supervisor_name",
     "is_available",
     "user_id",
     "role",
@@ -665,8 +667,86 @@ class LawyerRecommendationTests(unittest.TestCase):
             result[1]["priority_score"],
         )
 
+    def test_supervised_junior_profiles_are_only_suggested_for_supported_simple_tasks(self):
+        junior = eligible_lawyer(
+            1,
+            "Junior General Lawyer",
+            "General",
+            0,
+        )
+        junior["practice_level"] = "intern"
+        junior["supervisor_name"] = "Supervising Lawyer"
+        junior["consultation_fee"] = 400
+        senior = eligible_lawyer(
+            2,
+            "General Lawyer",
+            "General",
+            12,
+        )
+        senior["consultation_fee"] = 450
+        fields = {
+            "is_active",
+            "is_demo",
+            "auth_is_active",
+            "auth_role",
+            "experience",
+            "practice_level",
+            "supervisor_name",
+            "availability",
+            "consultation_fee",
+        }
+
+        simple_result = lawyer_recommendation_routes._rank_task_aware_lawyers(
+            [senior, junior],
+            category="General",
+            task="notary_registration_support",
+            complexity="simple",
+            question="I need help with a notary registration application.",
+            language=None,
+            location=None,
+            consultation_budget=Decimal("500"),
+            available_fields=fields,
+        )
+        self.assertEqual(simple_result[0]["name"], "Junior General Lawyer")
+        self.assertNotIn(
+            "Listed experience matches the selected budget band: 1–3 years",
+            simple_result[0]["matching_reasons"],
+        )
+        self.assertIn(
+            "Junior/intern profile is suggested for supervised simple-task support only",
+            simple_result[0]["matching_reasons"],
+        )
+
+        complex_result = lawyer_recommendation_routes._rank_task_aware_lawyers(
+            [senior, junior],
+            category="General",
+            task="notary_registration_support",
+            complexity="complex",
+            question="I need help with a notary registration application and a court appeal.",
+            language=None,
+            location=None,
+            consultation_budget=None,
+            available_fields=fields,
+        )
+        self.assertEqual([item["name"] for item in complex_result], ["General Lawyer"])
+
+        junior_without_supervisor = {**junior, "supervisor_name": None}
+        no_supervisor_result = lawyer_recommendation_routes._rank_task_aware_lawyers(
+            [junior_without_supervisor],
+            category="General",
+            task="notary_registration_support",
+            complexity="simple",
+            question="I need help with a notary registration application.",
+            language=None,
+            location=None,
+            consultation_budget=None,
+            available_fields=fields,
+        )
+        self.assertEqual(no_supervisor_result, [])
+
     def test_task_extraction_uses_task_and_case_facts_for_complexity(self):
         supported_tasks = (
+            ("I need help with notary registration paperwork.", "notary_registration_support"),
             ("Please draft a rental agreement.", "rental_agreement_drafting"),
             ("Please prepare an affidavit.", "affidavit_drafting"),
             ("Please draft a legal notice.", "legal_notice_drafting"),
@@ -714,6 +794,34 @@ class LawyerRecommendationTests(unittest.TestCase):
             ),
             Decimal("1500"),
         )
+
+    def test_notary_registration_support_is_distinguished_from_notarization(self):
+        with patch.object(
+            lawyer_recommendation_routes,
+            "classify_question",
+            return_value={
+                "predicted_category": "General",
+                "confidence": 0.9,
+                "is_uncertain": False,
+            },
+        ):
+            application = asyncio.run(
+                lawyer_recommendation_routes._understand_query(
+                    "I need help with notary registration paperwork.",
+                    "English",
+                )
+            )
+            notary_service = asyncio.run(
+                lawyer_recommendation_routes._understand_query(
+                    "I need a notary to notarize my document.",
+                    "English",
+                )
+            )
+
+        self.assertEqual(application["task"], "notary_registration_support")
+        self.assertEqual(application["complexity"], "simple")
+        self.assertFalse(application["notarization_requested"])
+        self.assertTrue(notary_service["notarization_requested"])
 
     def test_uncertain_classifier_requests_clarification_before_lookup(self):
         data = lawyer_recommendation_routes.LawyerRecommendationRequest(

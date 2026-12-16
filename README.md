@@ -187,6 +187,16 @@ samples. The client dashboard asks for a one-time rating after a lawyer marks a
 consultation completed. Apply
 `database/migrations/012_lawyer_feedback.sql` before deploying this workflow.
 
+Lawyer accounts can create a professional directory profile by saving the
+profile after registration. Profiles may identify as a practicing lawyer,
+junior lawyer, or intern; junior and intern profiles must list a supervisor.
+Apply `database/migrations/013_junior_lawyer_profiles.sql` before deploying
+these fields. Recommendation logic surfaces them only for simple paperwork
+tasks such as notary-registration application support, and clearly labels the
+supervisor details as self-reported. It does not recommend interns for complex
+matters or present them as authorized to notarize documents or represent clients
+independently. No placeholder profiles are generated when none exist.
+
 The separate offline pipeline below still processes the shared historical
 dataset for exploratory evaluation; its artifacts do not feed a lawyer's
 dashboard:

@@ -467,6 +467,14 @@
   border-radius: 8px;
 }
 
+.chat-lawyer-profile .junior-profile-notice {
+  padding: 6px 8px;
+  border-left: 2px solid #d5a545;
+  background: #fff8e9;
+  color: #70551e;
+  line-height: 1.5;
+}
+
 .chat-lawyer-profile a,
 .chat-lawyer-profile button,
 .chat-lawyer-recommendations > a {

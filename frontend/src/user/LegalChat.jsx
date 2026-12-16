@@ -296,6 +296,16 @@ function LegalChat() {
             <article key={lawyer.id} className="chat-lawyer-profile">
               <strong>{lawyer.name}</strong>
               <span>{lawyer.specialization}</span>
+              {lawyer.requires_supervision && (
+                <>
+                  <span className="junior-profile-notice">{t('directory.juniorProfile')}</span>
+                  <span className="junior-profile-notice">
+                    {t('directory.supervisedJuniorNotice', {
+                      supervisor: lawyer.supervisor_name || t('legalQueryPage.notListed'),
+                    })}
+                  </span>
+                </>
+              )}
               {lawyer.experience !== null &&
                 lawyer.experience !== undefined && (
                   <span>{t('directory.yearsExperience', { count: lawyer.experience })}</span>

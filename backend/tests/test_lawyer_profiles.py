@@ -62,7 +62,9 @@ class LawyerProfileTests(unittest.TestCase):
                 is_demo BOOLEAN NOT NULL DEFAULT 0,
                 auth_user_id INTEGER UNIQUE,
                 profile_photo_filename VARCHAR(255),
-                source_lawyer_id VARCHAR(10) UNIQUE
+                source_lawyer_id VARCHAR(10) UNIQUE,
+                practice_level VARCHAR(16) NOT NULL DEFAULT 'licensed',
+                supervisor_name VARCHAR(150)
             )
         """))
         self.session.execute(text("""
@@ -296,6 +298,46 @@ class LawyerProfileTests(unittest.TestCase):
             "/api/v1/lawyer/profile", headers=self.second_lawyer_headers
         )
         self.assertEqual(profile.json()["id"], saved.json()["lawyer_id"])
+        self.assertEqual(profile.json()["practice_level"], "licensed")
+
+    def test_junior_profile_requires_supervisor_and_appears_in_directory(self):
+        body = {
+            "name": "Second Advocate",
+            "specialization": "General",
+            "experience": 1,
+            "location": "Mysuru",
+            "languages": "English",
+            "consultation_fee": "250.00",
+            "practice_level": "intern",
+        }
+        missing_supervisor = self.client.put(
+            "/api/v1/lawyer/profile",
+            headers=self.second_lawyer_headers,
+            json=body,
+        )
+        self.assertEqual(missing_supervisor.status_code, 422)
+
+        saved = self.client.put(
+            "/api/v1/lawyer/profile",
+            headers=self.second_lawyer_headers,
+            json={**body, "supervisor_name": "Asha Advocate"},
+        )
+        self.assertEqual(saved.status_code, 200, saved.text)
+        profile = self.client.get(
+            "/api/v1/lawyer/profile", headers=self.second_lawyer_headers
+        ).json()
+        self.assertEqual(profile["practice_level"], "intern")
+        self.assertEqual(profile["supervisor_name"], "Asha Advocate")
+
+        directory = self.client.get("/api/v1/lawyers/directory")
+        self.assertEqual(directory.status_code, 200, directory.text)
+        junior = next(
+            item
+            for item in directory.json()["lawyers"]
+            if item["id"] == saved.json()["lawyer_id"]
+        )
+        self.assertTrue(junior["requires_supervision"])
+        self.assertEqual(junior["practice_level"], "intern")
 
     def test_sample_dataset_is_shared_by_public_directory_and_recommendations(self):
         from app.scripts.import_sample_lawyers import import_sample_lawyers

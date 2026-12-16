@@ -44,7 +44,14 @@ CATEGORY_SPECIALIZATIONS = {
         "consumer protection",
     ),
     "Cyber Law": ("cyber law", "cyber", "information technology law", "digital law"),
-    "General": ("general", "general law"),
+    "General": (
+        "general",
+        "general law",
+        "notary",
+        "notary services",
+        "document preparation",
+        "legal documentation",
+    ),
 }
 CANONICAL_CATEGORIES = {category.casefold(): category for category in SUPPORTED_CATEGORIES}
 MAX_RECOMMENDATIONS = 5
@@ -67,6 +74,14 @@ LEGACY_PRIORITY_WEIGHTS = {
     "availability": 5,
 }
 EXPERIENCE_TARGETS = {"simple": 3, "moderate": 8, "complex": 15}
+JUNIOR_PRACTICE_LEVELS = {"junior", "intern"}
+JUNIOR_SUPPORTED_TASKS = {
+    "notary_registration_support",
+    "rental_agreement_drafting",
+    "affidavit_drafting",
+    "legal_notice_drafting",
+    "document_review",
+}
 BUDGET_EXPERIENCE_BANDS = {
     Decimal("500"): (1, 3),
     Decimal("750"): (4, 6),
@@ -79,8 +94,15 @@ BUDGET_EXPERIENCE_BANDS = {
 }
 TASK_ALLOWED_CATEGORIES = {
     "family_property_rights": {"Family Law", "Property Law"},
+    "notary_registration_support": {"General"},
 }
+NOTARY_APPLICATION_REQUEST = re.compile(
+    r"\b(?:notary|notarial)\s+(?:registration|application|licen[cs]e|renewal)\b|"
+    r"\b(?:register|apply)\s+(?:as\s+a\s+)?notary\b",
+    re.I,
+)
 TASK_PATTERNS = (
+    ("notary_registration_support", NOTARY_APPLICATION_REQUEST, "General"),
     ("family_property_rights", re.compile(
         r"\b(?:family|ancestral|inherited|inheritance|partition)\b.{0,60}\b(?:property|asset|share|ownership|self[- ]acquired)\b|"
         r"\b(?:property|asset|share|ownership)\b.{0,60}\b(?:ancestral|self[- ]acquired|inheritance|partition|family)\b",
@@ -126,7 +148,8 @@ SIMPLE_TASK_MARKERS = re.compile(
     re.I,
 )
 NOTARIZATION_REQUEST = re.compile(
-    r"\b(?:notari[sz](?:e|ed|ing|ation)|notary|notarized)\b",
+    r"\b(?:notari[sz](?:e|ed|ing|ation)|notary(?:\s+public|\s+services?)|"
+    r"notarial\s+(?:act|service)|(?:need|find|book|hire)\s+(?:a\s+)?notary)\b",
     re.I,
 )
 
@@ -234,6 +257,7 @@ def _classify_complexity(task: str, question: str) -> str:
     if SIMPLE_TASK_MARKERS.search(question):
         return "simple"
     if task in {
+        "notary_registration_support",
         "rental_agreement_drafting",
         "affidavit_drafting",
         "legal_notice_drafting",
@@ -291,7 +315,9 @@ async def _understand_query(
         )
     classification = classify_question(classifier_question)
     task, required_expertise = _extract_task(classifier_question)
-    if required_expertise == "General":
+    if task == "notary_registration_support":
+        required_expertise = "General"
+    elif required_expertise == "General":
         required_expertise = classification["predicted_category"]
     return {
         "category_classification": classification,
@@ -302,6 +328,8 @@ async def _understand_query(
         ),
         "notarization_requested": bool(
             NOTARIZATION_REQUEST.search(classifier_question)
+        ) and not bool(
+            NOTARY_APPLICATION_REQUEST.search(classifier_question)
         ),
         "parsed_budget": _extract_budget(classifier_question),
     }
@@ -577,6 +605,19 @@ def _rank_task_aware_lawyers(
         if _is_recommendation_eligible(row, available_fields)
         and bool(_specialization_values(row.get("specialization")) & aliases)
     ]
+
+    def eligible_for_task(row: dict[str, Any]) -> bool:
+        practice_level = _normalize(row.get("practice_level") or "licensed")
+        if practice_level == "licensed":
+            return True
+        return (
+            practice_level in JUNIOR_PRACTICE_LEVELS
+            and task in JUNIOR_SUPPORTED_TASKS
+            and complexity == "simple"
+            and bool(str(row.get("supervisor_name") or "").strip())
+        )
+
+    candidates = [row for row in candidates if eligible_for_task(row)]
     budget_experience_range = (
         BUDGET_EXPERIENCE_BANDS.get(Decimal(str(consultation_budget)))
         if consultation_budget is not None
@@ -586,6 +627,8 @@ def _rank_task_aware_lawyers(
         min_years, max_years = budget_experience_range
 
         def experience_in_budget_band(row: dict[str, Any]) -> bool:
+            if _normalize(row.get("practice_level")) in JUNIOR_PRACTICE_LEVELS:
+                return True
             years_value = row.get("task_relevant_experience")
             if years_value is None:
                 years_value = row.get("experience")
@@ -645,7 +688,18 @@ def _rank_task_aware_lawyers(
 
         factors = {"specialization": 100.0}
         reasons = [f"Specialization matches {category}"]
-        if budget_experience_range:
+        practice_level = _normalize(row.get("practice_level") or "licensed")
+        if practice_level in JUNIOR_PRACTICE_LEVELS:
+            reasons.append(
+                "Junior/intern profile is suggested for supervised simple-task support only"
+            )
+            reasons.append(
+                f"Self-reported supervisor: {row['supervisor_name']}"
+            )
+        if (
+            budget_experience_range
+            and practice_level not in JUNIOR_PRACTICE_LEVELS
+        ):
             reasons.append(
                 "Listed experience matches the selected budget band: "
                 f"{budget_experience_range[0]}–"
@@ -767,6 +821,13 @@ def _rank_task_aware_lawyers(
     ranked.sort(
         key=lambda lawyer: (
             *budget_sort_key(lawyer),
+            0
+            if (
+                complexity == "simple"
+                and task in JUNIOR_SUPPORTED_TASKS
+                and _normalize(lawyer.get("practice_level")) in JUNIOR_PRACTICE_LEVELS
+            )
+            else 1,
             -lawyer["priority_score"],
             str(lawyer.get("name") or "").casefold(),
             int(lawyer["id"]),
@@ -928,6 +989,8 @@ async def _build_recommendations(
         "task_relevant_experience": ("lawyer", "task_relevant_experience"),
         "legal_services": ("lawyer", "legal_services"),
         "practice_areas": ("lawyer", "practice_areas"),
+        "practice_level": ("lawyer", "practice_level"),
+        "supervisor_name": ("lawyer", "supervisor_name"),
     }
     profile_join = (
         "auth_user_id" in columns
@@ -1065,6 +1128,13 @@ async def _build_recommendations(
                 if row.get("legal_authorization_verified") is not None
                 else None
             ),
+            "practice_level": _normalize(
+                row.get("practice_level") or "licensed"
+            ),
+            "supervisor_name": row.get("supervisor_name"),
+            "requires_supervision": (
+                _normalize(row.get("practice_level")) in JUNIOR_PRACTICE_LEVELS
+            ),
             "is_available": row.get("is_available"),
             "availability": row.get("availability"),
             "photo_url": (
@@ -1172,6 +1242,23 @@ async def _build_recommendations(
                     "No active lawyer profiles match this category."
                 )
             )
+        ),
+        "junior_suggestion_notice": (
+            (
+                "Junior and intern profiles are shown only for simple paperwork support. "
+                "Their supervisor details are self-reported; verify credentials and "
+                "supervision directly. These profiles are not authorized for independent "
+                "legal representation or notarization."
+                if any(lawyer["requires_supervision"] for lawyer in lawyers)
+                else (
+                    "No eligible junior or intern profile with a listed supervisor is "
+                    "available for this simple task. A lawyer account can create a "
+                    "profile from My Professional Profile; the supervisor details are "
+                    "self-reported and require independent verification."
+                )
+            )
+            if task in JUNIOR_SUPPORTED_TASKS and complexity == "simple"
+            else None
         ),
         "ranking_weights": PRIORITY_WEIGHTS,
         "message": "; ".join(messages) if messages else (

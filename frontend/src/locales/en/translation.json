@@ -72,7 +72,9 @@
     "verifyCredentials": "Confirm credentials and terms before engaging legal services.",
     "closeProfile": "Close profile",
     "profileId": "Profile ID",
-    "languages": "Languages"
+    "languages": "Languages",
+    "juniorProfile": "Junior / intern profile",
+    "supervisedJuniorNotice": "Junior/intern profile: support must be supervised by {{supervisor}}. Supervisor details are self-reported; verify credentials. Not authorized for independent representation or notarization."
   },
   "profilePage": {
     "eyebrow": "YOUR ACCOUNT",
@@ -478,6 +480,12 @@
     "publicDirectory": "PUBLIC DIRECTORY",
     "professionalProfile": "My Professional Profile",
     "updateDirectoryDetails": "Keep your directory details and portrait up to date.",
+    "juniorProfileNotice": "Register through the Lawyer account option, then choose junior or intern here. Junior suggestions are limited to simple paperwork support; supervisor details are self-reported.",
+    "practiceLevel": "Professional status",
+    "practiceLicensed": "Practicing lawyer",
+    "practiceJunior": "Junior lawyer",
+    "practiceIntern": "Law intern",
+    "supervisorName": "Supervising lawyer name",
     "profilePhotoAlt": "{{name}} profile",
     "profilePhoto": "Profile photo",
     "photoRequirements": "JPEG, PNG, or WebP. Maximum file size 5 MB.",

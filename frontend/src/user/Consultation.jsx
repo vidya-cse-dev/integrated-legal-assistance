@@ -195,6 +195,16 @@ function Consultation() {
                     <strong>{selectedLawyer.name}</strong>
                     <span>{selectedLawyer.specialization}</span>
                     <span>{selectedLawyer.city || selectedLawyer.location}</span>
+                    {selectedLawyer.requires_supervision && (
+                      <>
+                        <span>{t('directory.juniorProfile')}</span>
+                        <span role="note">
+                          {t('directory.supervisedJuniorNotice', {
+                            supervisor: selectedLawyer.supervisor_name || t('legalQueryPage.notListed'),
+                          })}
+                        </span>
+                      </>
+                    )}
                   </div>
                   <a href="/lawyers.html">{t('consultationPage.change')}</a>
                 </div>

@@ -459,6 +459,28 @@
   font-weight: 700;
 }
 
+.junior-practice-level-label {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #fff1ce;
+  color: #70551e;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.junior-lawyer-notice {
+  margin: 0 0 14px;
+  padding: 9px 11px;
+  border-left: 3px solid #d5a545;
+  border-radius: 4px;
+  background: #fff8e9;
+  color: #70551e;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
 .lawyer-detail {
   display: flex;
   align-items: center;

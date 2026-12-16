@@ -656,6 +656,11 @@ function LegalQuery() {
               {cleanDisplayText(recommendationDetails.eligibility_notice)}
             </p>
           )}
+          {recommendationDetails?.junior_suggestion_notice && (
+            <p className="recommendation-eligibility-notice" role="note">
+              {cleanDisplayText(recommendationDetails.junior_suggestion_notice)}
+            </p>
+          )}
           <label className="recommendation-budget">
             {t('legalQueryPage.maxBudget')}
             <select
@@ -741,6 +746,18 @@ function LegalQuery() {
                             {lawyer.name}
                           </button>
                         </h3>
+                        {lawyer.requires_supervision && (
+                          <>
+                            <span className="junior-practice-level-label">
+                              {t('directory.juniorProfile')}
+                            </span>
+                            <p className="recommendation-eligibility-notice" role="note">
+                              {t('directory.supervisedJuniorNotice', {
+                                supervisor: lawyer.supervisor_name || t('legalQueryPage.notListed'),
+                              })}
+                            </p>
+                          </>
+                        )}
                       </div>
                       <div className="recommended-lawyer-summary">
                         <p><strong>{t('directory.specialization')}:</strong> {lawyer.specialization || t('legalQueryPage.notListed')}</p>

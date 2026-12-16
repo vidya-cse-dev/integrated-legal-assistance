@@ -533,6 +533,28 @@
   font-size: 17px;
 }
 
+.junior-practice-level-label {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #fff1ce;
+  color: #70551e;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.recommendation-eligibility-notice {
+  margin: 10px 0;
+  padding: 9px 11px;
+  border-left: 3px solid #d5a545;
+  border-radius: 4px;
+  background: #fff8e9;
+  color: #70551e;
+  font-size: 12px !important;
+  line-height: 1.6;
+}
+
 .recommended-lawyer-summary {
   display: flex;
   flex-wrap: wrap;

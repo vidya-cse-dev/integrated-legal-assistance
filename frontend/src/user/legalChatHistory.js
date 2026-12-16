@@ -28,9 +28,15 @@ function decodeTokenIdentity(token) {
   }
 }
 
-export function getLegalChatStorageKey(token, sessionStorage) {
+export function getAccountScopedStorageKey(token, namespace) {
   const identity = decodeTokenIdentity(token)
-  if (identity) return `${STORAGE_PREFIX}:user:${identity}`
+  if (!identity || !namespace) return null
+  return `${namespace}:${identity}`
+}
+
+export function getLegalChatStorageKey(token, sessionStorage) {
+  const accountKey = getAccountScopedStorageKey(token, `${STORAGE_PREFIX}:user`)
+  if (accountKey) return accountKey
   if (!token) return `${STORAGE_PREFIX}:guest`
 
   let sessionId

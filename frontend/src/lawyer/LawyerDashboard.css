@@ -531,7 +531,8 @@
 
 .lawyer-case-delete-dataset:focus-visible,
 .lawyer-case-stage-select:focus-visible,
-.lawyer-case-row-delete:focus-visible {
+.lawyer-case-row-delete:focus-visible,
+.lawyer-historical-example-remove:focus-visible {
   outline: 3px solid var(--primary-blue);
   outline-offset: 2px;
 }
@@ -928,6 +929,12 @@
   color: #a63e34;
 }
 
+.lawyer-historical-tracking-note {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
 /* Regular Dashboard Buttons */
 .lawyer-card button {
   background-color: #2c3e50;
@@ -955,6 +962,36 @@
 
 .lawyer-card .lawyer-case-row-delete:hover {
   background: #f9ecea;
+}
+
+.lawyer-card .lawyer-historical-example-remove {
+  display: inline-grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #e4b7b2;
+  border-radius: 50%;
+  background: var(--surface);
+  color: #a63e34;
+  cursor: pointer;
+}
+
+.lawyer-card .lawyer-historical-example-remove:hover {
+  background: #f9ecea;
+}
+
+.lawyer-card .lawyer-historical-example-remove svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+  pointer-events: none;
 }
 
 /* Back Button */

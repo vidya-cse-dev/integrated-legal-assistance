@@ -1,8 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getAccessToken } from '../../user/authUtils.js'
+import { getAccountScopedStorageKey } from '../../user/legalChatHistory.js'
 import useConsultationRequests from '../useConsultationRequests'
 import { cleanDisplayText as cleanLawyerDisplayText } from '../../displayText'
+import {
+  HISTORICAL_CASE_STATUSES,
+  readHistoricalCasePreferences,
+  writeHistoricalCasePreferences,
+} from '../historicalCasePreferences.js'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
 const MAX_CASE_FILE_BYTES = 50 * 1024 * 1024
@@ -89,9 +95,87 @@ function MyCases() {
   const [historicalNotice, setHistoricalNotice] = useState('')
   const [historicalCount, setHistoricalCount] = useState(0)
   const [historicalExamplesError, setHistoricalExamplesError] = useState('')
+  const historicalPreferencesKey = useMemo(
+    () => getAccountScopedStorageKey(
+      getAccessToken(),
+      'nyayamarga:lawyer-historical-cases:v1'
+    ),
+    []
+  )
+  const [initialHistoricalPreferences] = useState(() => {
+    try {
+      if (!historicalPreferencesKey) {
+        throw new Error(t('lawyerPages.historicalPreferencesUnavailable'))
+      }
+      return {
+        preferences: readHistoricalCasePreferences(
+          window.localStorage,
+          historicalPreferencesKey
+        ),
+        error: '',
+      }
+    } catch (failure) {
+      return {
+        preferences: { hiddenCaseNumbers: [], statusByCaseNumber: {} },
+        error: failure.message || t('lawyerPages.historicalPreferencesUnavailable'),
+      }
+    }
+  })
+  const [historicalPreferences, setHistoricalPreferences] = useState(
+    initialHistoricalPreferences.preferences
+  )
+  const [historicalPreferencesError, setHistoricalPreferencesError] = useState(
+    initialHistoricalPreferences.error
+  )
+  const historicalPreferencesReady = Boolean(historicalPreferencesKey)
+  const visibleHistoricalExamples = historicalExamples.filter(
+    caseItem => !historicalPreferences.hiddenCaseNumbers.includes(caseItem.case_number)
+  )
   const cases = requests.filter((request) => (
     request.status === 'Accepted' || request.status === 'Completed'
   ))
+
+  function saveHistoricalPreferences(nextPreferences) {
+    if (!historicalPreferencesKey) {
+      setHistoricalPreferencesError(t('lawyerPages.historicalPreferencesUnavailable'))
+      return
+    }
+    try {
+      writeHistoricalCasePreferences(
+        window.localStorage,
+        historicalPreferencesKey,
+        nextPreferences
+      )
+      setHistoricalPreferences(nextPreferences)
+      setHistoricalPreferencesError('')
+    } catch (failure) {
+      setHistoricalPreferencesError(
+        failure.message || t('lawyerPages.historicalPreferencesUnavailable')
+      )
+    }
+  }
+
+  function hideHistoricalExample(caseItem) {
+    saveHistoricalPreferences({
+      ...historicalPreferences,
+      hiddenCaseNumbers: [
+        ...new Set([
+          ...historicalPreferences.hiddenCaseNumbers,
+          caseItem.case_number,
+        ]),
+      ],
+    })
+  }
+
+  function updateHistoricalExampleStatus(caseItem, status) {
+    saveHistoricalPreferences({
+      ...historicalPreferences,
+      statusByCaseNumber: {
+        ...historicalPreferences.statusByCaseNumber,
+        [caseItem.case_number]: status,
+      },
+    })
+  }
 
   async function refreshUploadedCases() {
     try {
@@ -772,17 +856,27 @@ function MyCases() {
         {historicalNotice && (
           <p className="lawyer-requests-empty">
             {cleanLawyerDisplayText(historicalNotice)}
-            {historicalCount > historicalExamples.length
-              ? ` ${t('lawyerPages.historicalCount', { shown: historicalExamples.length, total: historicalCount })}`
+            {historicalCount > visibleHistoricalExamples.length
+              ? ` ${t('lawyerPages.historicalCount', { shown: visibleHistoricalExamples.length, total: historicalCount })}`
               : ''}
+          </p>
+        )}
+        {historicalExamples.length > 0 && (
+          <p className="lawyer-historical-tracking-note">
+            {t('lawyerPages.historicalTrackingNote')}
           </p>
         )}
         {historicalExamplesError && (
           <p className="lawyer-request-error" role="alert">{cleanLawyerDisplayText(historicalExamplesError)}</p>
         )}
-        {historicalExamples.length > 0 && (
+        {historicalPreferencesError && (
+          <p className="lawyer-request-error" role="alert">
+            {cleanLawyerDisplayText(historicalPreferencesError)}
+          </p>
+        )}
+        {historicalPreferencesReady && visibleHistoricalExamples.length > 0 && (
           <div className="lawyer-request-grid">
-            {historicalExamples.map(caseItem => (
+            {visibleHistoricalExamples.map(caseItem => (
               <article
                 className="lawyer-card lawyer-request-card"
                 key={caseItem.case_number}
@@ -799,6 +893,22 @@ function MyCases() {
                       {caseItem.status}
                     </span>
                   )}
+                  <button
+                    type="button"
+                    className="lawyer-historical-example-remove"
+                    aria-label={t('lawyerPages.removeHistoricalExample', {
+                      caseNumber: caseItem.case_number,
+                    })}
+                    title={t('lawyerPages.removeHistoricalExample', {
+                      caseNumber: caseItem.case_number,
+                    })}
+                    disabled={!historicalPreferencesReady || !historicalPreferencesKey}
+                    onClick={() => hideHistoricalExample(caseItem)}
+                  >
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M3 4h10M6 4V2.5h4V4m2 0-.6 9H4.6L4 4m2 2v5m4-5v5" />
+                    </svg>
+                  </button>
                 </div>
                 <dl className="lawyer-request-details">
                   <div><dt>{t('lawyerPages.filingDate')}</dt><dd>{caseItem.filing_date || '—'}</dd></div>
@@ -810,10 +920,33 @@ function MyCases() {
                   <div><dt>{t('lawyerPages.stage')}</dt><dd>{caseItem.stage || '—'}</dd></div>
                   <div><dt>{t('lawyerPages.hearings')}</dt><dd>{caseItem.number_of_hearings || '—'}</dd></div>
                   <div><dt>{t('lawyerPages.resolution')}</dt><dd>{caseItem.resolution_type || '—'}</dd></div>
+                  <div>
+                    <dt>{t('lawyerPages.historicalTrackingStatus')}</dt>
+                    <dd>
+                      <select
+                        className="lawyer-case-stage-select"
+                        aria-label={t('lawyerPages.historicalStatusFor', {
+                          caseNumber: caseItem.case_number,
+                        })}
+                        value={historicalPreferences.statusByCaseNumber[caseItem.case_number] || 'unverified'}
+                        disabled={!historicalPreferencesReady || !historicalPreferencesKey}
+                        onChange={(event) => updateHistoricalExampleStatus(caseItem, event.target.value)}
+                      >
+                        {HISTORICAL_CASE_STATUSES.map(status => (
+                          <option key={status} value={status}>
+                            {t(CASE_STATUS_KEYS[status])}
+                          </option>
+                        ))}
+                      </select>
+                    </dd>
+                  </div>
                 </dl>
               </article>
             ))}
           </div>
+        )}
+        {historicalPreferencesReady && historicalExamples.length > 0 && visibleHistoricalExamples.length === 0 && (
+          <p className="lawyer-requests-empty">{t('lawyerPages.noHistoricalExamplesVisible')}</p>
         )}
       </section>
     </div>

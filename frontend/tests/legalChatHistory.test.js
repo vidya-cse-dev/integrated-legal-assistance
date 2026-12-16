@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
+  getAccountScopedStorageKey,
   getLegalChatStorageKey,
   readLegalChatHistory,
   writeLegalChatHistory,
@@ -35,6 +36,13 @@ test('uses separate conversation keys for guests and authenticated users', () =>
   assert.notEqual(guestKey, firstUserKey)
   assert.notEqual(firstUserKey, secondUserKey)
   assert.notEqual(firstUserKey, separateAccountKey)
+})
+
+test('builds a namespaced account key from authenticated token claims', () => {
+  assert.equal(
+    getAccountScopedStorageKey(createToken(42), 'preferences'),
+    'preferences:users:42'
+  )
 })
 
 test('round-trips chat messages without persisting lawyer profiles', () => {

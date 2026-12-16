@@ -143,6 +143,13 @@ function LawyerDashboard() {
     consultations: <Consultations />,
     profile: <LawyerProfile />,
   }
+  const navigationItems = [
+    { id: 'dashboard', label: t('lawyerDashboard.home') },
+    { id: 'requests', label: t('lawyerDashboard.caseRequests') },
+    { id: 'consultations', label: t('lawyerDashboard.viewConsultations') },
+    { id: 'cases', label: t('lawyerDashboard.myCases') },
+    { id: 'profile', label: t('profilePage.title') },
+  ]
 
   return (
     <div className="lawyer-app">
@@ -264,6 +271,26 @@ function LawyerDashboard() {
         </div>
         <PreferenceControls />
       </PlatformNavbar>
+      <nav
+        className="lawyer-workspace-nav"
+        aria-label={t('lawyerDashboard.title', { name })}
+      >
+        {navigationItems.map((item) => (
+          <button
+            type="button"
+            key={item.id}
+            className={activePage === item.id ? 'active' : ''}
+            aria-current={activePage === item.id ? 'page' : undefined}
+            onClick={() => {
+              setActivePage(item.id)
+              setNotificationsOpen(false)
+              setProfileOpen(false)
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </nav>
       <div className="lawyer-dashboard">
         {activePage !== 'dashboard' ? (
           <>

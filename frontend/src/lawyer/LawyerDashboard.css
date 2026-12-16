@@ -6,6 +6,38 @@
   gap: 8px;
 }
 
+.lawyer-workspace-nav {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.lawyer-workspace-nav button {
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.lawyer-workspace-nav button:hover,
+.lawyer-workspace-nav button:focus-visible {
+  border-color: var(--border);
+  background: var(--page-background);
+}
+
+.lawyer-workspace-nav button.active {
+  background: var(--primary-blue);
+  color: #fff;
+}
+
 .platform-navbar.lawyer-navbar .platform-navbar-actions > .preference-controls {
   position: static;
   flex: 0 0 42px;
@@ -509,6 +541,18 @@
   cursor: not-allowed;
 }
 
+.lawyer-case-delete-dataset svg,
+.lawyer-card .lawyer-case-row-delete svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2;
+  pointer-events: none;
+}
+
 .lawyer-case-stage-select {
   width: 100%;
   max-width: 190px;
@@ -898,6 +942,19 @@
 
 .lawyer-card button:hover {
   background-color: #1a252f;
+}
+
+.lawyer-card .lawyer-case-row-delete {
+  padding: 0;
+  border: 1px solid #e4b7b2;
+  border-radius: 50%;
+  background: var(--surface);
+  color: #a63e34;
+  line-height: 0;
+}
+
+.lawyer-card .lawyer-case-row-delete:hover {
+  background: #f9ecea;
 }
 
 /* Back Button */

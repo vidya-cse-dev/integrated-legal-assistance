@@ -397,7 +397,11 @@ function MyCases() {
                 if (selectedDataset) deleteDataset(selectedDataset)
               }}
             >
-              {deletingDatasetId === selectedDataset?.id ? '…' : '×'}
+              {deletingDatasetId === selectedDataset?.id ? '…' : (
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="m4 4 8 8M12 4l-8 8" />
+                </svg>
+              )}
             </button>
           </div>
           <div className="lawyer-case-dataset-list">
@@ -424,16 +428,16 @@ function MyCases() {
                           <span className={`lawyer-request-status status-${caseItem.workflow_stage || 'pending'}`}>
                             {t(CASE_WORKFLOW_STAGE_KEYS[caseItem.workflow_stage] || CASE_WORKFLOW_STAGE_KEYS.pending)}
                           </span>
-                          <span
-                            className={`lawyer-request-status lawyer-case-review-status status-${caseItem.approval_status}`}
-                            title={t('lawyerPages.datasetReviewStatus')}
-                          >
-                            {caseItem.approval_status === 'approved'
-                              ? t('lawyerPages.approved')
-                              : caseItem.approval_status === 'rejected'
-                                ? t('lawyerPages.status.rejected')
-                                : t('lawyerPages.awaitingApproval')}
-                          </span>
+                          {['approved', 'rejected'].includes(caseItem.approval_status) && (
+                            <span
+                              className={`lawyer-request-status lawyer-case-review-status status-${caseItem.approval_status}`}
+                              title={t('lawyerPages.datasetReviewStatus')}
+                            >
+                              {caseItem.approval_status === 'approved'
+                                ? t('lawyerPages.approved')
+                                : t('lawyerPages.status.rejected')}
+                            </span>
+                          )}
                           {caseItem.self_reported && (
                             <button
                               type="button"
@@ -447,7 +451,11 @@ function MyCases() {
                               }
                               onClick={() => deleteCase(caseItem)}
                             >
-                              {deletingCaseId === caseItem.case_id ? '…' : '×'}
+                              {deletingCaseId === caseItem.case_id ? '…' : (
+                                <svg viewBox="0 0 16 16" aria-hidden="true">
+                                  <path d="m4 4 8 8M12 4l-8 8" />
+                                </svg>
+                              )}
                             </button>
                           )}
                         </div>

@@ -423,7 +423,6 @@
     "uploadedCasesLoadFailed": "Could not load your case records.",
     "noUploadedCases": "No uploaded case records yet.",
     "sharedCaseReviewNotice": "Uploaded cases are self-reported. Pending records appear in your account and are visible to administrators reviewing the dataset; shared analytics include them only after approval.",
-    "awaitingApproval": "Awaiting review",
     "approved": "Approved",
     "sourceDataset": "Source dataset",
     "reviewNotes": "Review notes",

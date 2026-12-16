@@ -653,6 +653,33 @@ class LawyerProfileTests(unittest.TestCase):
         self.assertEqual(ranked.json()["weights"]["completed_consultations"], 30)
         self.assertEqual(ranked.json()["weights"]["client_ratings"], 50)
 
+    def test_demo_lawyers_cannot_receive_consultation_requests(self):
+        self.session.execute(text("""
+            INSERT INTO users
+                (id, full_name, email, password_hash, role, is_active, created_at)
+            VALUES
+                (1000, 'Public User', 'public@example.com', 'not-used',
+                 'public_user', 1, CURRENT_TIMESTAMP)
+        """))
+        self.session.commit()
+
+        response = self.client.post(
+            "/api/v1/consultations",
+            headers=self.customer_headers,
+            json={
+                "lawyer_id": 12,
+                "subject": "Notary registration support",
+                "description": "I need help with the application.",
+                "contact_name": "Public User",
+                "contact_email": "public@example.com",
+                "contact_phone": "+1 555 010 4444",
+                "requested_date": "2026-11-10T12:00:00",
+            },
+        )
+
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("Demo lawyer profiles", response.json()["detail"])
+
     def test_completed_consultation_feedback_is_private_single_use_and_affects_performance_rank(self):
         self.session.execute(text("""
             INSERT INTO users

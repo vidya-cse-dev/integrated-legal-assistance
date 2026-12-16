@@ -125,16 +125,24 @@ def create_consultation(
             for column in inspect(db.get_bind()).get_columns("lawyers")
         }
         active_filter = " AND is_active = 1" if "is_active" in lawyer_columns else ""
+        sample_select = ", is_demo" if "is_demo" in lawyer_columns else ""
         lawyer = db.execute(
             text(
-                "SELECT id FROM lawyers WHERE id = :lawyer_id"
+                "SELECT id"
+                + sample_select
+                + " FROM lawyers WHERE id = :lawyer_id"
                 + active_filter
             ),
             {"lawyer_id": data.lawyer_id},
-        ).first()
+        ).mappings().first()
 
         if not lawyer:
             raise HTTPException(status_code=404, detail="Selected lawyer was not found.")
+        if "is_demo" in lawyer_columns and bool(lawyer["is_demo"]):
+            raise HTTPException(
+                status_code=409,
+                detail="Demo lawyer profiles cannot receive consultation requests.",
+            )
 
     subject = data.subject.strip()
     description = data.description.strip()

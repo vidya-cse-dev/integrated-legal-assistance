@@ -498,7 +498,7 @@ test('passes the selected recommendation ID into the consultation workflow', () 
   assert.equal(globalThis.window.location.href, '/consultation.html')
 })
 
-test('does not open a consultation workflow for a fictional sample lawyer', () => {
+test('does not open a consultation workflow for a presentation-only junior lawyer', () => {
   let storedValue
   globalThis.sessionStorage = {
     setItem: (_key, value) => {
@@ -509,7 +509,7 @@ test('does not open a consultation workflow for a fictional sample lawyer', () =
 
   chooseRecommendedLawyer({
     id: 21,
-    name: 'Sample Junior Advocate 1',
+    name: 'Aarav Kulkarni',
     is_sample_data: true,
   })
 

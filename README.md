@@ -197,14 +197,14 @@ supervisor details as self-reported. It does not recommend interns for complex
 matters or present them as authorized to notarize documents or represent clients
 independently. No placeholder profiles are generated when none exist.
 
-For local recommendation testing, seed two clearly labeled fictional junior
-and intern profiles after applying migration 013. This command is restricted
-to a local development MySQL database and is idempotent; demo profiles cannot
-receive consultation requests.
+For local presentation testing, an update-only command can refresh the existing
+junior and intern profiles with a supervisor who already has an active licensed
+profile. It does not create accounts or profiles, is restricted to a local
+development MySQL database, and keeps those records unavailable for consultation.
 
 ```powershell
 Set-Location C:\Projects\integrated-legal-assistance\backend
-python -m app.scripts.seed_sample_junior_lawyers
+python -m app.scripts.update_junior_presentation_profiles
 ```
 
 The separate offline pipeline below still processes the shared historical

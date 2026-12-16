@@ -321,7 +321,7 @@ function Lawyers() {
                   </div>
 
                   <h3>{lawyer.name}</h3>
-                  {lawyer.lawyer_id && (
+                  {lawyer.lawyer_id && !lawyer.is_sample_data && (
                     <span className="lawyer-source-id">{lawyer.lawyer_id}</span>
                   )}
 
@@ -405,7 +405,7 @@ function Lawyers() {
                       onClick={() => requestConsultation(lawyer)}
                     >
                       {lawyer.is_sample_data
-                        ? t('directory.sampleConsultationDisabled')
+                        ? t('directory.consultationUnavailable')
                         : t('directory.requestConsultation')}
                     </button>
                   </div>
@@ -489,7 +489,7 @@ function Lawyers() {
                 </a>.
               </p>
             )}
-            {selectedLawyer.lawyer_id && (
+            {selectedLawyer.lawyer_id && !selectedLawyer.is_sample_data && (
               <p>              <strong>{t('directory.profileId')}:</strong> {selectedLawyer.lawyer_id}</p>
             )}
             <p className="lawyer-specialty">
@@ -542,7 +542,7 @@ function Lawyers() {
               onClick={() => requestConsultation(selectedLawyer)}
             >
               {selectedLawyer.is_sample_data
-                ? t('directory.sampleConsultationDisabled')
+                ? t('directory.consultationUnavailable')
                 : t('directory.requestConsultation')}
             </button>
           </section>

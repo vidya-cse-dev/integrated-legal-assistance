@@ -336,13 +336,13 @@ function LegalChat() {
                     onClick={() => chooseRecommendedLawyer(lawyer)}
                   >
                     {lawyer.is_sample_data
-                      ? t('directory.sampleConsultationDisabled')
+                      ? t('directory.consultationUnavailable')
                       : t('directory.requestConsultation')}
                   </button>
                 </>
               ) : lawyer.is_sample_data ? (
                 <span className="junior-profile-notice" role="note">
-                  {t('directory.sampleConsultationDisabled')}
+                  {t('directory.consultationUnavailable')}
                 </span>
               ) : (
                 <a href="/auth.html">{t('chat.signInToConsult')}</a>

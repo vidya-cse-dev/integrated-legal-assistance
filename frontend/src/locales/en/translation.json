@@ -75,7 +75,7 @@
     "languages": "Languages",
     "juniorProfile": "Junior / intern profile",
     "supervisedJuniorNotice": "Junior/intern profile: support must be supervised by {{supervisor}}. Supervisor details are self-reported; verify credentials. Not authorized for independent representation or notarization.",
-    "sampleConsultationDisabled": "Demo profile — consultation unavailable."
+    "consultationUnavailable": "Consultation unavailable."
   },
   "profilePage": {
     "eyebrow": "YOUR ACCOUNT",

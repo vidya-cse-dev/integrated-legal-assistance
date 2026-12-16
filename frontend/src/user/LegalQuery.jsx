@@ -786,7 +786,7 @@ function LegalQuery() {
                         onClick={() => chooseRecommendedLawyer(lawyer)}
                       >
                         {lawyer.is_sample_data
-                          ? t('directory.sampleConsultationDisabled')
+                          ? t('directory.consultationUnavailable')
                           : t('directory.requestConsultation')}
                       </button>
                     </div>

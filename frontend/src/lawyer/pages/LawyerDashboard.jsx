@@ -148,11 +148,7 @@ function LawyerDashboard() {
     <div className="lawyer-app">
       <PlatformNavbar
         className="lawyer-navbar"
-        homeHref={
-          ['requests', 'consultations', 'cases', 'profile'].includes(activePage)
-            ? '/lawyer-dashboard.html'
-            : '/'
-        }
+        homeHref="/lawyer-dashboard.html"
       >
         <div className="lawyer-navbar-controls">
           <div className="lawyer-notification-wrap">

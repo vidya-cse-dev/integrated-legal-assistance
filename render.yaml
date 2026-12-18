@@ -80,5 +80,7 @@ services:
         source: /dashboard.html
         destination: /index.html
     envVars:
+      - key: NODE_VERSION
+        value: "22"
       - key: VITE_API_BASE_URL
         value: https://nyayamarga-api.onrender.com

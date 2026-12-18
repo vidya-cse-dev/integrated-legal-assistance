@@ -29,7 +29,7 @@ services:
       - key: DB_PASSWORD
         sync: false
       - key: DB_SSL_REQUIRED
-        value: "false"
+        value: "true"
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL

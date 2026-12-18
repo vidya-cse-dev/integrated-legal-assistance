@@ -39,7 +39,8 @@ client_login_credentials.csv
 # Logs
 *.log
 # Database certificates and credentials
-database/certs/
+database/certs/*
+!database/certs/ca.pem
 .env
 .env.*
 !.env.example

@@ -10,7 +10,7 @@ import CourtStaffServices from '../components/CourtStaffServices'
 import CourtSidebar from '../components/CourtSidebar'
 import DatasetAnalyticsPage from './DatasetAnalyticsPage'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
 
 function calculateDuration(filingDate, decisionDate) {
   if (!filingDate || !decisionDate) return null

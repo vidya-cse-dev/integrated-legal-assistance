@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiErrorMessage, readApiResponse } from '../../apiErrors'
 
-const API = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
+const API = import.meta.env.VITE_API_BASE_URL || ''
 const MAX_DATASET_BYTES = 1024 * 1024 * 1024
 const CATEGORIES = [
   'Login/Access',

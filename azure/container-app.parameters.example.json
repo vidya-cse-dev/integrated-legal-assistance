@@ -1,0 +1,45 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "location": {
+      "value": "centralindia"
+    },
+    "containerImage": {
+      "value": "ghcr.io/vidya-cse-dev/integrated-legal-assistance-backend:latest"
+    },
+    "dbHost": {
+      "value": "mysql-d91c05-nyayamarga.h.aivencloud.com"
+    },
+    "dbPort": {
+      "value": 23709
+    },
+    "dbName": {
+      "value": "defaultdb"
+    },
+    "dbUser": {
+      "value": "avnadmin"
+    },
+    "dbPassword": {
+      "value": "REPLACE_WITH_AIVEN_PASSWORD"
+    },
+    "dbCaCert": {
+      "value": "REPLACE_WITH_AIVEN_CA_CERTIFICATE_PEM"
+    },
+    "authTokenSecret": {
+      "value": "REPLACE_WITH_NEW_RANDOM_SECRET"
+    },
+    "corsOrigins": {
+      "value": "https://nyayamarga.azurefd.net"
+    },
+    "geminiApiKey": {
+      "value": "REPLACE_WITH_NEW_GEMINI_KEY"
+    },
+    "geminiModel": {
+      "value": "gemini-3.5-flash-lite"
+    },
+    "groqApiKey": {
+      "value": ""
+    }
+  }
+}

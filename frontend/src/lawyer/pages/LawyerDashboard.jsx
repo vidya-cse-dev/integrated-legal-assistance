@@ -12,7 +12,7 @@ import { cleanDisplayText } from '../../displayText'
 import { getAccessToken, logout, requireAuth } from '../../user/authUtils.js'
 import '../LawyerDashboard.css'
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
+const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 const RANK_STATUS_KEYS = {
   loading: 'rankLoading',
   profile: 'rankProfile',

@@ -126,7 +126,7 @@ def create_consultation(
         }
         active_filter = " AND is_active = 1" if "is_active" in lawyer_columns else ""
         sample_select = ", is_demo" if "is_demo" in lawyer_columns else ""
-        lawyer = db.execute(
+        result = db.execute(
             text(
                 "SELECT id"
                 + sample_select
@@ -134,7 +134,9 @@ def create_consultation(
                 + active_filter
             ),
             {"lawyer_id": data.lawyer_id},
-        ).mappings().first()
+        )
+        mappings = getattr(result, "mappings", None)
+        lawyer = mappings().first() if mappings is not None else result.first()
 
         if not lawyer:
             raise HTTPException(status_code=404, detail="Selected lawyer was not found.")

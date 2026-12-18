@@ -21,9 +21,19 @@ import './theme.css'
 
 
 function App() {
-  const path = window.location.pathname
+  const routeAliases = {
+    '/staff': '/staff.html',
+    '/auth': '/auth.html',
+    '/lawyers': '/lawyers.html',
+    '/legal-query': '/legal-query.html',
+    '/consultation': '/consultation.html',
+    '/profile': '/profile.html',
+    '/dashboard': '/dashboard.html',
+    '/lawyer-dashboard': '/lawyer-dashboard.html',
+  }
+  const path = routeAliases[window.location.pathname] || window.location.pathname
   const [staffView, setStaffView] = useState(() => {
-    if (window.location.pathname !== '/staff.html') return 'welcome'
+    if (path !== '/staff.html') return 'welcome'
 
     const activeDashboard = getAuthItem('activeDashboard')
     const hasCourtToken = Boolean(getAuthItem('courtToken'))

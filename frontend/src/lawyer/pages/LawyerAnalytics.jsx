@@ -19,7 +19,7 @@ import { getAccessToken, logout } from '../../user/authUtils.js'
 import { cleanDisplayText as cleanLawyerDisplayText } from '../../displayText'
 import './LawyerAnalytics.css'
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
+const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 const CHART_COLORS = ['#244c78', '#66836f', '#c39a4a', '#b8795d', '#7794b2', '#536b88']
 const COURT_TYPES = [
   'Civil Court',

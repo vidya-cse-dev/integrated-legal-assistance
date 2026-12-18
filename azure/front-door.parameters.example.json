@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "frontendOriginHost": {
+      "value": "REPLACE_WITH_AZURE_STATIC_WEB_APPS_HOST"
+    },
+    "backendOriginHost": {
+      "value": "REPLACE_WITH_AZURE_CONTAINER_APP_HOST"
+    }
+  }
+}

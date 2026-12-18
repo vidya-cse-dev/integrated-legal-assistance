@@ -43,6 +43,12 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
+    role: Literal["public_user", "lawyer", "court_staff", "admin"] = "public_user"
+
+
+class ApiLoginRequest(BaseModel):
+    email: EmailStr
+    password: str
     role: Literal["public_user", "lawyer", "court_staff", "admin"]
 
 
@@ -147,7 +153,7 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/login")
-def login(data: LoginRequest, db: Session = Depends(get_db)):
+def login(data: ApiLoginRequest, db: Session = Depends(get_db)):
     email = str(data.email).lower()
     auth_user = (
         db.query(AuthUser)

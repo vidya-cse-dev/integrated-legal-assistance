@@ -6,7 +6,7 @@ import PreferenceControls from '../components/PreferenceControls'
 import { getAuthItem, removeAuthItem, setAuthItem } from '../authStorage.js'
 import './AdminDashboard.css'
 
-const API = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '' : 'http://127.0.0.1:8000')
+const API = import.meta.env.VITE_API_BASE_URL || ''
 const NAV_ITEMS = [
   ['overview', 'overview'],
   ['requests', 'accessApprovals'],

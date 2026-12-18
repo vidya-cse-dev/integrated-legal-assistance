@@ -1,5 +1,6 @@
 
 import os
+import tempfile
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -17,6 +18,8 @@ DB_NAME = os.getenv("DB_NAME")
 DB_USER = os.getenv("DB_USER")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
 DB_SSL_REQUIRED = os.getenv("DB_SSL_REQUIRED", "false").lower() == "true"
+DB_CA_CERT = os.getenv("DB_CA_CERT", "")
+DB_CA_CERT_PATH = os.getenv("DB_CA_CERT_PATH", "")
 
 CA_CERT = PROJECT_ROOT / "database" / "certs" / "ca.pem"
 
@@ -35,11 +38,18 @@ DATABASE_URL = URL.create(
 connect_args = {}
 
 if DB_SSL_REQUIRED:
-    if not CA_CERT.is_file():
-        raise FileNotFoundError(f"MySQL CA certificate not found: {CA_CERT}")
+    if DB_CA_CERT:
+        cert_path = Path(tempfile.gettempdir()) / "nyayamarga-db-ca.pem"
+        cert_path.write_text(DB_CA_CERT, encoding="utf-8")
+    elif DB_CA_CERT_PATH:
+        cert_path = Path(DB_CA_CERT_PATH)
+    else:
+        cert_path = CA_CERT
+    if not cert_path.is_file():
+        raise FileNotFoundError(f"MySQL CA certificate not found: {cert_path}")
 
     connect_args["ssl"] = {
-        "ca": str(CA_CERT),
+        "ca": str(cert_path),
         "check_hostname": True,
     }
 

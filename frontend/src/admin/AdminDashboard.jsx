@@ -417,6 +417,17 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
     }
   }
 
+  async function deleteDataset(dataset) {
+    if (!window.confirm(t('admin.deleteDatasetConfirm', { filename: dataset.filename }))) return
+    try {
+      await api(`/admin/datasets/${dataset.id}`, { method: 'DELETE' })
+      setMessage(t('admin.datasetDeleted', { filename: dataset.filename }))
+      await refresh()
+    } catch (error) {
+      setMessage(apiErrorMessage(error, t('admin.datasetDeleteFailed')))
+    }
+  }
+
   async function downloadDatasetReport(dataset) {
     try {
       const response = await fetch(`${API}/admin/datasets/${dataset.id}/report`, {
@@ -718,6 +729,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
               <option value="invalid">{t('admin.invalid')}</option>
               <option value="approved">{t('admin.approved')}</option>
               <option value="rejected">{t('admin.rejected')}</option>
+              <option value="archived">{t('admin.archived')}</option>
             </select>
           </label>
           <label className="admin-filter">
@@ -760,6 +772,9 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
                       {t('admin.archiveDataset')}
                     </button>
                   )}
+                  <button className="danger-button" onClick={() => deleteDataset(item)}>
+                    {t('admin.deleteDataset')}
+                  </button>
                 </div>
                 {datasetPreview?.id === item.id && (
                   <div className="dataset-preview-panel">

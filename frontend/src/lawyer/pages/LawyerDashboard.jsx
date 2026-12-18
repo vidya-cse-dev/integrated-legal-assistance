@@ -155,7 +155,7 @@ function LawyerDashboard() {
     <div className="lawyer-app">
       <PlatformNavbar
         className="lawyer-navbar"
-        homeHref="/lawyer-dashboard.html"
+        homeHref="/"
       >
         <div className="lawyer-navbar-controls">
           <div className="lawyer-notification-wrap">

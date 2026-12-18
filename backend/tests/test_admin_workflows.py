@@ -413,8 +413,28 @@ class AdminWorkflowTests(unittest.TestCase):
                 f"/admin/datasets/{dataset_id}",
                 headers=self.admin_headers,
             ).status_code,
-            403,
+            204,
         )
+        self.session.expire_all()
+        self.assertIsNone(self.session.get(DatasetUpload, dataset_id))
+        replacement = DatasetUpload(
+            filename=stored_filename,
+            stored_filename=stored_filename,
+            uploaded_by=self.staff.email,
+            uploaded_by_id=self.staff.id,
+            source_type="court_cases",
+            processing_status="approved",
+            validation_status="valid",
+            approval_status="approved",
+            validation_report=json.dumps({
+                "invalid_rows": 0,
+                "dataset_type": "court_cases",
+                "canonical_filename": canonical_filename,
+            }),
+        )
+        self.session.add(replacement)
+        self.session.commit()
+        dataset_id = replacement.id
         public_user = AuthUser(
             email="public@example.com",
             password_hash=hash_password("public-password-long"),
@@ -922,8 +942,10 @@ class AdminWorkflowTests(unittest.TestCase):
         self.assertEqual(
             payload["by_status"],
             [
-                {"label": "Pending", "count": 2},
-                {"label": "Disposed", "count": 1},
+                {"label": "pending", "count": 2},
+                {"label": "ongoing", "count": 0},
+                {"label": "closed", "count": 1},
+                {"label": "unverified", "count": 0},
             ],
         )
         self.assertEqual(
@@ -1260,8 +1282,10 @@ class AdminWorkflowTests(unittest.TestCase):
         self.assertEqual(
             payload["dataset_wide"]["by_status"],
             [
-                {"label": "Pending", "count": 1},
-                {"label": "Disposed", "count": 1},
+                {"label": "pending", "count": 1},
+                {"label": "ongoing", "count": 0},
+                {"label": "closed", "count": 1},
+                {"label": "unverified", "count": 0},
             ],
         )
         self.assertEqual(payload["dataset_wide"]["by_type"], [])

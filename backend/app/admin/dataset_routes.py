@@ -1290,8 +1290,13 @@ def get_my_dataset_analytics(
             dataframe["court_name"].fillna("").astype(str).str.strip()
         )
     if status_available:
-        dataframe["_status_group"] = (
-            dataframe["status"].fillna("").astype(str).str.strip().str.casefold()
+        dataframe["_status_group"] = dataframe.apply(
+            lambda row: _uploaded_status(
+                row.get("status"),
+                missing_status="unverified",
+                decision_date=row.get("decision_date"),
+            ),
+            axis=1,
         )
     if hearing_dates_available:
         dataframe["_hearing_date"] = pd.to_datetime(
@@ -1347,8 +1352,9 @@ def get_my_dataset_analytics(
                 filtered_frame["_case_type_value"].str.casefold() == case_type.strip().casefold()
             ]
         if status and status_available:
+            requested_status = _uploaded_status(status)
             filtered_frame = filtered_frame[
-                filtered_frame["_status_group"] == status.strip().casefold()
+                filtered_frame["_status_group"] == requested_status
             ]
         if court_name:
             if not court_available:
@@ -1406,14 +1412,10 @@ def get_my_dataset_analytics(
             for label, count in court_values
         ]
         status_counts = frame["_status_group"].value_counts() if status_available else pd.Series(dtype=int)
-        status_items = (
-            [
-                {"label": "Pending", "count": int(status_counts.get("pending", 0))},
-                {"label": "Disposed", "count": int(status_counts.get("disposed", 0))},
-            ]
-            if status_available
-            else []
-        )
+        status_items = [
+            {"label": name, "count": int(status_counts.get(name, 0))}
+            for name in ("pending", "ongoing", "closed", "unverified")
+        ] if status_available else []
         filing_dates = parsed_filing_dates.loc[frame.index].dropna()
         month_items = []
         if not filing_dates.empty:
@@ -1434,7 +1436,10 @@ def get_my_dataset_analytics(
             "by_court": court_items,
             "by_status": status_items,
             "pending_cases": status_items[0]["count"] if status_items else None,
-            "disposed_cases": status_items[1]["count"] if status_items else None,
+            "ongoing_cases": status_items[1]["count"] if status_items else None,
+            "closed_cases": status_items[2]["count"] if status_items else None,
+            "disposed_cases": status_items[2]["count"] if status_items else None,
+            "unverified_cases": status_items[3]["count"] if status_items else None,
             "upcoming_hearings": next_hearing_count,
             "by_month": month_items,
             "filing_dates_available": filing_date_available and not filing_dates.empty,
@@ -2041,7 +2046,7 @@ def update_my_uploaded_case_status(
 def delete_my_dataset(
     dataset_id: int,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_approved_staff),
+    principal: Principal = Depends(get_current_principal),
 ):
     record = (
         db.query(DatasetUpload)
@@ -2051,7 +2056,9 @@ def delete_my_dataset(
     )
     if record is None:
         raise HTTPException(status_code=404, detail="Dataset not found.")
-    if record.uploaded_by_id != principal.user.id:
+    if principal.user.role not in {"admin", "court_staff"}:
+        raise HTTPException(status_code=403, detail="Dataset deletion is not permitted.")
+    if principal.user.role != "admin" and record.uploaded_by_id != principal.user.id:
         raise HTTPException(
             status_code=403,
             detail="You may delete only datasets that you uploaded.",

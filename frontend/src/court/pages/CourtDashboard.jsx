@@ -744,7 +744,9 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
             >
               <option value="all">{t('court.allCases')}</option>
               <option value="pending">{t('court.pending')}</option>
+              <option value="ongoing">{t('court.ongoing')}</option>
               <option value="disposed">{t('court.disposed')}</option>
+              <option value="closed">{t('court.closed')}</option>
             </select>
             <select
               aria-label={t('court.filterByType')}
@@ -785,7 +787,7 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
                         item.status,
                       ).toLowerCase()}`}
                     >
-                      {t(item.status === 'disposed' ? 'court.closed' : `court.${item.status}`, {
+                      {t(`court.${item.status}`, {
                         defaultValue: item.status,
                       })}
                     </span>
@@ -818,7 +820,7 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
                   <p>{selectedCase.case_number} · {selectedCase.case_type}</p>
                 </div>
                 <span className={`court-case-status status-${selectedCase.status.toLowerCase()}`}>
-                  {t(selectedCase.status === 'disposed' ? 'court.closed' : `court.${selectedCase.status}`, {
+                  {t(`court.${selectedCase.status}`, {
                     defaultValue: selectedCase.status,
                   })}
                 </span>
@@ -827,7 +829,7 @@ function CourtAnalytics({ onHome, onOpenAdminDatasetApprovals }) {
                 <div><dt>{t('court.courtName')}</dt><dd>{selectedCase.court_name}</dd></div>
                 <div><dt>{t('court.filingDate')}</dt><dd>{selectedCase.filing_date}</dd></div>
                 <div><dt>{t('court.caseStatus')}</dt><dd>
-                  {t(selectedCase.status === 'disposed' ? 'court.closed' : `court.${selectedCase.status}`, {
+                  {t(`court.${selectedCase.status}`, {
                     defaultValue: selectedCase.status,
                   })}
                 </dd></div>

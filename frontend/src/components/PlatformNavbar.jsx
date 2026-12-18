@@ -44,6 +44,7 @@ export default function PlatformNavbar({
   leadingAction,
   children,
   homeHref = '/',
+  showHomeLink = true,
 }) {
   const { t } = useTranslation()
 
@@ -51,27 +52,29 @@ export default function PlatformNavbar({
     <header className={`platform-navbar ${className}`.trim()}>
       <NyayaMargaBrand homeHref={homeHref} />
       <div className="platform-navbar-actions">
-        <a
-          className="platform-navbar-home"
-          href={homeHref}
-          aria-label={t('publicNav.home')}
-          title={t('publicNav.home')}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+        {showHomeLink && (
+          <a
+            className="platform-navbar-home"
+            href={homeHref}
+            aria-label={t('publicNav.home')}
+            title={t('publicNav.home')}
           >
-            <path d="m3 10 9-7 9 7" />
-            <path d="M5 9v12h14V9M9 21v-7h6v7" />
-          </svg>
-        </a>
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m3 10 9-7 9 7" />
+              <path d="M5 9v12h14V9M9 21v-7h6v7" />
+            </svg>
+          </a>
+        )}
         {leadingAction}
         {children}
       </div>

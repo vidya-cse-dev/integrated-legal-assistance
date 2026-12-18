@@ -169,7 +169,7 @@ export default function CourtStaffServices({
   }
 
   async function previewDataset(event) {
-    event.preventDefault()
+    event?.preventDefault()
     if (datasetUploading) return
     if (!datasetFile) {
       setDatasetError(t('court.chooseDataset'))
@@ -204,11 +204,16 @@ export default function CourtStaffServices({
     }
   }
 
-    async function confirmDatasetImport() {
+    async function confirmDatasetImport(event) {
+      event?.preventDefault()
       if (!datasetFile || !datasetPreview || datasetUploading) return
       const requiredFields = datasetPreview.required_fields || []
-      if (!requiredFields.every(field => fieldMappings[field])) {
-        setError(t('court.mapRequiredFields'))
+      const effectiveMappings = {
+        ...(datasetPreview.field_mappings || {}),
+        ...fieldMappings,
+      }
+      if (!requiredFields.every(field => effectiveMappings[field])) {
+        setDatasetError(t('court.mapRequiredFields'))
         return
       }
       setDatasetUploading(true)
@@ -219,7 +224,7 @@ export default function CourtStaffServices({
         const form = new FormData()
         form.append('file', datasetFile)
         form.append('dataset_type', datasetType)
-        form.append('field_mappings', JSON.stringify(fieldMappings))
+        form.append('field_mappings', JSON.stringify(effectiveMappings))
         const response = await fetch(`${API}/admin/datasets/ingestion/import`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${token}` },
@@ -502,10 +507,10 @@ export default function CourtStaffServices({
                 ))}
             </div>
             <div className="court-case-actions">
-              <button type="button" className="court-analytics-button" disabled={datasetUploading} onClick={previewDataset}>
+              <button type="button" className="court-analytics-button" disabled={datasetUploading} onClick={() => previewDataset()}>
                 {t('court.validateMapping')}
               </button>
-              <button type="button" className="court-analytics-button" disabled={datasetUploading || !(datasetPreview.required_fields || []).every(field => fieldMappings[field])} onClick={confirmDatasetImport}>
+              <button type="button" className="court-analytics-button" disabled={datasetUploading} onClick={event => confirmDatasetImport(event)}>
                 {t('court.submitForApproval')}
               </button>
             </div>

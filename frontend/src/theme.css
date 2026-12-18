@@ -1520,13 +1520,13 @@ html[data-theme="dark"] .dataset-status-badge {
 }
 
 .court-dashboard {
-  --court-navy: #172B4D;
-  --court-navy-light: #4565B5;
-  --court-gold: #4565B5;
-  --court-background: #EFF4FC;
-  --court-text: #172B4D;
-  --court-muted: #64748B;
-  --court-border: #DCE7F8;
+  --court-navy: var(--heading);
+  --court-navy-light: var(--primary-blue);
+  --court-gold: var(--primary-blue);
+  --court-background: var(--page-background);
+  --court-text: var(--text);
+  --court-muted: var(--text-muted);
+  --court-border: var(--border);
   background: var(--page-background);
   color: var(--text);
   font-family: inherit;
@@ -1543,9 +1543,113 @@ html[data-theme="dark"] .dataset-status-badge {
 .dataset-filters,
 .dataset-court-summary {
   border-color: var(--border);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--surface);
   box-shadow: var(--shadow);
+}
+
+.court-app-main {
+  padding: 32px clamp(18px, 3.2vw, 48px);
+}
+
+.court-app-main > .court-section,
+.dataset-analytics-page {
+  max-width: 1320px;
+}
+
+.court-section-heading {
+  margin-bottom: 20px;
+}
+
+.court-section-heading.court-dashboard-heading {
+  padding-left: 0;
+}
+
+.court-section-heading h2 {
+  font-size: clamp(26px, 2.4vw, 32px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.court-notice {
+  margin-top: 24px;
+  padding: 24px;
+  border-radius: 16px;
+}
+
+.court-notice > div {
+  width: 100%;
+}
+
+.court-case-controls {
+  gap: 12px;
+  margin: 18px 0 22px;
+}
+
+.court-case-controls input,
+.court-case-controls select,
+.court-case-controls textarea,
+.court-case-controls label input,
+.court-case-controls label select,
+.court-case-controls label textarea,
+.court-staff-service-grid input,
+.court-staff-service-grid select,
+.court-staff-service-grid textarea {
+  border-color: var(--border);
+  border-radius: 10px;
+  background: var(--input-background);
+  color: var(--text);
+}
+
+.court-case-controls input,
+.court-case-controls select,
+.court-case-controls textarea,
+.court-staff-service-grid input,
+.court-staff-service-grid select,
+.court-staff-service-grid textarea {
+  min-height: 44px;
+}
+
+.court-case-controls textarea,
+.court-staff-service-grid textarea {
+  padding: 10px 14px;
+  resize: vertical;
+}
+
+.court-analytics-button,
+.court-case-details-button {
+  min-height: 42px;
+  border-radius: 9px;
+}
+
+.court-staff-services,
+.court-dataset-upload,
+.court-dataset-preview,
+.court-staff-service-grid > section,
+.court-staff-item {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.court-dataset-upload,
+.court-dataset-preview,
+.court-staff-service-grid > section,
+.court-staff-item {
+  border-radius: 12px;
+}
+
+.court-staff-services {
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+
+.court-case-card,
+.court-case-detail-panel {
+  border-radius: 16px;
+}
+
+.court-case-list {
+  gap: 16px;
 }
 
 .court-section-heading h2,
@@ -1599,6 +1703,341 @@ html[data-theme="dark"] .dataset-status-badge {
 .court-analytics-button:hover {
   border-color: #365493;
   background: #365493;
+}
+
+@media (max-width: 900px) {
+  .court-app-main {
+    padding: 24px 18px;
+  }
+
+  .court-section-heading {
+    gap: 12px;
+  }
+
+  .court-section-heading h2 {
+    font-size: 26px;
+  }
+}
+
+@media (max-width: 650px) {
+  .court-app-main {
+    padding: 20px 14px;
+  }
+
+  .court-notice {
+    padding: 18px;
+  }
+
+  .court-case-controls {
+    margin: 16px 0 20px;
+  }
+
+  .court-case-card {
+    padding: 20px;
+  }
+}
+
+.welcome-page,
+.auth-page,
+.legal-page,
+.lawyers-page,
+.consultation-page,
+.profile-page,
+.dashboard-without-sidebar,
+.admin-page,
+.lawyer-app,
+.court-app-shell,
+.court-portal-shell {
+  background: var(--page-background);
+  color: var(--text);
+}
+
+.welcome-page h1,
+.welcome-page h2,
+.welcome-page h3,
+.auth-page h1,
+.auth-page h2,
+.auth-page h3,
+.legal-page h1,
+.legal-page h2,
+.legal-page h3,
+.lawyers-page h1,
+.lawyers-page h2,
+.lawyers-page h3,
+.consultation-page h1,
+.consultation-page h2,
+.consultation-page h3,
+.profile-page h1,
+.profile-page h2,
+.profile-page h3,
+.dashboard-without-sidebar h1,
+.dashboard-without-sidebar h2,
+.dashboard-without-sidebar h3,
+.admin-page h1,
+.admin-page h2,
+.admin-page h3,
+.lawyer-app h1,
+.lawyer-app h2,
+.lawyer-app h3,
+.court-app-shell h1,
+.court-app-shell h2,
+.court-app-shell h3,
+.court-portal-shell h1,
+.court-portal-shell h2,
+.court-portal-shell h3 {
+  color: var(--heading);
+  font-family: inherit;
+  letter-spacing: 0;
+}
+
+.welcome-card,
+.auth-card,
+.query-panel,
+.guidance-panel,
+.lawyer-card,
+.consult-form-panel,
+.consult-info,
+.profile-card,
+.dashboard-welcome,
+.stat-card,
+.consultation-updates,
+.service-card,
+.recent-queries,
+.admin-workspace,
+.admin-page .approval-card,
+.admin-page .overview-summary-grid article,
+.admin-page .activity-list li,
+.admin-page .admin-settings,
+.admin-page .dataset-preview-panel,
+.lawyer-request-card,
+.lawyer-analytics-card,
+.lawyer-profile,
+.court-notice,
+.court-service-card,
+.court-case-card,
+.court-case-detail-panel,
+.court-staff-services,
+.dataset-analytics-card,
+.dataset-information-card,
+.dataset-selection-panel,
+.dataset-filters,
+.dataset-court-summary {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.welcome-card,
+.auth-card,
+.query-panel,
+.guidance-panel,
+.consult-form-panel,
+.consult-info,
+.profile-card,
+.dashboard-welcome,
+.stat-card,
+.consultation-updates,
+.service-card,
+.recent-queries,
+.admin-workspace,
+.lawyer-card,
+.lawyer-request-card,
+.lawyer-analytics-card,
+.lawyer-profile,
+.court-notice,
+.court-service-card,
+.court-case-card,
+.court-case-detail-panel,
+.court-staff-services,
+.dataset-analytics-card,
+.dataset-information-card,
+.dataset-selection-panel,
+.dataset-filters,
+.dataset-court-summary {
+  overflow: hidden;
+}
+
+.welcome-page input,
+.welcome-page select,
+.welcome-page textarea,
+.auth-page input,
+.auth-page select,
+.auth-page textarea,
+.legal-page input,
+.legal-page select,
+.legal-page textarea,
+.lawyers-page input,
+.lawyers-page select,
+.lawyers-page textarea,
+.consultation-page input,
+.consultation-page select,
+.consultation-page textarea,
+.profile-page input,
+.profile-page select,
+.profile-page textarea,
+.dashboard-without-sidebar input,
+.dashboard-without-sidebar select,
+.dashboard-without-sidebar textarea,
+.admin-page input,
+.admin-page select,
+.admin-page textarea,
+.lawyer-app input,
+.lawyer-app select,
+.lawyer-app textarea,
+.court-app-shell input,
+.court-app-shell select,
+.court-app-shell textarea,
+.court-portal-shell input,
+.court-portal-shell select,
+.court-portal-shell textarea {
+  min-height: 44px;
+  border-color: var(--border);
+  border-radius: 10px;
+  background: var(--input-background);
+  color: var(--text);
+}
+
+.welcome-page textarea,
+.auth-page textarea,
+.legal-page textarea,
+.lawyers-page textarea,
+.consultation-page textarea,
+.profile-page textarea,
+.dashboard-without-sidebar textarea,
+.admin-page textarea,
+.lawyer-app textarea,
+.court-app-shell textarea,
+.court-portal-shell textarea {
+  padding: 10px 14px;
+  resize: vertical;
+}
+
+.welcome-page button,
+.auth-page button,
+.legal-page button,
+.lawyers-page button,
+.consultation-page button,
+.profile-page button,
+.dashboard-without-sidebar button,
+.admin-page button,
+.lawyer-app button,
+.court-app-shell button,
+.court-portal-shell button {
+  min-height: 42px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.welcome-page table,
+.auth-page table,
+.legal-page table,
+.lawyers-page table,
+.consultation-page table,
+.profile-page table,
+.dashboard-without-sidebar table,
+.admin-page table,
+.lawyer-app table,
+.court-app-shell table,
+.court-portal-shell table {
+  border-color: var(--border);
+}
+
+.welcome-page th,
+.auth-page th,
+.legal-page th,
+.lawyers-page th,
+.consultation-page th,
+.profile-page th,
+.dashboard-without-sidebar th,
+.admin-page th,
+.lawyer-app th,
+.court-app-shell th,
+.court-portal-shell th {
+  background: var(--surface-muted);
+  color: var(--heading);
+  font-weight: 700;
+}
+
+.welcome-page td,
+.auth-page td,
+.legal-page td,
+.lawyers-page td,
+.consultation-page td,
+.profile-page td,
+.dashboard-without-sidebar td,
+.admin-page td,
+.lawyer-app td,
+.court-app-shell td,
+.court-portal-shell td {
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.welcome-page .welcome-footer,
+.auth-page .auth-footer,
+.legal-page .legal-footer,
+.lawyers-page .lawyers-footer,
+.consultation-page .consult-footer,
+.profile-page .profile-footer,
+.dashboard-without-sidebar .dashboard-footer,
+.admin-page .admin-footer,
+.lawyer-app .lawyer-footer,
+.court-app-shell .court-portal-footer,
+.court-portal-shell .court-portal-footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.welcome-page .platform-navbar,
+.auth-page .auth-navbar,
+.legal-page .platform-navbar,
+.lawyers-page .platform-navbar,
+.consultation-page .platform-navbar,
+.profile-page .platform-navbar,
+.dashboard-without-sidebar .platform-navbar,
+.admin-page .platform-navbar,
+.lawyer-app .platform-navbar,
+.court-app-shell .platform-navbar,
+.court-portal-shell .platform-navbar {
+  border-bottom-color: var(--border);
+  background: var(--surface);
+  color: var(--heading);
+  box-shadow: 0 2px 12px rgba(23, 43, 77, 0.035);
+}
+
+@media (max-width: 900px) {
+  .welcome-card,
+  .auth-card,
+  .query-panel,
+  .guidance-panel,
+  .consult-form-panel,
+  .consult-info,
+  .profile-card,
+  .dashboard-welcome,
+  .stat-card,
+  .consultation-updates,
+  .service-card,
+  .recent-queries,
+  .admin-workspace,
+  .lawyer-card,
+  .lawyer-request-card,
+  .lawyer-analytics-card,
+  .lawyer-profile,
+  .court-notice,
+  .court-service-card,
+  .court-case-card,
+  .court-case-detail-panel,
+  .court-staff-services,
+  .dataset-analytics-card,
+  .dataset-information-card,
+  .dataset-selection-panel,
+  .dataset-filters,
+  .dataset-court-summary {
+    border-radius: 14px;
+  }
 }
 
 .welcome-navbar {

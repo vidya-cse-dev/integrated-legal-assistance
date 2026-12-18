@@ -384,6 +384,15 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
       dataset.validation_report?.dataset_type || dataset.source_type || 'court_cases'
     )
   ))
+  const modelDatasetOptions = datasets.filter(dataset => (
+    !dataset.validation_report?.archived_at &&
+    ['court_cases', 'historical_cases'].includes(
+      dataset.validation_report?.dataset_type || dataset.source_type || 'court_cases'
+    )
+  ))
+  const pendingModelDatasets = modelDatasetOptions.filter(
+    dataset => dataset.approval_status === 'pending'
+  )
   const allSourcesSelected = selectedDatasetId === 'all'
   const validationReport = selectedDataset?.validation_report || {}
   const analyticsAllowed = allSourcesSelected || (selectedDataset?.approval_status === 'approved' &&
@@ -626,11 +635,13 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
       : t('analytics.uploadedCases'),
     count: item.count,
   }))
-  const localizedStatus = value => value === 'pending'
-    ? t('court.pending')
-    : value === 'disposed'
-      ? t('court.disposed')
-      : value
+  const localizedStatus = value => ({
+    pending: t('court.pending'),
+    ongoing: t('court.ongoing'),
+    disposed: t('court.disposed'),
+    closed: t('court.closed'),
+    unverified: t('court.unverified'),
+  }[String(value || '').toLowerCase()] || value)
 
   return (
     <div className="dataset-analytics-page">
@@ -753,7 +764,7 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
                 <label>{t('analytics.status')}
                   <select value={filters.status} onChange={event => updateFilter('status', event.target.value)} disabled={!datasetAnalytics?.status_available}>
                     <option value="">{t('analytics.allStatuses')}</option>
-                    {(data?.filters?.statuses || []).map(value => <option key={value} value={value}>{value}</option>)}
+                    {(data?.filters?.statuses || []).map(value => <option key={value} value={value}>{localizedStatus(value)}</option>)}
                   </select>
                 </label>
                 <label>{t('analytics.court')}
@@ -931,7 +942,7 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
                             }}
                           >
                             <option value="demo">{t('analytics.modelHistoricalDemo')}</option>
-                            <option value="upload" disabled={!modelDatasets.length}>
+                            <option value="upload" disabled={!modelDatasetOptions.length}>
                               {t('analytics.modelApprovedUpload')}
                             </option>
                           </select>
@@ -947,8 +958,16 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
                               }}
                             >
                               <option value="">{t('analytics.modelChooseDataset')}</option>
-                              {modelDatasets.map(dataset => (
-                                <option key={dataset.id} value={dataset.id}>{dataset.filename}</option>
+                              {modelDatasetOptions.map(dataset => (
+                                <option
+                                  key={dataset.id}
+                                  value={dataset.id}
+                                  disabled={dataset.approval_status !== 'approved'}
+                                >
+                                  {dataset.filename} · {t(`court.${dataset.approval_status}`, {
+                                    defaultValue: dataset.approval_status,
+                                  })}
+                                </option>
                               ))}
                             </select>
                           </label>
@@ -964,6 +983,13 @@ export default function DatasetAnalyticsPage({ token, onUploadDataset }) {
                       </div>
                       {modelMode === 'upload' && modelDatasets.length === 0 && (
                         <p className="dataset-analytics-empty">{t('analytics.modelNoApprovedUploads')}</p>
+                      )}
+                      {modelMode === 'upload' && pendingModelDatasets.length > 0 && (
+                        <p className="dataset-analytics-empty">
+                          {t('analytics.modelPendingApproval', {
+                            count: pendingModelDatasets.length,
+                          })}
+                        </p>
                       )}
                       {modelMode === 'upload' && modelDatasetId && (
                         <section className="dataset-uploaded-case-management">

@@ -212,7 +212,7 @@ def _duration_pipeline(estimator: Any | None = None) -> Pipeline:
             min_samples_leaf=2,
             max_features=1.0,
             random_state=RANDOM_STATE,
-            n_jobs=-1,
+            n_jobs=1,
         ),
     )
 
@@ -226,7 +226,7 @@ def _category_pipeline(estimator: Any | None = None) -> Pipeline:
             min_samples_leaf=2,
             class_weight="balanced_subsample",
             random_state=RANDOM_STATE,
-            n_jobs=-1,
+            n_jobs=1,
         ),
     )
 
@@ -241,7 +241,7 @@ def _select_duration_pipeline(
             min_samples_leaf=2,
             max_features=1.0,
             random_state=RANDOM_STATE,
-            n_jobs=-1,
+            n_jobs=1,
         ),
         "GradientBoostingRegressor": GradientBoostingRegressor(
             loss="huber",
@@ -288,7 +288,7 @@ def _select_category_pipeline(
             min_samples_leaf=2,
             class_weight="balanced_subsample",
             random_state=RANDOM_STATE,
-            n_jobs=-1,
+            n_jobs=1,
         ),
         "LogisticRegression": LogisticRegression(
             class_weight="balanced",

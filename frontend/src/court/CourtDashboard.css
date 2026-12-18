@@ -1245,6 +1245,11 @@
   border-radius: 18px;
 }
 
+.court-notice > div {
+  flex: 1;
+  min-width: 0;
+}
+
 .court-auth-card {
   justify-content: center;
   display: block;

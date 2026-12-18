@@ -32,7 +32,21 @@ services:
         value: "false"
       - key: GEMINI_API_KEY
         sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
       - key: GROQ_API_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM_EMAIL
         sync: false
 
   - type: web
@@ -41,8 +55,30 @@ services:
     repo: https://github.com/vidya-cse-dev/integrated-legal-assistance
     branch: main
     rootDir: frontend
-    buildCommand: npm install && npm run build
+    buildCommand: npm ci && npm run build
     staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /auth.html
+        destination: /index.html
+      - type: rewrite
+        source: /staff.html
+        destination: /index.html
+      - type: rewrite
+        source: /lawyers.html
+        destination: /index.html
+      - type: rewrite
+        source: /legal-query.html
+        destination: /index.html
+      - type: rewrite
+        source: /consultation.html
+        destination: /index.html
+      - type: rewrite
+        source: /profile.html
+        destination: /index.html
+      - type: rewrite
+        source: /dashboard.html
+        destination: /index.html
     envVars:
       - key: VITE_API_BASE_URL
         value: https://nyayamarga-api.onrender.com

@@ -1,0 +1,48 @@
+services:
+  - type: web
+    runtime: python
+    name: nyayamarga-api
+    repo: https://github.com/vidya-cse-dev/integrated-legal-assistance
+    branch: main
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: AUTH_TOKEN_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://nyayamarga-web.onrender.com
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL_REQUIRED
+        value: "false"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+
+  - type: web
+    runtime: static
+    name: nyayamarga-web
+    repo: https://github.com/vidya-cse-dev/integrated-legal-assistance
+    branch: main
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://nyayamarga-api.onrender.com

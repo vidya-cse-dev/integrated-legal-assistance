@@ -19,6 +19,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test database migrations
+        working-directory: backend
+        run: |
+          python -m pip install SQLAlchemy==2.0.46 PyMySQL==1.2.3 python-dotenv==1.2.4
+          python -m unittest discover -s tests -p test_lawyer_feedback_migration.py
+          python -m unittest discover -s tests -p test_uploaded_case_workflow_stage_migration.py
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -46,6 +55,7 @@ jobs:
             --env DB_USER=smoke_test \
             --env DB_PASSWORD=smoke_test \
             --env DB_SSL_REQUIRED=false \
+            --env MIGRATE_LAWYER_FEEDBACK_ON_START=false \
             --env CORS_ORIGINS=http://localhost:5173 \
             "$IMAGE")
           trap 'docker logs "$container_id"; docker rm -f "$container_id" >/dev/null 2>&1 || true' EXIT

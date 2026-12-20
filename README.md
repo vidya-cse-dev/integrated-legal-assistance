@@ -175,8 +175,10 @@ Accepted, or Closed); changing that stage does not change the dataset's
 administrator approval status. Lawyers can permanently delete their own uploaded
 dataset, including all its case rows and stored files.
 
-Apply the additive `database/migrations/011_lawyer_case_workflow_stage.sql`
-migration once before deploying the per-case workflow stages.
+Backend containers apply the additive, repeatable
+`database/migrations/011_lawyer_case_workflow_stage.sql` change before startup,
+adding only the `uploaded_case_statuses.workflow_stage` column when it is
+missing.
 
 Lawyer directory ranks are shared across accounts and use reported experience,
 completed consultations, and client ratings; profile-match preferences no longer
@@ -184,8 +186,12 @@ determine a lawyer's rank. The performance score weights experience (up to 30
 years) at 20%, completed consultations (up to 50) at 30%, and client ratings at
 50%; ratings use a five-review, 3.5-star prior to reduce the impact of very small
 samples. The client dashboard asks for a one-time rating after a lawyer marks a
-consultation completed. Apply
-`database/migrations/012_lawyer_feedback.sql` before deploying this workflow.
+consultation completed. Backend containers apply both repeatable schema
+migrations before Uvicorn starts. The model-validated `lawyer_feedback`
+migration creates no other tables and fails before serving traffic if another
+required SQLAlchemy model table is missing or the existing `lawyer_feedback` schema
+differs from its model. Its additive SQL equivalent is
+`database/migrations/012_lawyer_feedback.sql` for manual database administration.
 
 Lawyer accounts can create a professional directory profile by saving the
 profile after registration. Profiles may identify as a practicing lawyer,

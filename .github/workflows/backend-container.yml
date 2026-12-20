@@ -39,6 +39,8 @@ jobs:
           IMAGE: ghcr.io/${{ github.repository_owner }}/integrated-legal-assistance-backend:${{ github.sha }}
         run: |
           docker pull "$IMAGE"
+          docker run --rm "$IMAGE" \
+            python -m unittest discover -s tests -p test_lawyer_feedback_migration.py
           container_id=$(docker run --detach --publish 8000:8000 \
             --env DB_HOST=127.0.0.1 \
             --env DB_PORT=3306 \
@@ -46,6 +48,7 @@ jobs:
             --env DB_USER=smoke_test \
             --env DB_PASSWORD=smoke_test \
             --env DB_SSL_REQUIRED=false \
+            --env MIGRATE_LAWYER_FEEDBACK_ON_START=false \
             --env CORS_ORIGINS=http://localhost:5173 \
             "$IMAGE")
           trap 'docker logs "$container_id"; docker rm -f "$container_id" >/dev/null 2>&1 || true' EXIT

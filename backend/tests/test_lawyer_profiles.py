@@ -33,6 +33,7 @@ from app.models.auth_user import AuthUser
 from app.models.court_access_request import CourtAccessRequest
 from app.models.dataset_upload import DatasetUpload
 from app.models.uploaded_case_status import UploadedCaseStatus
+from app.scripts.migrate_lawyer_feedback import migrate_lawyer_feedback
 from app.user.auth_routes import create_token
 from app.lawyer import case_import, profile_routes
 
@@ -768,6 +769,45 @@ class LawyerProfileTests(unittest.TestCase):
         self.assertNotIn("comment", profiles[10])
         self.assertLess(profiles[10]["performance_rank"], profiles[11]["performance_rank"])
         self.assertGreater(profiles[10]["performance_score"], profiles[11]["performance_score"])
+
+    def test_feedback_migration_unblocks_consultation_and_lawyer_directory_routes(self):
+        self.session.execute(text("""
+            INSERT INTO users
+                (id, full_name, email, password_hash, role, is_active, created_at)
+            VALUES
+                (1000, 'Public User', 'public@example.com', 'unused',
+                 'public_user', 1, CURRENT_TIMESTAMP)
+        """))
+        self.session.execute(text("""
+            INSERT INTO consultation_requests
+                (id, user_id, lawyer_id, subject, description, contact_name,
+                 contact_email, contact_phone, requested_date, status, created_at)
+            VALUES
+                (100, 1000, 10, 'Family consultation', 'Question',
+                 'Public User', 'public@example.com', '0000000000',
+                 CURRENT_TIMESTAMP, 'Completed', CURRENT_TIMESTAMP)
+        """))
+        self.session.execute(text("DROP TABLE lawyer_feedback"))
+        self.session.commit()
+
+        self.assertTrue(migrate_lawyer_feedback(self.engine))
+
+        directory = self.client.get("/api/v1/lawyers/directory")
+        self.assertEqual(directory.status_code, 200, directory.text)
+
+        consultations = self.client.get(
+            "/api/v1/consultations/my",
+            headers=self.customer_headers,
+        )
+        self.assertEqual(consultations.status_code, 200, consultations.text)
+        self.assertEqual(consultations.json()["count"], 1)
+
+        feedback = self.client.post(
+            "/api/v1/consultations/100/feedback",
+            headers=self.customer_headers,
+            json={"rating": 5, "comment": "Helpful consultation"},
+        )
+        self.assertEqual(feedback.status_code, 201, feedback.text)
 
     def test_lawyer_csv_case_import_is_private_until_approval_then_joins_shared_analytics(self):
         csv_content = (

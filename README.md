@@ -184,8 +184,12 @@ determine a lawyer's rank. The performance score weights experience (up to 30
 years) at 20%, completed consultations (up to 50) at 30%, and client ratings at
 50%; ratings use a five-review, 3.5-star prior to reduce the impact of very small
 samples. The client dashboard asks for a one-time rating after a lawyer marks a
-consultation completed. Apply
-`database/migrations/012_lawyer_feedback.sql` before deploying this workflow.
+consultation completed. Backend containers run the repeatable, model-validated
+`lawyer_feedback` migration before Uvicorn starts. The additive SQL equivalent is
+`database/migrations/012_lawyer_feedback.sql` for manual database administration.
+The migration creates no other tables and fails before serving traffic if another
+required SQLAlchemy model table is missing or the existing `lawyer_feedback` schema
+differs from its model.
 
 Lawyer accounts can create a professional directory profile by saving the
 profile after registration. Profiles may identify as a practicing lawyer,

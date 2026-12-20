@@ -157,11 +157,14 @@ class GeminiServiceTests(unittest.TestCase):
 
     def test_health_checks_model_access_without_generating_content(self):
         client = FakeClient()
-        with patch.object(
-            gemini_service,
-            "_client",
-            return_value=client,
-        ) as create_client:
+        with (
+            patch.object(gemini_service, "GEMINI_API_KEY", "test-key"),
+            patch.object(
+                gemini_service,
+                "_client",
+                return_value=client,
+            ) as create_client,
+        ):
             health = asyncio.run(gemini_service.check_gemini_health())
 
         self.assertEqual(health["status"], "healthy")
@@ -173,10 +176,13 @@ class GeminiServiceTests(unittest.TestCase):
         self.assertTrue(client.closed)
 
     def test_health_reports_timeouts_without_exposing_provider_details(self):
-        with patch.object(
-            gemini_service,
-            "_check_model_access",
-            side_effect=TimeoutError("private timeout detail"),
+        with (
+            patch.object(gemini_service, "GEMINI_API_KEY", "test-key"),
+            patch.object(
+                gemini_service,
+                "_check_model_access",
+                side_effect=TimeoutError("private timeout detail"),
+            ),
         ):
             health = asyncio.run(gemini_service.check_gemini_health())
 

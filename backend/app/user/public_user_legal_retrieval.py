@@ -6,10 +6,6 @@ from contextlib import closing
 from functools import lru_cache
 from pathlib import Path
 
-import faiss
-import numpy as np
-from sentence_transformers import SentenceTransformer
-
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DATASET_REVISION = "2076bfec32606be71d5d86d5964678b9ee5fac9a"
 MODEL_ID = "sentence-transformers/all-MiniLM-L6-v2"
@@ -54,6 +50,9 @@ def load_retrieval_resources():
         raise RetrievalIndexUnavailable(
             "The public legal document index versions do not match this service."
         )
+
+    import faiss
+    from sentence_transformers import SentenceTransformer
 
     index = faiss.read_index(str(index_path))
     if index.ntotal != manifest.get("dataset", {}).get("row_count"):
@@ -147,6 +146,8 @@ def _relevant_excerpt(
 
 def retrieve_legal_documents(question: str, top_k: int = 5) -> list[dict]:
     index, model, database_path = load_retrieval_resources()
+    import numpy as np
+
     query_embedding = model.encode(
         [question],
         convert_to_numpy=True,

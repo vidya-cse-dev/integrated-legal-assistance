@@ -1,4 +1,6 @@
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 import zlib
@@ -18,6 +20,24 @@ class FixedEmbeddingModel:
 
 
 class PublicUserLegalRetrievalTests(unittest.TestCase):
+    def test_import_does_not_load_optional_model_dependencies(self):
+        script = """
+import sys
+from app.user import public_user_legal_retrieval
+
+dependencies = ("faiss", "numpy", "sentence_transformers", "torch")
+assert not any(
+    name == dependency or name.startswith(dependency + ".")
+    for dependency in dependencies
+    for name in sys.modules
+)
+"""
+        subprocess.run(
+            [sys.executable, "-c", script],
+            cwd=Path(__file__).resolve().parents[1],
+            check=True,
+        )
+
     def test_excerpt_is_not_returned_without_any_query_term_match(self):
         excerpt = public_user_legal_retrieval._relevant_excerpt(
             "Text about a completely unrelated matter.",

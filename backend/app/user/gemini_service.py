@@ -49,6 +49,18 @@ def _api_error_to_http_exception(exc: errors.APIError) -> HTTPException:
     logger.warning("Gemini API request failed with HTTP status %s.", exc.code)
     if (
         exc.code == 400
+        and "user location is not supported" in (exc.message or "").casefold()
+    ):
+        return HTTPException(
+            status_code=503,
+            detail=(
+                "Gemini API is not available from this backend location. "
+                "Use a Google-supported location or an eligible "
+                "Gemini Enterprise Agent Platform endpoint."
+            ),
+        )
+    if (
+        exc.code == 400
         and "api key" in (exc.message or "").casefold()
     ):
         return HTTPException(

@@ -87,19 +87,20 @@ class GeminiServiceTests(unittest.TestCase):
 
     def test_api_errors_are_mapped_to_user_safe_messages(self):
         cases = (
-            (400, 503, "rejected the API key"),
-            (401, 503, "rejected the API key"),
-            (404, 503, "model is unavailable"),
-            (429, 429, "quota or rate limit"),
-            (400, 502, "could not process this request"),
+            (400, "API key not valid", 503, "rejected the API key"),
+            (401, "secret provider detail", 503, "rejected the API key"),
+            (404, "secret provider detail", 503, "model is unavailable"),
+            (429, "secret provider detail", 429, "quota or rate limit"),
+            (
+                400,
+                "User location is not supported for the API use.",
+                503,
+                "not available from this backend location",
+            ),
+            (400, "secret provider detail", 502, "could not process this request"),
         )
-        for api_code, expected_status, expected_message in cases:
+        for api_code, message, expected_status, expected_message in cases:
             with self.subTest(api_code=api_code):
-                message = (
-                    "API key not valid"
-                    if api_code == 400 and expected_status == 503
-                    else "secret provider detail"
-                )
                 client = FakeClient(
                     error=errors.APIError(
                         api_code,

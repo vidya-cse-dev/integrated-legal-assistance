@@ -175,6 +175,26 @@ class GeminiServiceTests(unittest.TestCase):
         client.models.get.assert_called_once_with(model=gemini_service.GEMINI_MODEL)
         self.assertTrue(client.closed)
 
+    def test_health_error_logs_redact_api_key(self):
+        client = FakeClient(
+            error=errors.APIError(
+                400,
+                {"error": {"message": "Provider rejected test-key"}},
+            )
+        )
+        client.models.get.side_effect = client.error
+        with (
+            patch.object(gemini_service, "GEMINI_API_KEY", "test-key"),
+            patch.object(gemini_service, "_client", return_value=client),
+            self.assertLogs(gemini_service.logger, level="WARNING") as captured,
+        ):
+            with self.assertRaises(HTTPException):
+                gemini_service._check_model_access()
+
+        self.assertIn("Provider rejected [REDACTED]", "\n".join(captured.output))
+        self.assertNotIn("test-key", "\n".join(captured.output))
+        self.assertTrue(client.closed)
+
     def test_health_reports_timeouts_without_exposing_provider_details(self):
         with (
             patch.object(gemini_service, "GEMINI_API_KEY", "test-key"),

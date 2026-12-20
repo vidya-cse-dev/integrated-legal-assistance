@@ -211,6 +211,15 @@ def _check_model_access() -> None:
     try:
         client.models.get(model=GEMINI_MODEL)
     except errors.APIError as exc:
+        message = exc.message or "No provider message"
+        message = message.replace("\r", " ").replace("\n", " ")
+        if GEMINI_API_KEY:
+            message = message.replace(GEMINI_API_KEY, "[REDACTED]")
+        logger.warning(
+            "Gemini model access check failed with HTTP status %s: %s",
+            exc.code,
+            message[:300],
+        )
         raise _api_error_to_http_exception(exc) from exc
     except httpx.TimeoutException as exc:
         raise HTTPException(

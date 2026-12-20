@@ -355,7 +355,7 @@
       rgba(242, 247, 253, 0.9) 37%,
       rgba(242, 247, 253, 0.12) 100%
     ),
-    url("/image.jpg") center 48% / cover no-repeat;
+    linear-gradient(125deg, #dce8f8 0%, #e2e5f8 52%, #f4e8f4 100%);
 }
 
 :root[data-theme="dark"] .hero {
@@ -367,7 +367,7 @@
       rgba(16, 24, 39, 0.91) 45%,
       rgba(16, 24, 39, 0.56) 100%
     ),
-    url("/image.jpg") center 48% / cover no-repeat;
+    linear-gradient(125deg, #18283a 0%, #1b263b 52%, #292039 100%);
 }
 
 .hero-content {
@@ -936,13 +936,13 @@ footer small {
     padding: 42px 6%;
     background:
       linear-gradient(90deg, rgba(242,247,253,.96), rgba(248,247,253,.72)),
-      url("/image.jpg") center / cover no-repeat;
+      linear-gradient(125deg, #dce8f8, #e2e5f8 52%, #f4e8f4);
   }
 
   :root[data-theme="dark"] .hero {
     background:
       linear-gradient(90deg, rgba(24,24,39,.98), rgba(24,24,39,.76)),
-      url("/image.jpg") center / cover no-repeat;
+      linear-gradient(125deg, #18283a, #1b263b 52%, #292039);
   }
 
   .hero h1 {

@@ -610,6 +610,7 @@ backend environment:
 ```text
 GEMINI_API_KEY=your_gemini_api_key_here
 GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_API_PROVIDER=developer
 ```
 
 `gemini-3.5-flash-lite` is listed in Google's public Gemini API model catalog
@@ -619,6 +620,19 @@ the FastAPI host. Access can still depend on the API key's project, region and
 quota. Keep the key out of source control and frontend settings; restart
 FastAPI after changing backend environment variables. A local model server is
 not required.
+
+The Gemini Developer API is not available from every deployment location. For
+the Gemini Enterprise Agent Platform, set `GEMINI_API_PROVIDER=agent_platform`,
+`GOOGLE_CLOUD_PROJECT`, and `GOOGLE_CLOUD_LOCATION=asia-south1`, and provide a
+standard Google Cloud project API key (not an Express Mode key) through the
+backend-only `GEMINI_API_KEY` environment variable. Store that key as an Azure
+Container App secret and use a `secretRef`; do not put it in source control or
+frontend settings. The
+`asia-south1` regional endpoint processes requests in India. The project needs
+billing, the Gemini Platform API, and the Agent Platform User role. Regional
+GenerateContent is used in this mode; the Interactions API requires a global,
+US, or EU endpoint and the global endpoint does not guarantee processing
+location or data residency.
 
 The frontend reads `VITE_API_BASE_URL` through the public-user API helper. If
 the frontend and API are reverse-proxied at the same origin, leave it unset.

@@ -20,6 +20,7 @@ class FakeClient:
         )
         self.models = SimpleNamespace(
             get=Mock(return_value=SimpleNamespace(name=gemini_service.GEMINI_MODEL)),
+            generate_content=Mock(return_value=response),
         )
 
     def create_interaction(self, **_kwargs):
@@ -35,7 +36,14 @@ class GeminiServiceTests(unittest.TestCase):
     def test_generate_content_uses_configured_model_and_closes_client(self):
         client = FakeClient(response=SimpleNamespace(output_text="Grounded answer."))
         create = client.interactions.create
-        with patch.object(gemini_service, "_client", return_value=client):
+        with (
+            patch.object(gemini_service, "_client", return_value=client),
+            patch.object(
+                gemini_service,
+                "GEMINI_API_PROVIDER",
+                "developer",
+            ),
+        ):
             answer = asyncio.run(
                 gemini_service.generate_gemini_text(
                     "System instructions.",
@@ -76,7 +84,10 @@ class GeminiServiceTests(unittest.TestCase):
 
     def test_empty_model_response_is_not_reported_as_success(self):
         client = FakeClient(response=SimpleNamespace(output_text=None))
-        with patch.object(gemini_service, "_client", return_value=client):
+        with (
+            patch.object(gemini_service, "_client", return_value=client),
+            patch.object(gemini_service, "GEMINI_API_PROVIDER", "developer"),
+        ):
             with self.assertRaises(HTTPException) as error:
                 asyncio.run(
                     gemini_service.generate_gemini_text("system", "prompt")
@@ -107,7 +118,10 @@ class GeminiServiceTests(unittest.TestCase):
                         {"error": {"message": message}},
                     )
                 )
-                with patch.object(gemini_service, "_client", return_value=client):
+                with (
+                    patch.object(gemini_service, "_client", return_value=client),
+                    patch.object(gemini_service, "GEMINI_API_PROVIDER", "developer"),
+                ):
                     with self.assertRaises(HTTPException) as error:
                         asyncio.run(
                             gemini_service.generate_gemini_text("system", "prompt")
@@ -127,7 +141,10 @@ class GeminiServiceTests(unittest.TestCase):
         for exception, expected_status in cases:
             with self.subTest(expected_status=expected_status):
                 client = FakeClient(error=exception)
-                with patch.object(gemini_service, "_client", return_value=client):
+                with (
+                    patch.object(gemini_service, "_client", return_value=client),
+                    patch.object(gemini_service, "GEMINI_API_PROVIDER", "developer"),
+                ):
                     with self.assertRaises(HTTPException) as error:
                         asyncio.run(
                             gemini_service.generate_gemini_text("system", "prompt")
@@ -143,6 +160,7 @@ class GeminiServiceTests(unittest.TestCase):
 
         with (
             patch.object(gemini_service, "GEMINI_REQUEST_TIMEOUT_SECONDS", 0.01),
+            patch.object(gemini_service, "GEMINI_API_PROVIDER", "developer"),
             patch.object(
                 gemini_service.asyncio,
                 "to_thread",
@@ -155,6 +173,73 @@ class GeminiServiceTests(unittest.TestCase):
                 )
 
         self.assertEqual(error.exception.status_code, 504)
+
+    def test_agent_platform_generate_content_uses_regional_sdk_request(self):
+        client = FakeClient(response=SimpleNamespace(text="Agent Platform answer."))
+        with (
+            patch.object(gemini_service, "GEMINI_API_PROVIDER", "agent_platform"),
+            patch.object(gemini_service, "_client", return_value=client),
+        ):
+            answer = asyncio.run(
+                gemini_service.generate_gemini_text(
+                    "System instructions.",
+                    "User prompt.",
+                    max_output_tokens=350,
+                )
+            )
+
+        self.assertEqual(answer, "Agent Platform answer.")
+        request = client.models.generate_content.call_args.kwargs
+        self.assertEqual(request["model"], gemini_service.GEMINI_MODEL)
+        self.assertEqual(request["contents"], "User prompt.")
+        config = request["config"].model_dump(exclude_none=True, by_alias=True)
+        self.assertEqual(config["systemInstruction"], "System instructions.")
+        self.assertEqual(config["maxOutputTokens"], 350)
+        self.assertEqual(
+            config["thinkingConfig"]["thinkingLevel"],
+            "MINIMAL",
+        )
+        self.assertTrue(client.closed)
+
+    def test_agent_platform_client_requires_project_and_location(self):
+        cases = (
+            ("", "asia-south1", "GOOGLE_CLOUD_PROJECT"),
+            ("project-id", "", "GOOGLE_CLOUD_LOCATION"),
+        )
+        for project, location, setting in cases:
+            with self.subTest(setting=setting):
+                with (
+                    patch.object(gemini_service, "GEMINI_API_KEY", "test-key"),
+                    patch.object(
+                        gemini_service,
+                        "GEMINI_API_PROVIDER",
+                        "agent_platform",
+                    ),
+                    patch.object(gemini_service, "GOOGLE_CLOUD_PROJECT", project),
+                    patch.object(gemini_service, "GOOGLE_CLOUD_LOCATION", location),
+                ):
+                    with self.assertRaises(HTTPException) as error:
+                        gemini_service._client()
+
+                self.assertEqual(error.exception.status_code, 503)
+                self.assertIn(setting, error.exception.detail)
+
+    def test_agent_platform_client_uses_project_location_and_api_key(self):
+        with (
+            patch.object(gemini_service, "GEMINI_API_KEY", "test-key"),
+            patch.object(gemini_service, "GEMINI_API_PROVIDER", "agent_platform"),
+            patch.object(gemini_service, "GOOGLE_CLOUD_PROJECT", "project-id"),
+            patch.object(gemini_service, "GOOGLE_CLOUD_LOCATION", "asia-south1"),
+            patch.object(gemini_service.genai, "Client") as create_client,
+        ):
+            gemini_service._client()
+
+        kwargs = create_client.call_args.kwargs
+        self.assertTrue(kwargs["enterprise"])
+        self.assertEqual(kwargs["api_key"], "test-key")
+        self.assertEqual(kwargs["project"], "project-id")
+        self.assertEqual(kwargs["location"], "asia-south1")
+        self.assertEqual(kwargs["http_options"].api_version, "v1")
 
     def test_health_checks_model_access_without_generating_content(self):
         client = FakeClient()

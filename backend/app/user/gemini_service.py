@@ -16,6 +16,9 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+GEMINI_API_PROVIDER = os.getenv("GEMINI_API_PROVIDER", "developer").strip().casefold()
+GOOGLE_CLOUD_PROJECT = os.getenv("GOOGLE_CLOUD_PROJECT", "").strip()
+GOOGLE_CLOUD_LOCATION = os.getenv("GOOGLE_CLOUD_LOCATION", "").strip()
 GEMINI_HTTP_TIMEOUT_MS = 120_000
 GEMINI_REQUEST_TIMEOUT_SECONDS = 120
 GEMINI_HEALTH_TIMEOUT_MS = 10_000
@@ -32,16 +35,54 @@ def _client(*, timeout_ms: int = GEMINI_HTTP_TIMEOUT_MS) -> genai.Client:
             status_code=503,
             detail="Gemini is not configured. Set GEMINI_MODEL in the backend environment.",
         )
+    if GEMINI_API_PROVIDER not in {"developer", "agent_platform"}:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Gemini is not configured. Set GEMINI_API_PROVIDER to "
+                "'developer' or 'agent_platform'."
+            ),
+        )
+    if GEMINI_API_PROVIDER == "agent_platform":
+        if not GOOGLE_CLOUD_PROJECT:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Gemini Agent Platform is not configured. "
+                    "Set GOOGLE_CLOUD_PROJECT."
+                ),
+            )
+        if not GOOGLE_CLOUD_LOCATION:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Gemini Agent Platform is not configured. "
+                    "Set GOOGLE_CLOUD_LOCATION."
+                ),
+            )
+
+    http_options = types.HttpOptions(
+        api_version=(
+            "v1" if GEMINI_API_PROVIDER == "agent_platform" else None
+        ),
+        timeout=timeout_ms,
+        retry_options=types.HttpRetryOptions(
+            attempts=1,
+            initial_delay=0.5,
+            max_delay=2.0,
+        ),
+    )
+    if GEMINI_API_PROVIDER == "agent_platform":
+        return genai.Client(
+            enterprise=True,
+            api_key=GEMINI_API_KEY,
+            project=GOOGLE_CLOUD_PROJECT,
+            location=GOOGLE_CLOUD_LOCATION,
+            http_options=http_options,
+        )
     return genai.Client(
         api_key=GEMINI_API_KEY,
-        http_options=types.HttpOptions(
-            timeout=timeout_ms,
-            retry_options=types.HttpRetryOptions(
-                attempts=1,
-                initial_delay=0.5,
-                max_delay=2.0,
-            ),
-        ),
+        http_options=http_options,
     )
 
 
@@ -105,18 +146,32 @@ def _generate_content(
 ) -> str:
     client = _client()
     try:
-        interaction = client.interactions.create(
-            model=GEMINI_MODEL,
-            input=prompt,
-            system_instruction=system_instruction,
-            generation_config={
-                "thinking_level": "minimal",
-                "max_output_tokens": max_output_tokens,
-            },
-            store=False,
-            timeout=GEMINI_REQUEST_TIMEOUT_SECONDS,
-        )
-        answer = interaction.output_text
+        if GEMINI_API_PROVIDER == "agent_platform":
+            response = client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_instruction,
+                    max_output_tokens=max_output_tokens,
+                    thinking_config=types.ThinkingConfig(
+                        thinking_level="minimal"
+                    ),
+                ),
+            )
+            answer = response.text
+        else:
+            interaction = client.interactions.create(
+                model=GEMINI_MODEL,
+                input=prompt,
+                system_instruction=system_instruction,
+                generation_config={
+                    "thinking_level": "minimal",
+                    "max_output_tokens": max_output_tokens,
+                },
+                store=False,
+                timeout=GEMINI_REQUEST_TIMEOUT_SECONDS,
+            )
+            answer = interaction.output_text
         if not isinstance(answer, str) or not answer.strip():
             logger.warning("Gemini returned an empty or non-text response.")
             raise HTTPException(
@@ -155,7 +210,7 @@ async def generate_gemini_text(
             detail="Gemini did not respond in time. Please try again.",
         ) from exc
     except (TimeoutError, errors.ContinuationInterruptedError) as exc:
-        logger.warning("Gemini interaction exceeded its request time budget.")
+        logger.warning("Gemini request exceeded its time budget.")
         raise HTTPException(
             status_code=504,
             detail="Gemini did not respond in time. Please try again.",

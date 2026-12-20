@@ -50,6 +50,13 @@ class GeminiServiceTests(unittest.TestCase):
             create.call_args.kwargs["generation_config"]["thinking_level"],
             "minimal",
         )
+        self.assertEqual(
+            create.call_args.kwargs["generation_config"],
+            {
+                "thinking_level": "minimal",
+                "max_output_tokens": 1024,
+            },
+        )
         self.assertFalse(create.call_args.kwargs["store"])
         self.assertEqual(
             create.call_args.kwargs["timeout"],
@@ -84,12 +91,13 @@ class GeminiServiceTests(unittest.TestCase):
             (401, 503, "rejected the API key"),
             (404, 503, "model is unavailable"),
             (429, 429, "quota or rate limit"),
+            (400, 502, "could not process this request"),
         )
         for api_code, expected_status, expected_message in cases:
             with self.subTest(api_code=api_code):
                 message = (
                     "API key not valid"
-                    if api_code == 400
+                    if api_code == 400 and expected_status == 503
                     else "secret provider detail"
                 )
                 client = FakeClient(

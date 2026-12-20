@@ -99,7 +99,6 @@ def _generate_content(
             system_instruction=system_instruction,
             generation_config={
                 "thinking_level": "minimal",
-                "temperature": 0.2,
                 "max_output_tokens": max_output_tokens,
             },
             store=False,

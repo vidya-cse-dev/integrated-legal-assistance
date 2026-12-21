@@ -1,14 +1,65 @@
 import asyncio
+import datetime
+import json
 import unittest
 from types import SimpleNamespace
+from urllib.parse import parse_qs, urlsplit
 from unittest.mock import Mock, patch
 
 import httpx
 from fastapi import HTTPException
-from google.auth.exceptions import DefaultCredentialsError
+from google.auth.exceptions import DefaultCredentialsError, RefreshError
 from google.genai import errors
 
 from app.user import gemini_service
+
+
+class FakeAuthResponse:
+    def __init__(self, status, payload):
+        self.status = status
+        self.data = json.dumps(payload).encode()
+        self.headers = {}
+
+
+class FakeAuthRequest:
+    def __init__(self, azure_status=200):
+        self.azure_status = azure_status
+        self.calls = []
+        self.azure_token_count = 0
+        self.sts_token_count = 0
+
+    def __call__(self, url, method="GET", body=None, headers=None, **_kwargs):
+        self.calls.append(
+            {
+                "url": url,
+                "method": method,
+                "body": body,
+                "headers": headers or {},
+            }
+        )
+        if url.startswith("http://localhost:42356/identity/token"):
+            if self.azure_status != 200:
+                return FakeAuthResponse(
+                    self.azure_status,
+                    {"error": "managed identity request failed"},
+                )
+            self.azure_token_count += 1
+            return FakeAuthResponse(
+                200,
+                {"access_token": f"azure-subject-token-{self.azure_token_count}"},
+            )
+        if url == "https://sts.googleapis.com/v1/token":
+            self.sts_token_count += 1
+            return FakeAuthResponse(
+                200,
+                {
+                    "access_token": f"google-access-token-{self.sts_token_count}",
+                    "expires_in": 3600,
+                    "issued_token_type": "urn:ietf:params:oauth:token-type:access_token",
+                    "token_type": "Bearer",
+                },
+            )
+        raise AssertionError(f"Unexpected authentication URL: {url}")
 
 
 class FakeClient:
@@ -34,6 +85,150 @@ class FakeClient:
 
 
 class GeminiServiceTests(unittest.TestCase):
+    def _set_workload_identity_settings(self):
+        return (
+            patch.object(
+                gemini_service,
+                "GOOGLE_WORKLOAD_IDENTITY_PROVIDER",
+                "//iam.googleapis.com/projects/893919416599/locations/global/workloadIdentityPools/nyayamarga-azure-pool/providers/nyayamarga-azure-provider",
+            ),
+            patch.object(
+                gemini_service,
+                "AZURE_WIF_RESOURCE",
+                "api://fd2ca099-fb69-4da9-bed3-889b9f79974d",
+            ),
+            patch.object(
+                gemini_service,
+                "IDENTITY_ENDPOINT",
+                "http://localhost:42356/identity/token",
+            ),
+            patch.object(gemini_service, "IDENTITY_HEADER", "platform-header-value"),
+        )
+
+    def test_workload_identity_config_acquires_and_exchanges_azure_token(self):
+        settings = self._set_workload_identity_settings()
+        with settings[0], settings[1], settings[2], settings[3]:
+            credentials = gemini_service._workload_identity_credentials()
+
+        request = FakeAuthRequest()
+        credentials.refresh(request)
+
+        self.assertEqual(credentials.token, "google-access-token-1")
+        self.assertEqual(request.azure_token_count, 1)
+        self.assertEqual(request.sts_token_count, 1)
+        azure_request = request.calls[0]
+        self.assertEqual(azure_request["method"], "GET")
+        self.assertEqual(
+            azure_request["headers"]["X-IDENTITY-HEADER"],
+            "platform-header-value",
+        )
+        self.assertEqual(
+            parse_qs(urlsplit(azure_request["url"]).query),
+            {
+                "api-version": ["2019-08-01"],
+                "resource": ["api://fd2ca099-fb69-4da9-bed3-889b9f79974d"],
+            },
+        )
+        sts_request = request.calls[1]
+        self.assertEqual(sts_request["url"], "https://sts.googleapis.com/v1/token")
+        body = sts_request["body"]
+        if isinstance(body, bytes):
+            body = body.decode()
+        self.assertEqual(
+            parse_qs(body),
+            {
+                "audience": [
+                    "//iam.googleapis.com/projects/893919416599/locations/global/workloadIdentityPools/nyayamarga-azure-pool/providers/nyayamarga-azure-provider"
+                ],
+                "grant_type": ["urn:ietf:params:oauth:grant-type:token-exchange"],
+                "requested_token_type": [
+                    "urn:ietf:params:oauth:token-type:access_token"
+                ],
+                "scope": ["https://www.googleapis.com/auth/cloud-platform"],
+                "subject_token": ["azure-subject-token-1"],
+                "subject_token_type": ["urn:ietf:params:oauth:token-type:jwt"],
+            },
+        )
+
+    def test_workload_identity_credentials_automatically_refresh_expired_tokens(self):
+        settings = self._set_workload_identity_settings()
+        with settings[0], settings[1], settings[2], settings[3]:
+            credentials = gemini_service._workload_identity_credentials()
+
+        request = FakeAuthRequest()
+        credentials.refresh(request)
+        credentials.expiry = datetime.datetime.now() - datetime.timedelta(days=1)
+        headers = {}
+        credentials.before_request(
+            request,
+            "GET",
+            "https://aiplatform.googleapis.com/",
+            headers,
+        )
+
+        self.assertEqual(headers["authorization"], "Bearer google-access-token-2")
+        self.assertEqual(request.azure_token_count, 2)
+        self.assertEqual(request.sts_token_count, 2)
+
+    def test_workload_identity_rejects_failed_azure_token_acquisition(self):
+        settings = self._set_workload_identity_settings()
+        with settings[0], settings[1], settings[2], settings[3]:
+            credentials = gemini_service._workload_identity_credentials()
+
+        request = FakeAuthRequest(azure_status=401)
+        with self.assertRaises(RefreshError):
+            credentials.refresh(request)
+
+        self.assertEqual(request.azure_token_count, 0)
+        self.assertEqual(request.sts_token_count, 0)
+
+    def test_workload_identity_requires_all_platform_configuration(self):
+        setting_names = (
+            "GOOGLE_WORKLOAD_IDENTITY_PROVIDER",
+            "AZURE_WIF_RESOURCE",
+            "IDENTITY_ENDPOINT",
+            "IDENTITY_HEADER",
+        )
+        values = {
+            "GOOGLE_WORKLOAD_IDENTITY_PROVIDER": (
+                "//iam.googleapis.com/projects/893919416599/locations/global/"
+                "workloadIdentityPools/nyayamarga-azure-pool/providers/"
+                "nyayamarga-azure-provider"
+            ),
+            "AZURE_WIF_RESOURCE": "api://fd2ca099-fb69-4da9-bed3-889b9f79974d",
+            "IDENTITY_ENDPOINT": "http://localhost:42356/identity/token",
+            "IDENTITY_HEADER": "platform-header-value",
+        }
+        for missing_setting in setting_names:
+            with self.subTest(setting=missing_setting):
+                with (
+                    patch.object(
+                        gemini_service,
+                        "GOOGLE_WORKLOAD_IDENTITY_PROVIDER",
+                        values["GOOGLE_WORKLOAD_IDENTITY_PROVIDER"],
+                    ),
+                    patch.object(
+                        gemini_service,
+                        "AZURE_WIF_RESOURCE",
+                        values["AZURE_WIF_RESOURCE"],
+                    ),
+                    patch.object(
+                        gemini_service,
+                        "IDENTITY_ENDPOINT",
+                        values["IDENTITY_ENDPOINT"],
+                    ),
+                    patch.object(
+                        gemini_service,
+                        "IDENTITY_HEADER",
+                        values["IDENTITY_HEADER"],
+                    ),
+                    patch.object(gemini_service, missing_setting, ""),
+                ):
+                    with self.assertRaises(DefaultCredentialsError) as error:
+                        gemini_service._workload_identity_credentials()
+
+                self.assertIn(missing_setting, str(error.exception))
+
     def test_generate_content_uses_configured_model_and_closes_client(self):
         client = FakeClient(response=SimpleNamespace(output_text="Grounded answer."))
         create = client.interactions.create
@@ -228,12 +423,18 @@ class GeminiServiceTests(unittest.TestCase):
                 self.assertEqual(error.exception.status_code, 503)
                 self.assertIn(setting, error.exception.detail)
 
-    def test_agent_platform_client_uses_application_default_credentials(self):
+    def test_agent_platform_client_uses_workload_identity_credentials(self):
+        credentials = object()
         with (
             patch.object(gemini_service, "GEMINI_API_KEY", ""),
             patch.object(gemini_service, "GEMINI_API_PROVIDER", "agent_platform"),
             patch.object(gemini_service, "GOOGLE_CLOUD_PROJECT", "project-id"),
             patch.object(gemini_service, "GOOGLE_CLOUD_LOCATION", "asia-south1"),
+            patch.object(
+                gemini_service,
+                "_workload_identity_credentials",
+                return_value=credentials,
+            ),
             patch.object(gemini_service.genai, "Client") as create_client,
         ):
             gemini_service._client()
@@ -242,8 +443,21 @@ class GeminiServiceTests(unittest.TestCase):
         self.assertTrue(kwargs["enterprise"])
         self.assertEqual(kwargs["project"], "project-id")
         self.assertEqual(kwargs["location"], "asia-south1")
+        self.assertIs(kwargs["credentials"], credentials)
         self.assertEqual(kwargs["http_options"].api_version, "v1")
         self.assertNotIn("api_key", kwargs)
+
+    def test_developer_api_client_still_uses_api_key(self):
+        with (
+            patch.object(gemini_service, "GEMINI_API_KEY", "developer-api-key"),
+            patch.object(gemini_service, "GEMINI_API_PROVIDER", "developer"),
+            patch.object(gemini_service.genai, "Client") as create_client,
+        ):
+            gemini_service._client()
+
+        kwargs = create_client.call_args.kwargs
+        self.assertEqual(kwargs["api_key"], "developer-api-key")
+        self.assertNotIn("credentials", kwargs)
 
     def test_health_checks_model_access_without_generating_content(self):
         client = FakeClient()
@@ -346,6 +560,24 @@ class GeminiServiceTests(unittest.TestCase):
         self.assertEqual(error.exception.status_code, 503)
         self.assertIn("Application Default Credentials", error.exception.detail)
         self.assertNotIn("private credential detail", error.exception.detail)
+
+    def test_agent_platform_request_reports_workload_identity_refresh_failure(self):
+        with (
+            patch.object(gemini_service, "GEMINI_API_PROVIDER", "agent_platform"),
+            patch.object(
+                gemini_service,
+                "_generate_content",
+                side_effect=RefreshError("private token exchange detail"),
+            ),
+        ):
+            with self.assertRaises(HTTPException) as error:
+                asyncio.run(
+                    gemini_service.generate_gemini_text("system", "prompt")
+                )
+
+        self.assertEqual(error.exception.status_code, 503)
+        self.assertIn("could not be refreshed", error.exception.detail)
+        self.assertNotIn("private token exchange detail", error.exception.detail)
 
     def test_agent_platform_auth_errors_do_not_refer_to_api_keys(self):
         with patch.object(gemini_service, "GEMINI_API_PROVIDER", "agent_platform"):

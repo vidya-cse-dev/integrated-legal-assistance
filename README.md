@@ -177,13 +177,9 @@ legal advice.
 ### Production Gemini authentication
 
 The Gemini Enterprise Agent Platform client uses Google Application Default
-Credentials (ADC), plus `GOOGLE_CLOUD_PROJECT` and
-`GOOGLE_CLOUD_LOCATION`; it does not authenticate with `GEMINI_API_KEY`.
-Configure ADC for the Container App using an identity/federation credential
-file exposed only through a protected secret mount and set
-`GOOGLE_APPLICATION_CREDENTIALS` to that file path. Prefer workload identity
-federation; if a service-account key is unavoidable, keep it in the Azure secret
-store, grant least privilege, and rotate it. The Gemini Developer API uses
+Credentials are obtained with Google Workload Identity Federation from the
+Container App's system-assigned managed identity; no service-account key or
+credential file is needed. The Gemini Developer API continues to use
 `GEMINI_API_KEY`, but Google's supported-region list does not include Hong Kong,
 the physical location of Azure East Asia, so that provider is not suitable for
 the current backend region.
@@ -658,16 +654,22 @@ not required.
 
 The Gemini Developer API is not available from every deployment location. For
 the Gemini Enterprise Agent Platform, set `GEMINI_API_PROVIDER=agent_platform`,
-`GOOGLE_CLOUD_PROJECT`, and `GOOGLE_CLOUD_LOCATION=asia-south1`, and provide a
-standard Google Cloud project API key (not an Express Mode key) through the
-backend-only `GEMINI_API_KEY` environment variable. Store that key as an Azure
-Container App secret and use a `secretRef`; do not put it in source control or
-frontend settings. The
-`asia-south1` regional endpoint processes requests in India. The project needs
-billing, the Gemini Platform API, and the Agent Platform User role. Regional
-GenerateContent is used in this mode; the Interactions API requires a global,
-US, or EU endpoint and the global endpoint does not guarantee processing
-location or data residency.
+`GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION=asia-south1`, and
+`GOOGLE_WORKLOAD_IDENTITY_PROVIDER=//iam.googleapis.com/projects/893919416599/locations/global/workloadIdentityPools/nyayamarga-azure-pool/providers/nyayamarga-azure-provider`
+and `AZURE_WIF_RESOURCE=api://fd2ca099-fb69-4da9-bed3-889b9f79974d`. In Azure
+Container Apps, `IDENTITY_ENDPOINT` and `IDENTITY_HEADER` are supplied by the
+platform; do not set or copy these values into source control. Enable the
+Container App's system-assigned managed identity, configure the existing
+Google OIDC provider to trust it, and grant the federated principal access to
+Vertex AI in the target project. The backend creates a supported
+external-account credential configuration in memory and exchanges short-lived
+Azure tokens with Google STS; no `GOOGLE_APPLICATION_CREDENTIALS` file or
+`GEMINI_API_KEY` is used in this mode.
+The `asia-south1` regional endpoint processes requests in India. The project
+needs billing, the Gemini Platform API, and the Agent Platform User role.
+Regional GenerateContent is used in this mode; the Interactions API requires a
+global, US, or EU endpoint and the global endpoint does not guarantee
+processing location or data residency.
 
 The frontend reads `VITE_API_BASE_URL` through the public-user API helper. If
 the frontend and API are reverse-proxied at the same origin, leave it unset.

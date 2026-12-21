@@ -2,12 +2,14 @@ import asyncio
 import logging
 import os
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import httpx
 from dotenv import load_dotenv
 from fastapi import HTTPException
 from google import genai
-from google.auth.exceptions import DefaultCredentialsError
+from google.auth import identity_pool
+from google.auth.exceptions import DefaultCredentialsError, RefreshError
 from google.genai import errors, types
 
 logger = logging.getLogger(__name__)
@@ -20,9 +22,83 @@ GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
 GEMINI_API_PROVIDER = os.getenv("GEMINI_API_PROVIDER", "developer").strip().casefold()
 GOOGLE_CLOUD_PROJECT = os.getenv("GOOGLE_CLOUD_PROJECT", "").strip()
 GOOGLE_CLOUD_LOCATION = os.getenv("GOOGLE_CLOUD_LOCATION", "").strip()
+GOOGLE_WORKLOAD_IDENTITY_PROVIDER = os.getenv(
+    "GOOGLE_WORKLOAD_IDENTITY_PROVIDER",
+    "//iam.googleapis.com/projects/893919416599/locations/global/"
+    "workloadIdentityPools/nyayamarga-azure-pool/providers/"
+    "nyayamarga-azure-provider",
+).strip()
+AZURE_WIF_RESOURCE = os.getenv(
+    "AZURE_WIF_RESOURCE",
+    "api://fd2ca099-fb69-4da9-bed3-889b9f79974d",
+).strip()
+IDENTITY_ENDPOINT = os.getenv("IDENTITY_ENDPOINT", "").strip()
+IDENTITY_HEADER = os.getenv("IDENTITY_HEADER", "").strip()
 GEMINI_HTTP_TIMEOUT_MS = 120_000
 GEMINI_REQUEST_TIMEOUT_SECONDS = 120
 GEMINI_HEALTH_TIMEOUT_MS = 10_000
+
+
+def _workload_identity_credentials() -> identity_pool.Credentials:
+    required_settings = {
+        "GOOGLE_WORKLOAD_IDENTITY_PROVIDER": GOOGLE_WORKLOAD_IDENTITY_PROVIDER,
+        "AZURE_WIF_RESOURCE": AZURE_WIF_RESOURCE,
+        "IDENTITY_ENDPOINT": IDENTITY_ENDPOINT,
+        "IDENTITY_HEADER": IDENTITY_HEADER,
+    }
+    missing_settings = [
+        setting for setting, value in required_settings.items() if not value
+    ]
+    if missing_settings:
+        raise DefaultCredentialsError(
+            "Missing workload identity settings: "
+            + ", ".join(missing_settings)
+        )
+
+    endpoint = urlsplit(IDENTITY_ENDPOINT)
+    if endpoint.scheme not in {"http", "https"} or not endpoint.netloc:
+        raise DefaultCredentialsError(
+            "IDENTITY_ENDPOINT must be an HTTP(S) URL supplied by Azure Container Apps."
+        )
+
+    query = [
+        (key, value)
+        for key, value in parse_qsl(endpoint.query, keep_blank_values=True)
+        if key not in {"api-version", "resource"}
+    ]
+    query.extend(
+        (
+            ("api-version", "2019-08-01"),
+            ("resource", AZURE_WIF_RESOURCE),
+        )
+    )
+    identity_url = urlunsplit(
+        (
+            endpoint.scheme,
+            endpoint.netloc,
+            endpoint.path,
+            urlencode(query),
+            endpoint.fragment,
+        )
+    )
+    credential_config = {
+        "type": "external_account",
+        "audience": GOOGLE_WORKLOAD_IDENTITY_PROVIDER,
+        "subject_token_type": "urn:ietf:params:oauth:token-type:jwt",
+        "token_url": "https://sts.googleapis.com/v1/token",
+        "credential_source": {
+            "url": identity_url,
+            "headers": {"X-IDENTITY-HEADER": IDENTITY_HEADER},
+            "format": {
+                "type": "json",
+                "subject_token_field_name": "access_token",
+            },
+        },
+    }
+    return identity_pool.Credentials.from_info(
+        credential_config,
+        scopes=["https://www.googleapis.com/auth/cloud-platform"],
+    )
 
 
 def _client(*, timeout_ms: int = GEMINI_HTTP_TIMEOUT_MS) -> genai.Client:
@@ -78,6 +154,7 @@ def _client(*, timeout_ms: int = GEMINI_HTTP_TIMEOUT_MS) -> genai.Client:
             enterprise=True,
             project=GOOGLE_CLOUD_PROJECT,
             location=GOOGLE_CLOUD_LOCATION,
+            credentials=_workload_identity_credentials(),
             http_options=http_options,
         )
     return genai.Client(
@@ -221,6 +298,16 @@ async def generate_gemini_text(
                 "Application Default Credentials for the backend."
             ),
         ) from exc
+    except RefreshError as exc:
+        logger.warning("Google Cloud workload identity credentials could not refresh.")
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Gemini Agent Platform credentials could not be refreshed. Check "
+                "Azure managed identity, Google Workload Identity Federation, "
+                "and project IAM configuration."
+            ),
+        ) from exc
     except errors.APIError as exc:
         raise _api_error_to_http_exception(exc) from exc
     except httpx.TimeoutException as exc:
@@ -285,6 +372,16 @@ async def check_gemini_health() -> dict[str, str | bool]:
             "message": (
                 "Google Cloud Application Default Credentials are not "
                 "configured for Gemini Agent Platform."
+            ),
+        }
+    except RefreshError:
+        return {
+            "status": "unavailable",
+            "model": GEMINI_MODEL,
+            "model_available": False,
+            "message": (
+                "Google Cloud workload identity credentials could not be "
+                "refreshed for Gemini Agent Platform."
             ),
         }
     except (TimeoutError, errors.ContinuationInterruptedError, httpx.TimeoutException):

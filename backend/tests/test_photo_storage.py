@@ -1,0 +1,95 @@
+import os
+import unittest
+from unittest.mock import patch
+
+from azure.core.exceptions import ResourceNotFoundError
+
+from app.lawyer import photo_storage
+
+
+class LawyerPhotoStorageTests(unittest.TestCase):
+    def setUp(self):
+        photo_storage._get_container_client.cache_clear()
+
+    def tearDown(self):
+        photo_storage._get_container_client.cache_clear()
+
+    def test_blob_photo_upload_download_and_delete(self):
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    photo_storage.ACCOUNT_URL_ENV: (
+                        "https://photos.blob.core.windows.net"
+                    ),
+                    photo_storage.CONTAINER_ENV: "lawyer-photos",
+                },
+            ),
+            patch(
+                "app.lawyer.photo_storage.DefaultAzureCredential"
+            ) as credential,
+            patch(
+                "app.lawyer.photo_storage.BlobServiceClient"
+            ) as service,
+        ):
+            container_client = service.return_value.get_container_client.return_value
+            blob_client = container_client.get_blob_client.return_value
+            blob_client.download_blob.return_value.chunks.return_value = iter(
+                [b"photo"]
+            )
+
+            photo_storage.save_photo("portrait.png", b"photo", "image/png")
+            stream = photo_storage.get_photo_stream("portrait.png")
+            self.assertEqual(list(stream), [b"photo"])
+            photo_storage.delete_photo("portrait.png")
+
+        service.assert_called_once_with(
+            account_url="https://photos.blob.core.windows.net",
+            credential=credential.return_value,
+        )
+        container_client.get_blob_client.assert_called_with("portrait.png")
+        blob_client.upload_blob.assert_called_once()
+        upload = blob_client.upload_blob.call_args.kwargs
+        self.assertEqual(upload["content_settings"].content_type, "image/png")
+        self.assertFalse(upload["overwrite"])
+        container_client.delete_blob.assert_called_once_with("portrait.png")
+
+    def test_blob_photo_storage_requires_both_configuration_values(self):
+        with patch.dict(
+            os.environ,
+            {
+                photo_storage.ACCOUNT_URL_ENV: "https://photos.blob.core.windows.net",
+                photo_storage.CONTAINER_ENV: "",
+            },
+        ):
+            with self.assertRaisesRegex(RuntimeError, "must be configured"):
+                photo_storage.get_photo_stream("portrait.png")
+
+    def test_missing_blob_photo_returns_none(self):
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    photo_storage.ACCOUNT_URL_ENV: (
+                        "https://photos.blob.core.windows.net"
+                    ),
+                    photo_storage.CONTAINER_ENV: "lawyer-photos",
+                },
+            ),
+            patch("app.lawyer.photo_storage.DefaultAzureCredential"),
+            patch(
+                "app.lawyer.photo_storage.BlobServiceClient"
+            ) as service,
+        ):
+            blob_client = (
+                service.return_value.get_container_client.return_value
+                .get_blob_client.return_value
+            )
+            blob_client.download_blob.side_effect = ResourceNotFoundError(
+                "Photo does not exist."
+            )
+            self.assertIsNone(photo_storage.get_photo_stream("missing.png"))
+
+
+if __name__ == "__main__":
+    unittest.main()

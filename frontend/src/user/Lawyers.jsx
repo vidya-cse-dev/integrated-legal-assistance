@@ -14,6 +14,22 @@ import {
 import { rankLawyerProfiles } from './lawyerRanking.js'
 const avatarColors = ['blue', 'green', 'orange', 'pink', 'teal', 'purple']
 
+function LawyerAvatar({ lawyer, alt, className = '' }) {
+  const [imageFailed, setImageFailed] = useState(false)
+
+  return (
+    <div className={`lawyer-avatar ${lawyer.color} ${className}`.trim()}>
+      {lawyer.photo_url && !imageFailed ? (
+        <img
+          src={`${API_BASE}${lawyer.photo_url}`}
+          alt={alt}
+          onError={() => setImageFailed(true)}
+        />
+      ) : lawyer.initials}
+    </div>
+  )
+}
+
 function Lawyers() {
   const { t } = useTranslation()
   const [lawyers, setLawyers] = useState([])
@@ -306,15 +322,10 @@ function Lawyers() {
               {filteredLawyers.map((lawyer) => (
                 <article className="lawyer-card" key={lawyer.id}>
                   <div className="lawyer-card-top">
-                    <div className={`lawyer-avatar ${lawyer.color}`}>
-                      {lawyer.photo_url ? (
-                        <img
-                          src={`${API_BASE}${lawyer.photo_url}`}
-                          alt={t('directory.profilePhotoAlt', { name: lawyer.name })}
-                          onError={(event) => { event.currentTarget.hidden = true }}
-                        />
-                      ) : lawyer.initials}
-                    </div>
+                    <LawyerAvatar
+                      lawyer={lawyer}
+                      alt={t('directory.profilePhotoAlt', { name: lawyer.name })}
+                    />
                     <span className="lawyer-rank-badge">
                       {t('directory.rankPosition', { rank: lawyer.performance_rank })}
                     </span>
@@ -466,17 +477,11 @@ function Lawyers() {
               ×
             </button>
 
-            <div
-              className={`lawyer-avatar modal-avatar ${selectedLawyer.color}`}
-            >
-              {selectedLawyer.photo_url ? (
-                <img
-                  src={`${API_BASE}${selectedLawyer.photo_url}`}
-                  alt={t('directory.profilePhotoAlt', { name: selectedLawyer.name })}
-                  onError={(event) => { event.currentTarget.hidden = true }}
-                />
-              ) : selectedLawyer.initials}
-            </div>
+            <LawyerAvatar
+              lawyer={selectedLawyer}
+              className="modal-avatar"
+              alt={t('directory.profilePhotoAlt', { name: selectedLawyer.name })}
+            />
 
 
             <h2 id="profile-title">{selectedLawyer.name}</h2>

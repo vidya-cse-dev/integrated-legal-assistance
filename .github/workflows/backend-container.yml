@@ -6,7 +6,10 @@ on:
       - main
       - frontend-deploy-fix
     paths:
+      - .dockerignore
       - backend/**
+      - datasets/court/court_admin_historical_case_dataset.csv
+      - datasets/processed/lawyer_ml/model_evaluation_report.json
       - .github/workflows/backend-container.yml
   workflow_dispatch:
 
@@ -33,6 +36,11 @@ jobs:
         run: |
           python -m pip install fastapi==0.162.0 httpx "google-genai>=2.0,<3" python-dotenv==1.2.4
           python -m unittest discover -s tests -p test_gemini_service.py
+      - name: Test lawyer photo storage
+        working-directory: backend
+        run: |
+          python -m pip install "azure-identity>=1.21,<2" "azure-storage-blob>=12.23,<13"
+          python -m unittest discover -s tests -p test_photo_storage.py
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -41,7 +49,7 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
         with:
-          context: backend
+          context: .
           file: backend/Dockerfile
           platforms: linux/amd64
           push: true
@@ -64,6 +72,7 @@ jobs:
             --env CORS_ORIGINS=http://localhost:5173 \
             "$IMAGE")
           trap 'docker logs "$container_id"; docker rm -f "$container_id" >/dev/null 2>&1 || true' EXIT
+          docker exec "$container_id" python -c 'from app.lawyer.profile_routes import HISTORICAL_CASE_DATASET_PATH, get_historical_case_examples_for_specialization; from app.lawyer.analytics import CASE_DATASET_PATH, MODEL_EVALUATION_PATH, get_model_evaluation, get_overview; from app.admin.dataset_routes import DEMO_COURT_DATASET; from app.lawyer.photo_storage import get_photo_stream; assert HISTORICAL_CASE_DATASET_PATH.is_file(); assert CASE_DATASET_PATH.is_file(); assert MODEL_EVALUATION_PATH.is_file(); assert DEMO_COURT_DATASET.is_file(); assert get_historical_case_examples_for_specialization("criminal law")["count"] > 0; assert get_overview()["total_cases"] > 0; assert get_model_evaluation()["training_status"]; assert get_photo_stream("smoke-test-missing-photo.webp") is None'
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:8000/health; then
               exit 0

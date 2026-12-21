@@ -1,0 +1,13 @@
+**
+!backend/
+!backend/requirements.txt
+!backend/app/
+!backend/app/**
+!backend/reports/
+!backend/reports/**
+!datasets/
+!datasets/court/
+!datasets/court/court_admin_historical_case_dataset.csv
+!datasets/processed/
+!datasets/processed/lawyer_ml/
+!datasets/processed/lawyer_ml/model_evaluation_report.json

@@ -5,7 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY requirements.txt .
+COPY backend/requirements.txt /app/backend/requirements.txt
 
 RUN apt-get update \
     && apt-get install --no-install-recommends -y libgomp1 \
@@ -16,9 +16,16 @@ RUN pip install --no-cache-dir \
     --index-url https://download.pytorch.org/whl/cpu \
     torch
 
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r /app/backend/requirements.txt
 
-COPY . .
+COPY backend/ /app/backend/
+COPY datasets/court/court_admin_historical_case_dataset.csv /app/datasets/court/
+COPY datasets/processed/lawyer_ml/model_evaluation_report.json /app/datasets/processed/lawyer_ml/
+
+RUN ln -s /app/backend/app /app/app \
+    && mkdir -p /app/uploads/datasets /app/private_storage/lawyer_photos
+
+WORKDIR /app/backend
 
 EXPOSE 8000
 

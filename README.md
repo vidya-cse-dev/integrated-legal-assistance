@@ -298,10 +298,16 @@ and a stored-photo filename. Administrators link active, non-demo directory
 records to lawyer accounts in the admin dashboard; a linked lawyer can then
 edit the directory details and upload or remove a JPEG, PNG, or WebP portrait
 up to 5 MB. Lawyer accounts can also create their own directory profile by
-saving their professional profile after registration. Photo files are stored under the repository's non-public
-`private_storage/lawyer_photos` directory and served through the public
-lawyer-photo endpoint. The public directory and legal-query
-recommendations return the photo URL when a profile has one.
+saving their professional profile after registration. Locally, photo files are
+stored under the repository's non-public `private_storage/lawyer_photos`
+directory. For Azure Container Apps, configure
+`LAWYER_PHOTO_STORAGE_ACCOUNT_URL` and `LAWYER_PHOTO_STORAGE_CONTAINER` for a
+private Blob container, then grant the app's managed identity the
+`Storage Blob Data Contributor` role on that container. The API uses the
+managed identity; do not put storage keys in application settings. The public
+lawyer-photo endpoint streams images from the configured store, and the public
+directory and legal-query recommendations return the photo URL when a profile
+has one.
 
 The local seeded lawyer profiles use unique 256x256 AI-generated demo portraits
 from [Generated Photos](https://generated.photos). The portraits are fictional

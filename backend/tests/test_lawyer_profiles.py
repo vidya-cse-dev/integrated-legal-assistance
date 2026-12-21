@@ -35,7 +35,7 @@ from app.models.dataset_upload import DatasetUpload
 from app.models.uploaded_case_status import UploadedCaseStatus
 from app.scripts.migrate_lawyer_feedback import migrate_lawyer_feedback
 from app.user.auth_routes import create_token
-from app.lawyer import case_import, profile_routes
+from app.lawyer import case_import, photo_storage, profile_routes
 
 
 class LawyerProfileTests(unittest.TestCase):
@@ -153,7 +153,7 @@ class LawyerProfileTests(unittest.TestCase):
         self.photo_dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.photo_dir.cleanup)
         self.photo_dir_patch = patch.object(
-            profile_routes, "PHOTO_DIR", Path(self.photo_dir.name)
+            photo_storage, "PHOTO_DIR", Path(self.photo_dir.name)
         )
         self.photo_dir_patch.start()
         self.addCleanup(self.photo_dir_patch.stop)
@@ -250,6 +250,20 @@ class LawyerProfileTests(unittest.TestCase):
         public_photo = self.client.get("/api/v1/lawyers/10/photo")
         self.assertEqual(public_photo.status_code, 200)
         self.assertEqual(public_photo.content, b"\x89PNG\r\n\x1a\nphoto-bytes")
+        self.assertTrue(public_photo.headers["content-type"].startswith("image/png"))
+
+        with patch.object(
+            profile_routes,
+            "get_photo_stream",
+            return_value=iter([b"\x89PNG\r\n\x1a\n", b"cloud-photo"]),
+        ):
+            blob_photo = self.client.get("/api/v1/lawyers/10/photo")
+        self.assertEqual(blob_photo.status_code, 200)
+        self.assertEqual(blob_photo.content, b"\x89PNG\r\n\x1a\ncloud-photo")
+        self.assertTrue(blob_photo.headers["content-type"].startswith("image/png"))
+        with patch.object(profile_routes, "get_photo_stream", return_value=None):
+            missing_photo = self.client.get("/api/v1/lawyers/10/photo")
+        self.assertEqual(missing_photo.status_code, 404)
 
         directory = self.client.get("/api/v1/lawyers/directory")
         self.assertEqual(directory.status_code, 200)
@@ -380,7 +394,7 @@ class LawyerProfileTests(unittest.TestCase):
         )
         self.assertNotIn(12, {profile["id"] for profile in directory.json()["lawyers"]})
 
-        sample_photo = Path(profile_routes.PHOTO_DIR) / "generated-test.webp"
+        sample_photo = photo_storage.PHOTO_DIR / "generated-test.webp"
         sample_photo.parent.mkdir(parents=True, exist_ok=True)
         sample_photo.write_bytes(b"RIFF\x00\x00\x00\x00WEBP")
         sample_id = self.session.execute(

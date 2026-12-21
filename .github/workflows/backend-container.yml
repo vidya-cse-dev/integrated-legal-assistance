@@ -26,6 +26,11 @@ jobs:
         with:
           python-version: "3.12"
       - uses: actions/cache@v4
+        id: public-legal-model-cache
+        with:
+          path: ~/.cache/huggingface/hub
+          key: public-legal-model-${{ hashFiles('backend/app/user/public_user_legal_retrieval.py') }}
+      - uses: actions/cache@v4
         id: public-legal-index-cache
         with:
           path: datasets/processed/public_user/kanoongpt-2076bfec32606be71d5d86d5964678b9ee5fac9a/documents.sqlite3
@@ -42,6 +47,9 @@ jobs:
           mkdir -p datasets/processed/public_user/kanoongpt-2076bfec32606be71d5d86d5964678b9ee5fac9a
           cp "$RUNNER_TEMP/public-user-index/kanoongpt-2076bfec32606be71d5d86d5964678b9ee5fac9a/documents.sqlite3" \
             datasets/processed/public_user/kanoongpt-2076bfec32606be71d5d86d5964678b9ee5fac9a/documents.sqlite3
+      - name: Prepare pinned public legal embedding model
+        run: |
+          python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2', revision='1110a243fdf4706b3f48f1d95db1a4f5529b4d41', device='cpu')"
       - name: Verify public legal retrieval assets
         run: |
           PYTHONPATH=backend python -c 'from app.user.public_user_legal_retrieval import load_retrieval_resources, retrieve_legal_documents; index, _, _ = load_retrieval_resources(); assert index.ntotal == 35845; results = retrieve_legal_documents("What remedies are available for breach of contract?"); assert results, "Legal retrieval returned no matching documents"; print(f"Verified retrieval over {index.ntotal} legal documents.")'

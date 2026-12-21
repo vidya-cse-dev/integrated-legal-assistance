@@ -92,7 +92,34 @@ jobs:
             --env CORS_ORIGINS=http://localhost:5173 \
             "$IMAGE")
           trap 'docker logs "$container_id"; docker rm -f "$container_id" >/dev/null 2>&1 || true' EXIT
-          docker exec "$container_id" python -c 'from app.lawyer.profile_routes import HISTORICAL_CASE_DATASET_PATH, get_historical_case_examples_for_specialization; from app.lawyer.analytics import CASE_DATASET_PATH, MODEL_EVALUATION_PATH, get_model_evaluation, get_overview; from app.admin.dataset_routes import DEMO_COURT_DATASET; from app.lawyer.photo_storage import get_photo_stream; from app.user.public_user_legal_retrieval import load_retrieval_resources, retrieve_legal_documents; assert HISTORICAL_CASE_DATASET_PATH.is_file(); assert CASE_DATASET_PATH.is_file(); assert MODEL_EVALUATION_PATH.is_file(); assert DEMO_COURT_DATASET.is_file(); assert get_historical_case_examples_for_specialization("criminal law")["count"] > 0; assert get_overview()["total_cases"] > 0; assert get_model_evaluation()["training_status"]; assert get_photo_stream("smoke-test-missing-photo.webp") is None; index, _, _ = load_retrieval_resources(); assert index.ntotal == 35845; assert retrieve_legal_documents("What remedies are available for breach of contract?")'
+          docker exec "$container_id" python -c '
+          from app.lawyer.profile_routes import HISTORICAL_CASE_DATASET_PATH, get_historical_case_examples_for_specialization
+          from app.lawyer.analytics import CASE_DATASET_PATH, MODEL_EVALUATION_PATH, get_model_evaluation, get_overview
+          from app.lawyer.ml.predict import predict_case_category, predict_case_duration
+          from app.admin.dataset_routes import DEMO_COURT_DATASET
+          from app.lawyer.photo_storage import get_photo_stream
+          from app.user.legal_query_classifier import load_classifier
+          from app.user.public_user_intent import classify_user_intent
+          from app.user.public_user_legal_retrieval import load_retrieval_resources, retrieve_legal_documents
+          assert HISTORICAL_CASE_DATASET_PATH.is_file()
+          assert CASE_DATASET_PATH.is_file()
+          assert MODEL_EVALUATION_PATH.is_file()
+          assert DEMO_COURT_DATASET.is_file()
+          assert get_historical_case_examples_for_specialization("criminal law")["count"] > 0
+          assert get_overview()["total_cases"] > 0
+          assert get_model_evaluation()["training_status"]
+          assert get_photo_stream("smoke-test-missing-photo.webp") is None
+          duration = predict_case_duration({"filing_date": "2024-01-15"})
+          assert duration["unit"] == "days" and duration["estimated_duration_days"] >= 0
+          category = predict_case_category({"case_complexity": "moderate", "court_level": "district", "jurisdiction": "Delhi", "court_type": "district"})
+          assert category["predicted_category"] and isinstance(category["prediction_ready"], bool)
+          classifier = load_classifier()
+          assert classifier.predict_proba(["A novel question about a civil proceeding."]).shape[0] == 1
+          assert classify_user_intent("I need help finding a lawyer for a property matter.")["intent"]
+          index, _, _ = load_retrieval_resources()
+          assert index.ntotal == 35845
+          assert retrieve_legal_documents("What remedies are available for breach of contract?")
+          '
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:8000/health; then
               exit 0

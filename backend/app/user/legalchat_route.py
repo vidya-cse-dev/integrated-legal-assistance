@@ -22,6 +22,7 @@ from app.user.legal_language_support import (
 )
 from app.user.gemini_service import (
     GEMINI_MODEL,
+    _sanitize_api_error_message,
     check_gemini_health,
     generate_gemini_text,
 )
@@ -531,9 +532,18 @@ async def legal_chat(
         raise
     except Exception as exc:
         db.rollback()
+        diagnostic = _sanitize_api_error_message(
+            str(exc),
+            sensitive_values=(
+                question,
+                *(turn.content for turn in data.history),
+            ),
+        )
         logger.error(
-            "Public legal chat processing failed (%s).",
+            "Public legal chat processing failed (%s.%s): %s",
+            type(exc).__module__,
             type(exc).__name__,
+            diagnostic,
         )
         raise HTTPException(
             status_code=500,

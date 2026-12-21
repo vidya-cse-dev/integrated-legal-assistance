@@ -21,7 +21,7 @@ os.environ.update(
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-from app.user import legal_language_support, legalchat_route
+from app.user import gemini_service, legal_language_support, legalchat_route
 
 
 class FakeDatabase:
@@ -620,6 +620,54 @@ class PublicUserLegalChatTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 503)
         self.assertNotIn("private connection details", response.text)
+
+    def test_unexpected_chat_errors_log_safe_diagnostics(self):
+        question = "my private legal question"
+        api_key = "private-api-key"
+        identity_header = "private-identity-header"
+        access_token = "ya29.private-access-token"
+        credential = "private-credential"
+
+        class BadRequestError(Exception):
+            pass
+
+        generate = AsyncMock(
+            side_effect=BadRequestError(
+                f"Bad request for {question}; key={api_key}; "
+                f"Authorization: Bearer {access_token}; "
+                f"X-IDENTITY-HEADER: {identity_header}; "
+                f"credentials={credential}"
+            )
+        )
+        with (
+            patch.object(legalchat_route, "retrieve_legal_documents", return_value=[]),
+            patch.object(
+                legalchat_route,
+                "translate_legal_question_to_english",
+                new=AsyncMock(side_effect=lambda text, _language: text),
+            ),
+            patch.object(legalchat_route, "generate_gemini_text", generate),
+            patch.object(gemini_service, "GEMINI_API_KEY", api_key),
+            patch.object(gemini_service, "IDENTITY_HEADER", identity_header),
+            self.assertLogs(legalchat_route.logger, level="ERROR") as captured,
+            create_client() as client,
+        ):
+            response = client.post(
+                "/api/v1/legal-chat",
+                json={"question": question, "language": "English"},
+            )
+
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(
+            response.json()["detail"],
+            "The legal assistance service could not complete this request.",
+        )
+        diagnostic = "\n".join(captured.output)
+        self.assertIn("BadRequestError", diagnostic)
+        self.assertIn("Bad request for [REDACTED]", diagnostic)
+        for secret in (question, api_key, identity_header, access_token, credential):
+            self.assertNotIn(secret, diagnostic)
+        self.assertNotIn("Authorization: Bearer", diagnostic)
 
     def test_unusable_selected_language_translation_returns_an_error(self):
         with (

@@ -278,9 +278,13 @@ def _generate_content(
         client.close()
 
 
-def _sanitize_api_error_message(message: str | None) -> str:
+def _sanitize_api_error_message(
+    message: str | None,
+    *,
+    sensitive_values: tuple[str, ...] = (),
+) -> str:
     sanitized = (message or "No provider message").replace("\r", " ").replace("\n", " ")
-    for secret in (GEMINI_API_KEY, IDENTITY_HEADER):
+    for secret in (GEMINI_API_KEY, IDENTITY_HEADER, *sensitive_values):
         if secret:
             sanitized = sanitized.replace(secret, "[REDACTED]")
 

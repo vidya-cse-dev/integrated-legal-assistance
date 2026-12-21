@@ -349,6 +349,55 @@ class GeminiServiceTests(unittest.TestCase):
                 self.assertNotIn("provider detail", error.exception.detail)
                 self.assertTrue(client.closed)
 
+    def test_api_auth_errors_log_sanitized_provider_message(self):
+        api_key = "private-api-key"
+        access_token = "ya29.private-access-token"
+        identity_header = "private-identity-header"
+        credential_value = "private-credential-value"
+        provider_message = (
+            f"Permission denied for {api_key}\r\n"
+            f"Authorization: Bearer {access_token}; "
+            f"X-IDENTITY-HEADER: {identity_header}; "
+            f"access_token={access_token}; "
+            f"credentials={credential_value}; "
+            + "provider diagnostic " * 60
+        )
+        for status_code in (401, 403):
+            with self.subTest(status_code=status_code):
+                api_error = errors.APIError(
+                    status_code,
+                    {"error": {"message": provider_message}},
+                )
+                with (
+                    patch.object(gemini_service, "GEMINI_API_KEY", api_key),
+                    patch.object(gemini_service, "IDENTITY_HEADER", identity_header),
+                    patch.object(
+                        gemini_service,
+                        "GEMINI_API_PROVIDER",
+                        "agent_platform",
+                    ),
+                    self.assertLogs(gemini_service.logger, level="WARNING") as captured,
+                ):
+                    response = gemini_service._api_error_to_http_exception(api_error)
+
+                log = captured.output[0]
+                prefix = (
+                    f"Gemini API request failed with HTTP status {status_code}: "
+                )
+                self.assertTrue(log.startswith(f"WARNING:{gemini_service.logger.name}:{prefix}"))
+                logged_message = log.split(prefix, 1)[1]
+                self.assertIn("Permission denied for [REDACTED]", logged_message)
+                self.assertNotIn(api_key, logged_message)
+                self.assertNotIn(access_token, logged_message)
+                self.assertNotIn(identity_header, logged_message)
+                self.assertNotIn(credential_value, logged_message)
+                self.assertNotIn("Authorization: Bearer", logged_message)
+                self.assertNotIn("\r", logged_message)
+                self.assertNotIn("\n", logged_message)
+                self.assertLessEqual(len(logged_message), 500)
+                self.assertEqual(response.status_code, 503)
+                self.assertIn("IAM permissions", response.detail)
+
     def test_network_and_timeout_errors_are_handled(self):
         cases = (
             (httpx.ConnectError("private connection detail"), 503),

@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import os
+import re
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -167,7 +168,12 @@ def _client(*, timeout_ms: int = GEMINI_HTTP_TIMEOUT_MS) -> genai.Client:
 
 
 def _api_error_to_http_exception(exc: errors.APIError) -> HTTPException:
-    logger.warning("Gemini API request failed with HTTP status %s.", exc.code)
+    message = _sanitize_api_error_message(exc.message)
+    logger.warning(
+        "Gemini API request failed with HTTP status %s: %s",
+        exc.code,
+        message,
+    )
     if (
         exc.code == 400
         and "user location is not supported" in (exc.message or "").casefold()
@@ -270,6 +276,40 @@ def _generate_content(
         return answer.strip()
     finally:
         client.close()
+
+
+def _sanitize_api_error_message(message: str | None) -> str:
+    sanitized = (message or "No provider message").replace("\r", " ").replace("\n", " ")
+    for secret in (GEMINI_API_KEY, IDENTITY_HEADER):
+        if secret:
+            sanitized = sanitized.replace(secret, "[REDACTED]")
+
+    sanitized = re.sub(
+        r"""(?i)(authorization(?:\s+header)?|x-identity-header)\s*["']?\s*[:=]\s*["']?(?:bearer|basic)\s+[^"'\s,;}]+""",
+        r"\1: [REDACTED]",
+        sanitized,
+    )
+    sanitized = re.sub(
+        r"""(?i)(authorization(?:\s+header)?|x-identity-header)\s*["']?\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^,;}]+)""",
+        r"\1: [REDACTED]",
+        sanitized,
+    )
+    sanitized = re.sub(
+        r"""(?i)\b([a-z_-]*token)\b(["']?\s*[:=]\s*["']?)[^"'\s,;}]+""",
+        r"\1\2[REDACTED]",
+        sanitized,
+    )
+    sanitized = re.sub(
+        r"""(?i)\b(credentials?|private[_ -]?key|client[_ -]?secret)\b(["']?\s*[:=]\s*["']?)[^"'\s,;}]+""",
+        r"\1\2[REDACTED]",
+        sanitized,
+    )
+    sanitized = re.sub(
+        r"\b(?:eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|ya29\.[A-Za-z0-9._~-]+)\b",
+        "[REDACTED]",
+        sanitized,
+    )
+    return sanitized[:500]
 
 
 async def generate_gemini_text(
@@ -408,10 +448,7 @@ def _check_model_access() -> None:
     try:
         client.models.get(model=GEMINI_MODEL)
     except errors.APIError as exc:
-        message = exc.message or "No provider message"
-        message = message.replace("\r", " ").replace("\n", " ")
-        if GEMINI_API_KEY:
-            message = message.replace(GEMINI_API_KEY, "[REDACTED]")
+        message = _sanitize_api_error_message(exc.message)
         logger.warning(
             "Gemini model access check failed with HTTP status %s: %s",
             exc.code,

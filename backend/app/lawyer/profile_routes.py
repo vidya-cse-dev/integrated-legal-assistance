@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import jwt
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import inspect, text
@@ -28,12 +28,16 @@ from app.lawyer.case_import import (
     save_lawyer_case_dataset,
 )
 from app.lawyer.photo_utils import get_photo_attribution
+from app.lawyer.photo_storage import (
+    delete_photo,
+    get_photo_stream,
+    save_photo,
+)
 from app.services.audit import record_audit
 from app.user.auth_routes import JWT_ALGORITHM, bearer_scheme, get_jwt_secret
 
 router = APIRouter(prefix="/api/v1/lawyer", tags=["Lawyer Profile"])
 public_photo_router = APIRouter(prefix="/api/v1/lawyers", tags=["Lawyer Profiles"])
-PHOTO_DIR = Path(__file__).resolve().parents[3] / "private_storage" / "lawyer_photos"
 MAX_PHOTO_BYTES = 5 * 1024 * 1024
 PHOTO_FORMATS = {
     "image/jpeg": (".jpg", lambda data: data.startswith(b"\xff\xd8\xff")),
@@ -660,8 +664,7 @@ def upload_lawyer_photo(
         {"lawyer_id": identity["lawyer_id"]},
     ).scalar_one_or_none()
     filename = f"{uuid4().hex}{extension}"
-    PHOTO_DIR.mkdir(parents=True, exist_ok=True)
-    (PHOTO_DIR / filename).write_bytes(image)
+    save_photo(filename, image, content_type)
     try:
         db.execute(
             text("UPDATE lawyers SET profile_photo_filename = :filename WHERE id = :lawyer_id"),
@@ -669,12 +672,12 @@ def upload_lawyer_photo(
         )
         db.commit()
     except Exception:
-        (PHOTO_DIR / filename).unlink(missing_ok=True)
+        delete_photo(filename)
         db.rollback()
         raise
 
     if previous and Path(previous).name == previous:
-        (PHOTO_DIR / previous).unlink(missing_ok=True)
+        delete_photo(previous)
     return {
         "photo_url": f"/api/v1/lawyers/{identity['lawyer_id']}/photo",
         "photo_attribution": get_photo_attribution(filename),
@@ -698,7 +701,7 @@ def delete_lawyer_photo(
     )
     db.commit()
     if previous and Path(previous).name == previous:
-        (PHOTO_DIR / previous).unlink(missing_ok=True)
+        delete_photo(previous)
     return {"message": "Profile photo removed."}
 
 
@@ -726,15 +729,17 @@ def get_public_lawyer_photo(lawyer_id: int, db: Session = Depends(get_db)):
     ).scalar_one_or_none()
     if not filename or Path(filename).name != filename:
         raise HTTPException(status_code=404, detail="Lawyer photo was not found.")
-    photo_path = PHOTO_DIR / filename
-    if not photo_path.is_file():
+    photo = get_photo_stream(filename)
+    if photo is None:
         raise HTTPException(status_code=404, detail="Lawyer photo was not found.")
     media_type = next(
         (content_type for content_type, (extension, _) in PHOTO_FORMATS.items()
-         if photo_path.suffix == extension),
+         if Path(filename).suffix == extension),
         "application/octet-stream",
     )
-    return FileResponse(photo_path, media_type=media_type)
+    if isinstance(photo, Path):
+        return FileResponse(photo, media_type=media_type)
+    return StreamingResponse(photo, media_type=media_type)
 
 
 @public_photo_router.get("/directory")

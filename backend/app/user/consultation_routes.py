@@ -26,7 +26,7 @@ bearer_scheme = HTTPBearer()
 
 
 class ConsultationRequest(BaseModel):
-    lawyer_id: int | None = Field(default=None, gt=0)
+    lawyer_id: int = Field(gt=0)
     subject: str = Field(min_length=1, max_length=200)
     description: str = Field(min_length=1)
     contact_name: str = Field(min_length=2, max_length=150)

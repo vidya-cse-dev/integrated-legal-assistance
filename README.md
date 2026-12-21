@@ -163,6 +163,27 @@ context. These shared records are not verified cases handled by that lawyer.
 Duration predictions use resolved rows with valid dates. Approved Court-linked
 cases are not mixed into this model data.
 
+### Public legal document retrieval
+
+The public-user legal retrieval service uses a pinned KanoonGPT corpus revision
+and a pinned CPU sentence-embedding model. The backend container workflow
+builds and caches the processed SQLite document store, packages it with the
+FAISS index, and downloads the pinned model into the image so retrieval works
+without runtime model downloads. The image smoke test performs an actual
+retrieval query. The corpus does not provide verified official-source URLs, so
+retrieved material is informational and is not an authoritative citation or
+legal advice.
+
+### Production Gemini authentication
+
+The Gemini Enterprise Agent Platform client uses Google Application Default
+Credentials are obtained with Google Workload Identity Federation from the
+Container App's system-assigned managed identity; no service-account key or
+credential file is needed. The Gemini Developer API continues to use
+`GEMINI_API_KEY`, but Google's supported-region list does not include Hong Kong,
+the physical location of Azure East Asia, so that provider is not suitable for
+the current backend region.
+
 Lawyers can add self-reported cases in My Cases manually or by importing CSV,
 XLS, or XLSX files (up to 50 MB). Imports use the court dataset field mapping
 and validation flow and link each case to the authenticated lawyer. Uploaded
@@ -298,10 +319,20 @@ and a stored-photo filename. Administrators link active, non-demo directory
 records to lawyer accounts in the admin dashboard; a linked lawyer can then
 edit the directory details and upload or remove a JPEG, PNG, or WebP portrait
 up to 5 MB. Lawyer accounts can also create their own directory profile by
-saving their professional profile after registration. Photo files are stored under the repository's non-public
-`private_storage/lawyer_photos` directory and served through the public
-lawyer-photo endpoint. The public directory and legal-query
-recommendations return the photo URL when a profile has one.
+saving their professional profile after registration. Locally, photo files are
+stored under the repository's non-public `private_storage/lawyer_photos`
+directory. For Azure Container Apps, configure
+`LAWYER_PHOTO_STORAGE_ACCOUNT_URL` and `LAWYER_PHOTO_STORAGE_CONTAINER` for a
+private Blob container, set `LAWYER_PHOTO_STORAGE_AUTH=managed_identity`, and
+assign the Container App's system identity `Storage Blob Data Contributor`
+access scoped to that container. This avoids a storage key or SAS secret. The
+legacy `LAWYER_PHOTO_STORAGE_AUTH=sas` mode remains supported for deployments
+without managed identity; in that case, keep a container-scoped SAS in an Azure
+Container App secret and rotate it before expiry. Never put storage keys or SAS
+values in source control, plain application settings, or frontend code. The public
+lawyer-photo endpoint streams images from the configured store, and the public
+directory and legal-query recommendations return the photo URL when a profile
+has one.
 
 The local seeded lawyer profiles use unique 256x256 AI-generated demo portraits
 from [Generated Photos](https://generated.photos). The portraits are fictional
@@ -610,6 +641,7 @@ backend environment:
 ```text
 GEMINI_API_KEY=your_gemini_api_key_here
 GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_API_PROVIDER=developer
 ```
 
 `gemini-3.5-flash-lite` is listed in Google's public Gemini API model catalog
@@ -619,6 +651,25 @@ the FastAPI host. Access can still depend on the API key's project, region and
 quota. Keep the key out of source control and frontend settings; restart
 FastAPI after changing backend environment variables. A local model server is
 not required.
+
+The Gemini Developer API is not available from every deployment location. For
+the Gemini Enterprise Agent Platform, set `GEMINI_API_PROVIDER=agent_platform`,
+`GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION=asia-south1`, and
+`GOOGLE_WORKLOAD_IDENTITY_PROVIDER=//iam.googleapis.com/projects/893919416599/locations/global/workloadIdentityPools/nyayamarga-azure-pool/providers/nyayamarga-azure-provider`
+and `AZURE_WIF_RESOURCE=api://fd2ca099-fb69-4da9-bed3-889b9f79974d`. In Azure
+Container Apps, `IDENTITY_ENDPOINT` and `IDENTITY_HEADER` are supplied by the
+platform; do not set or copy these values into source control. Enable the
+Container App's system-assigned managed identity, configure the existing
+Google OIDC provider to trust it, and grant the federated principal access to
+Vertex AI in the target project. The backend creates a supported
+external-account credential configuration in memory and exchanges short-lived
+Azure tokens with Google STS; no `GOOGLE_APPLICATION_CREDENTIALS` file or
+`GEMINI_API_KEY` is used in this mode.
+The `asia-south1` regional endpoint processes requests in India. The project
+needs billing, the Gemini Platform API, and the Agent Platform User role.
+Regional GenerateContent is used in this mode; the Interactions API requires a
+global, US, or EU endpoint and the global endpoint does not guarantee
+processing location or data residency.
 
 The frontend reads `VITE_API_BASE_URL` through the public-user API helper. If
 the frontend and API are reverse-proxied at the same origin, leave it unset.

@@ -302,9 +302,11 @@ saving their professional profile after registration. Locally, photo files are
 stored under the repository's non-public `private_storage/lawyer_photos`
 directory. For Azure Container Apps, configure
 `LAWYER_PHOTO_STORAGE_ACCOUNT_URL` and `LAWYER_PHOTO_STORAGE_CONTAINER` for a
-private Blob container, then grant the app's managed identity the
-`Storage Blob Data Contributor` role on that container. The API uses the
-managed identity; do not put storage keys in application settings. The public
+private Blob container and set `LAWYER_PHOTO_STORAGE_SAS_TOKEN` from a
+container-scoped SAS stored as an Azure Container App secret and referenced
+with `secretRef`. Restrict the SAS to read, create, write, and delete, and
+rotate it before its expiry; do not put storage keys or SAS values in source
+control, plain application settings, or frontend code. The public
 lawyer-photo endpoint streams images from the configured store, and the public
 directory and legal-query recommendations return the photo URL when a profile
 has one.

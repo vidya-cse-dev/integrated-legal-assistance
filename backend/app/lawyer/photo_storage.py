@@ -4,28 +4,31 @@ from pathlib import Path
 from typing import Iterator
 
 from azure.core.exceptions import ResourceNotFoundError
-from azure.identity import DefaultAzureCredential
+from azure.core.credentials import AzureSasCredential
 from azure.storage.blob import BlobServiceClient, ContentSettings, ContainerClient
 
 PHOTO_DIR = Path(__file__).resolve().parents[3] / "private_storage" / "lawyer_photos"
 ACCOUNT_URL_ENV = "LAWYER_PHOTO_STORAGE_ACCOUNT_URL"
 CONTAINER_ENV = "LAWYER_PHOTO_STORAGE_CONTAINER"
+SAS_TOKEN_ENV = "LAWYER_PHOTO_STORAGE_SAS_TOKEN"
 
 
 @lru_cache(maxsize=1)
 def _get_container_client() -> ContainerClient | None:
     account_url = os.getenv(ACCOUNT_URL_ENV)
     container_name = os.getenv(CONTAINER_ENV)
-    if not account_url and not container_name:
+    sas_token = os.getenv(SAS_TOKEN_ENV)
+    if not account_url and not container_name and not sas_token:
         return None
-    if not account_url or not container_name:
+    if not account_url or not container_name or not sas_token:
         raise RuntimeError(
-            f"Both {ACCOUNT_URL_ENV} and {CONTAINER_ENV} must be configured."
+            f"{ACCOUNT_URL_ENV}, {CONTAINER_ENV}, and {SAS_TOKEN_ENV} "
+            "must all be configured."
         )
 
     service = BlobServiceClient(
         account_url=account_url,
-        credential=DefaultAzureCredential(),
+        credential=AzureSasCredential(sas_token),
     )
     return service.get_container_client(container_name)
 

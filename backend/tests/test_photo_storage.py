@@ -23,11 +23,10 @@ class LawyerPhotoStorageTests(unittest.TestCase):
                         "https://photos.blob.core.windows.net"
                     ),
                     photo_storage.CONTAINER_ENV: "lawyer-photos",
+                    photo_storage.SAS_TOKEN_ENV: "test-sas-token",
                 },
             ),
-            patch(
-                "app.lawyer.photo_storage.DefaultAzureCredential"
-            ) as credential,
+            patch("app.lawyer.photo_storage.AzureSasCredential") as credential,
             patch(
                 "app.lawyer.photo_storage.BlobServiceClient"
             ) as service,
@@ -47,6 +46,7 @@ class LawyerPhotoStorageTests(unittest.TestCase):
             account_url="https://photos.blob.core.windows.net",
             credential=credential.return_value,
         )
+        credential.assert_called_once_with("test-sas-token")
         container_client.get_blob_client.assert_called_with("portrait.png")
         blob_client.upload_blob.assert_called_once()
         upload = blob_client.upload_blob.call_args.kwargs
@@ -54,15 +54,16 @@ class LawyerPhotoStorageTests(unittest.TestCase):
         self.assertFalse(upload["overwrite"])
         container_client.delete_blob.assert_called_once_with("portrait.png")
 
-    def test_blob_photo_storage_requires_both_configuration_values(self):
+    def test_blob_photo_storage_requires_complete_configuration(self):
         with patch.dict(
             os.environ,
             {
                 photo_storage.ACCOUNT_URL_ENV: "https://photos.blob.core.windows.net",
                 photo_storage.CONTAINER_ENV: "",
+                photo_storage.SAS_TOKEN_ENV: "test-sas-token",
             },
         ):
-            with self.assertRaisesRegex(RuntimeError, "must be configured"):
+            with self.assertRaisesRegex(RuntimeError, "must all be configured"):
                 photo_storage.get_photo_stream("portrait.png")
 
     def test_missing_blob_photo_returns_none(self):
@@ -74,9 +75,10 @@ class LawyerPhotoStorageTests(unittest.TestCase):
                         "https://photos.blob.core.windows.net"
                     ),
                     photo_storage.CONTAINER_ENV: "lawyer-photos",
+                    photo_storage.SAS_TOKEN_ENV: "test-sas-token",
                 },
             ),
-            patch("app.lawyer.photo_storage.DefaultAzureCredential"),
+            patch("app.lawyer.photo_storage.AzureSasCredential"),
             patch(
                 "app.lawyer.photo_storage.BlobServiceClient"
             ) as service,

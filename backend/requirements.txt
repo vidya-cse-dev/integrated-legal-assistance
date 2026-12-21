@@ -22,6 +22,7 @@ joblib==1.6.0
 matplotlib>=3.9,<4
 requests>=2.32,<3
 azure-storage-blob>=12.23,<13
+azure-identity>=1.19,<2
 faiss-cpu>=1.15.1,<2
 sentence-transformers>=6.2,<7
 pyarrow>=25,<26

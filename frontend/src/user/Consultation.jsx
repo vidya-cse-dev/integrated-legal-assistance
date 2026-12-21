@@ -67,6 +67,11 @@ function Consultation() {
     event.preventDefault()
     setSubmissionError('')
 
+    if (!selectedLawyer?.id) {
+      setSubmissionError(t('consultationPage.lawyerRequired'))
+      return
+    }
+
     const token = getAccessToken()
     if (selectedLawyer?.source === 'recommendation' && !token) {
       setSubmissionError(t('consultationPage.signInRequired'))

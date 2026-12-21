@@ -23,6 +23,7 @@ class LawyerPhotoStorageTests(unittest.TestCase):
                         "https://photos.blob.core.windows.net"
                     ),
                     photo_storage.CONTAINER_ENV: "lawyer-photos",
+                    photo_storage.AUTH_MODE_ENV: "sas",
                     photo_storage.SAS_TOKEN_ENV: "test-sas-token",
                 },
             ),
@@ -60,10 +61,50 @@ class LawyerPhotoStorageTests(unittest.TestCase):
             {
                 photo_storage.ACCOUNT_URL_ENV: "https://photos.blob.core.windows.net",
                 photo_storage.CONTAINER_ENV: "",
+                photo_storage.AUTH_MODE_ENV: "sas",
                 photo_storage.SAS_TOKEN_ENV: "test-sas-token",
             },
         ):
-            with self.assertRaisesRegex(RuntimeError, "must all be configured"):
+            with self.assertRaisesRegex(RuntimeError, "must both be configured"):
+                photo_storage.get_photo_stream("portrait.png")
+
+    def test_managed_identity_blob_storage_uses_default_credential(self):
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    photo_storage.ACCOUNT_URL_ENV: (
+                        "https://photos.blob.core.windows.net"
+                    ),
+                    photo_storage.CONTAINER_ENV: "lawyer-photos",
+                    photo_storage.AUTH_MODE_ENV: "managed_identity",
+                    photo_storage.SAS_TOKEN_ENV: "",
+                },
+            ),
+            patch("app.lawyer.photo_storage.DefaultAzureCredential") as credential,
+            patch("app.lawyer.photo_storage.BlobServiceClient") as service,
+        ):
+            photo_storage._get_container_client()
+
+        credential.assert_called_once_with()
+        service.assert_called_once_with(
+            account_url="https://photos.blob.core.windows.net",
+            credential=credential.return_value,
+        )
+
+    def test_managed_identity_rejects_a_configured_sas_token(self):
+        with patch.dict(
+            os.environ,
+            {
+                photo_storage.ACCOUNT_URL_ENV: (
+                    "https://photos.blob.core.windows.net"
+                ),
+                photo_storage.CONTAINER_ENV: "lawyer-photos",
+                photo_storage.AUTH_MODE_ENV: "managed_identity",
+                photo_storage.SAS_TOKEN_ENV: "must-not-be-used",
+            },
+        ):
+            with self.assertRaisesRegex(RuntimeError, "Do not set"):
                 photo_storage.get_photo_stream("portrait.png")
 
     def test_missing_blob_photo_returns_none(self):
@@ -75,6 +116,7 @@ class LawyerPhotoStorageTests(unittest.TestCase):
                         "https://photos.blob.core.windows.net"
                     ),
                     photo_storage.CONTAINER_ENV: "lawyer-photos",
+                    photo_storage.AUTH_MODE_ENV: "sas",
                     photo_storage.SAS_TOKEN_ENV: "test-sas-token",
                 },
             ),

@@ -163,6 +163,31 @@ context. These shared records are not verified cases handled by that lawyer.
 Duration predictions use resolved rows with valid dates. Approved Court-linked
 cases are not mixed into this model data.
 
+### Public legal document retrieval
+
+The public-user legal retrieval service uses a pinned KanoonGPT corpus revision
+and a pinned CPU sentence-embedding model. The backend container workflow
+builds and caches the processed SQLite document store, packages it with the
+FAISS index, and downloads the pinned model into the image so retrieval works
+without runtime model downloads. The image smoke test performs an actual
+retrieval query. The corpus does not provide verified official-source URLs, so
+retrieved material is informational and is not an authoritative citation or
+legal advice.
+
+### Production Gemini authentication
+
+The Gemini Enterprise Agent Platform client uses Google Application Default
+Credentials (ADC), plus `GOOGLE_CLOUD_PROJECT` and
+`GOOGLE_CLOUD_LOCATION`; it does not authenticate with `GEMINI_API_KEY`.
+Configure ADC for the Container App using an identity/federation credential
+file exposed only through a protected secret mount and set
+`GOOGLE_APPLICATION_CREDENTIALS` to that file path. Prefer workload identity
+federation; if a service-account key is unavoidable, keep it in the Azure secret
+store, grant least privilege, and rotate it. The Gemini Developer API uses
+`GEMINI_API_KEY`, but Google's supported-region list does not include Hong Kong,
+the physical location of Azure East Asia, so that provider is not suitable for
+the current backend region.
+
 Lawyers can add self-reported cases in My Cases manually or by importing CSV,
 XLS, or XLSX files (up to 50 MB). Imports use the court dataset field mapping
 and validation flow and link each case to the authenticated lawyer. Uploaded
@@ -302,11 +327,13 @@ saving their professional profile after registration. Locally, photo files are
 stored under the repository's non-public `private_storage/lawyer_photos`
 directory. For Azure Container Apps, configure
 `LAWYER_PHOTO_STORAGE_ACCOUNT_URL` and `LAWYER_PHOTO_STORAGE_CONTAINER` for a
-private Blob container and set `LAWYER_PHOTO_STORAGE_SAS_TOKEN` from a
-container-scoped SAS stored as an Azure Container App secret and referenced
-with `secretRef`. Restrict the SAS to read, create, write, and delete, and
-rotate it before its expiry; do not put storage keys or SAS values in source
-control, plain application settings, or frontend code. The public
+private Blob container, set `LAWYER_PHOTO_STORAGE_AUTH=managed_identity`, and
+assign the Container App's system identity `Storage Blob Data Contributor`
+access scoped to that container. This avoids a storage key or SAS secret. The
+legacy `LAWYER_PHOTO_STORAGE_AUTH=sas` mode remains supported for deployments
+without managed identity; in that case, keep a container-scoped SAS in an Azure
+Container App secret and rotate it before expiry. Never put storage keys or SAS
+values in source control, plain application settings, or frontend code. The public
 lawyer-photo endpoint streams images from the configured store, and the public
 directory and legal-query recommendations return the photo URL when a profile
 has one.

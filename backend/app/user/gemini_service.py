@@ -7,6 +7,7 @@ import httpx
 from dotenv import load_dotenv
 from fastapi import HTTPException
 from google import genai
+from google.auth.exceptions import DefaultCredentialsError
 from google.genai import errors, types
 
 logger = logging.getLogger(__name__)
@@ -25,11 +26,6 @@ GEMINI_HEALTH_TIMEOUT_MS = 10_000
 
 
 def _client(*, timeout_ms: int = GEMINI_HTTP_TIMEOUT_MS) -> genai.Client:
-    if not GEMINI_API_KEY:
-        raise HTTPException(
-            status_code=503,
-            detail="Gemini is not configured. Set GEMINI_API_KEY in the backend environment.",
-        )
     if not GEMINI_MODEL:
         raise HTTPException(
             status_code=503,
@@ -42,6 +38,11 @@ def _client(*, timeout_ms: int = GEMINI_HTTP_TIMEOUT_MS) -> genai.Client:
                 "Gemini is not configured. Set GEMINI_API_PROVIDER to "
                 "'developer' or 'agent_platform'."
             ),
+        )
+    if GEMINI_API_PROVIDER == "developer" and not GEMINI_API_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="Gemini is not configured. Set GEMINI_API_KEY in the backend environment.",
         )
     if GEMINI_API_PROVIDER == "agent_platform":
         if not GOOGLE_CLOUD_PROJECT:
@@ -75,7 +76,6 @@ def _client(*, timeout_ms: int = GEMINI_HTTP_TIMEOUT_MS) -> genai.Client:
     if GEMINI_API_PROVIDER == "agent_platform":
         return genai.Client(
             enterprise=True,
-            api_key=GEMINI_API_KEY,
             project=GOOGLE_CLOUD_PROJECT,
             location=GOOGLE_CLOUD_LOCATION,
             http_options=http_options,
@@ -109,6 +109,15 @@ def _api_error_to_http_exception(exc: errors.APIError) -> HTTPException:
             detail="Gemini rejected the API key. Check GEMINI_API_KEY and project access.",
         )
     if exc.code in (401, 403):
+        if GEMINI_API_PROVIDER == "agent_platform":
+            return HTTPException(
+                status_code=503,
+                detail=(
+                    "Gemini Agent Platform rejected Google Cloud credentials "
+                    "or project access. Check Application Default Credentials, "
+                    "IAM permissions, and model access."
+                ),
+            )
         return HTTPException(
             status_code=503,
             detail="Gemini rejected the API key or the key lacks access. Check GEMINI_API_KEY and project access.",
@@ -201,6 +210,17 @@ async def generate_gemini_text(
         )
     except HTTPException:
         raise
+    except DefaultCredentialsError as exc:
+        logger.warning(
+            "Google Cloud Application Default Credentials are unavailable."
+        )
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Gemini Agent Platform credentials are unavailable. Configure "
+                "Application Default Credentials for the backend."
+            ),
+        ) from exc
     except errors.APIError as exc:
         raise _api_error_to_http_exception(exc) from exc
     except httpx.TimeoutException as exc:
@@ -230,7 +250,7 @@ async def generate_gemini_text(
 
 
 async def check_gemini_health() -> dict[str, str | bool]:
-    if not GEMINI_API_KEY:
+    if GEMINI_API_PROVIDER == "developer" and not GEMINI_API_KEY:
         return {
             "status": "unavailable",
             "model": GEMINI_MODEL,
@@ -256,6 +276,16 @@ async def check_gemini_health() -> dict[str, str | bool]:
             "model": GEMINI_MODEL,
             "model_available": False,
             "message": str(exc.detail),
+        }
+    except DefaultCredentialsError:
+        return {
+            "status": "unavailable",
+            "model": GEMINI_MODEL,
+            "model_available": False,
+            "message": (
+                "Google Cloud Application Default Credentials are not "
+                "configured for Gemini Agent Platform."
+            ),
         }
     except (TimeoutError, errors.ContinuationInterruptedError, httpx.TimeoutException):
         return {

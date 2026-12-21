@@ -11,3 +11,8 @@
 !datasets/processed/
 !datasets/processed/lawyer_ml/
 !datasets/processed/lawyer_ml/model_evaluation_report.json
+!datasets/processed/public_user/
+!datasets/processed/public_user/kanoongpt-2076bfec32606be71d5d86d5964678b9ee5fac9a/
+!datasets/processed/public_user/kanoongpt-2076bfec32606be71d5d86d5964678b9ee5fac9a/index_manifest.json
+!datasets/processed/public_user/kanoongpt-2076bfec32606be71d5d86d5964678b9ee5fac9a/legal_index.faiss
+!datasets/processed/public_user/kanoongpt-2076bfec32606be71d5d86d5964678b9ee5fac9a/documents.sqlite3

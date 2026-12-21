@@ -695,6 +695,37 @@ class LawyerProfileTests(unittest.TestCase):
         self.assertEqual(response.status_code, 409)
         self.assertIn("Demo lawyer profiles", response.json()["detail"])
 
+    def test_consultation_requires_a_selected_lawyer(self):
+        consultation_count = self.session.scalar(
+            text("SELECT COUNT(*) FROM consultation_requests")
+        )
+        for lawyer_id in ("missing", None):
+            request_data = {
+                "subject": "Notary registration support",
+                "description": "I need help with the application.",
+                "contact_name": "Public User",
+                "contact_email": "public@example.com",
+                "contact_phone": "+1 555 010 4444",
+                "requested_date": "2026-11-10T12:00:00",
+            }
+            if lawyer_id != "missing":
+                request_data["lawyer_id"] = lawyer_id
+
+            response = self.client.post(
+                "/api/v1/consultations",
+                headers=self.customer_headers,
+                json=request_data,
+            )
+
+            self.assertEqual(response.status_code, 422)
+
+        self.assertEqual(
+            self.session.scalar(
+                text("SELECT COUNT(*) FROM consultation_requests")
+            ),
+            consultation_count,
+        )
+
     def test_completed_consultation_feedback_is_private_single_use_and_affects_performance_rank(self):
         self.session.execute(text("""
             INSERT INTO users

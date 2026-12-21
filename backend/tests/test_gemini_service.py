@@ -5,6 +5,7 @@ from unittest.mock import Mock, patch
 
 import httpx
 from fastapi import HTTPException
+from google.auth.exceptions import DefaultCredentialsError
 from google.genai import errors
 
 from app.user import gemini_service
@@ -73,7 +74,10 @@ class GeminiServiceTests(unittest.TestCase):
         self.assertTrue(client.closed)
 
     def test_missing_api_key_returns_configuration_error(self):
-        with patch.object(gemini_service, "GEMINI_API_KEY", ""):
+        with (
+            patch.object(gemini_service, "GEMINI_API_KEY", ""),
+            patch.object(gemini_service, "GEMINI_API_PROVIDER", "developer"),
+        ):
             with self.assertRaises(HTTPException) as error:
                 asyncio.run(
                     gemini_service.generate_gemini_text("system", "prompt")
@@ -224,9 +228,9 @@ class GeminiServiceTests(unittest.TestCase):
                 self.assertEqual(error.exception.status_code, 503)
                 self.assertIn(setting, error.exception.detail)
 
-    def test_agent_platform_client_uses_project_location_and_api_key(self):
+    def test_agent_platform_client_uses_application_default_credentials(self):
         with (
-            patch.object(gemini_service, "GEMINI_API_KEY", "test-key"),
+            patch.object(gemini_service, "GEMINI_API_KEY", ""),
             patch.object(gemini_service, "GEMINI_API_PROVIDER", "agent_platform"),
             patch.object(gemini_service, "GOOGLE_CLOUD_PROJECT", "project-id"),
             patch.object(gemini_service, "GOOGLE_CLOUD_LOCATION", "asia-south1"),
@@ -236,10 +240,10 @@ class GeminiServiceTests(unittest.TestCase):
 
         kwargs = create_client.call_args.kwargs
         self.assertTrue(kwargs["enterprise"])
-        self.assertEqual(kwargs["api_key"], "test-key")
         self.assertEqual(kwargs["project"], "project-id")
         self.assertEqual(kwargs["location"], "asia-south1")
         self.assertEqual(kwargs["http_options"].api_version, "v1")
+        self.assertNotIn("api_key", kwargs)
 
     def test_health_checks_model_access_without_generating_content(self):
         client = FakeClient()
@@ -298,12 +302,60 @@ class GeminiServiceTests(unittest.TestCase):
         self.assertNotIn("private timeout detail", health["message"])
 
     def test_health_rejects_missing_api_key(self):
-        with patch.object(gemini_service, "GEMINI_API_KEY", ""):
+        with (
+            patch.object(gemini_service, "GEMINI_API_KEY", ""),
+            patch.object(gemini_service, "GEMINI_API_PROVIDER", "developer"),
+        ):
             health = asyncio.run(gemini_service.check_gemini_health())
 
         self.assertEqual(health["status"], "unavailable")
         self.assertFalse(health["model_available"])
         self.assertIn("GEMINI_API_KEY", health["message"])
+
+    def test_agent_platform_health_reports_missing_application_credentials(self):
+        with (
+            patch.object(gemini_service, "GEMINI_API_PROVIDER", "agent_platform"),
+            patch.object(gemini_service, "GEMINI_API_KEY", ""),
+            patch.object(
+                gemini_service,
+                "_check_model_access",
+                side_effect=DefaultCredentialsError("private credential detail"),
+            ),
+        ):
+            health = asyncio.run(gemini_service.check_gemini_health())
+
+        self.assertEqual(health["status"], "unavailable")
+        self.assertFalse(health["model_available"])
+        self.assertIn("Application Default Credentials", health["message"])
+        self.assertNotIn("private credential detail", health["message"])
+
+    def test_agent_platform_request_reports_missing_application_credentials(self):
+        with (
+            patch.object(gemini_service, "GEMINI_API_PROVIDER", "agent_platform"),
+            patch.object(
+                gemini_service,
+                "_generate_content",
+                side_effect=DefaultCredentialsError("private credential detail"),
+            ),
+        ):
+            with self.assertRaises(HTTPException) as error:
+                asyncio.run(
+                    gemini_service.generate_gemini_text("system", "prompt")
+                )
+
+        self.assertEqual(error.exception.status_code, 503)
+        self.assertIn("Application Default Credentials", error.exception.detail)
+        self.assertNotIn("private credential detail", error.exception.detail)
+
+    def test_agent_platform_auth_errors_do_not_refer_to_api_keys(self):
+        with patch.object(gemini_service, "GEMINI_API_PROVIDER", "agent_platform"):
+            error = gemini_service._api_error_to_http_exception(
+                errors.APIError(403, {"error": {"message": "permission denied"}})
+            )
+
+        self.assertEqual(error.status_code, 503)
+        self.assertIn("Application Default Credentials", error.detail)
+        self.assertIn("IAM permissions", error.detail)
 
 
 if __name__ == "__main__":

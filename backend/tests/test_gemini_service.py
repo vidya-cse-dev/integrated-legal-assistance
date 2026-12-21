@@ -1,6 +1,7 @@
 import asyncio
 import datetime
 import json
+import os
 import unittest
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
@@ -12,6 +13,8 @@ from google.auth.exceptions import DefaultCredentialsError, RefreshError
 from google.genai import errors
 
 from app.user import gemini_service
+
+AZURE_WIF_TEST_CLIENT_ID = "173a0777-48f2-4fc8-91a8-c4f7488ae0da"
 
 
 class FakeAuthResponse:
@@ -100,14 +103,18 @@ class GeminiServiceTests(unittest.TestCase):
             patch.object(
                 gemini_service,
                 "IDENTITY_ENDPOINT",
-                "http://localhost:42356/identity/token",
+                "http://localhost:42356/identity/token?existing=preserve&client_id=stale&resource=stale&api-version=stale",
             ),
             patch.object(gemini_service, "IDENTITY_HEADER", "platform-header-value"),
+            patch.dict(
+                os.environ,
+                {"AZURE_WIF_CLIENT_ID": AZURE_WIF_TEST_CLIENT_ID},
+            ),
         )
 
     def test_workload_identity_config_acquires_and_exchanges_azure_token(self):
         settings = self._set_workload_identity_settings()
-        with settings[0], settings[1], settings[2], settings[3]:
+        with settings[0], settings[1], settings[2], settings[3], settings[4]:
             credentials = gemini_service._workload_identity_credentials()
 
         request = FakeAuthRequest()
@@ -126,6 +133,8 @@ class GeminiServiceTests(unittest.TestCase):
             parse_qs(urlsplit(azure_request["url"]).query),
             {
                 "api-version": ["2019-08-01"],
+                "client_id": [AZURE_WIF_TEST_CLIENT_ID],
+                "existing": ["preserve"],
                 "resource": ["api://fd2ca099-fb69-4da9-bed3-889b9f79974d"],
             },
         )
@@ -152,7 +161,7 @@ class GeminiServiceTests(unittest.TestCase):
 
     def test_workload_identity_credentials_automatically_refresh_expired_tokens(self):
         settings = self._set_workload_identity_settings()
-        with settings[0], settings[1], settings[2], settings[3]:
+        with settings[0], settings[1], settings[2], settings[3], settings[4]:
             credentials = gemini_service._workload_identity_credentials()
 
         request = FakeAuthRequest()
@@ -172,7 +181,7 @@ class GeminiServiceTests(unittest.TestCase):
 
     def test_workload_identity_rejects_failed_azure_token_acquisition(self):
         settings = self._set_workload_identity_settings()
-        with settings[0], settings[1], settings[2], settings[3]:
+        with settings[0], settings[1], settings[2], settings[3], settings[4]:
             credentials = gemini_service._workload_identity_credentials()
 
         request = FakeAuthRequest(azure_status=401)
@@ -228,6 +237,15 @@ class GeminiServiceTests(unittest.TestCase):
                         gemini_service._workload_identity_credentials()
 
                 self.assertIn(missing_setting, str(error.exception))
+
+    def test_workload_identity_requires_azure_client_id(self):
+        settings = self._set_workload_identity_settings()
+        with settings[0], settings[1], settings[2], settings[3], settings[4]:
+            with patch.dict(os.environ, {"AZURE_WIF_CLIENT_ID": ""}):
+                with self.assertRaises(DefaultCredentialsError) as error:
+                    gemini_service._workload_identity_credentials()
+
+        self.assertIn("AZURE_WIF_CLIENT_ID", str(error.exception))
 
     def test_generate_content_uses_configured_model_and_closes_client(self):
         client = FakeClient(response=SimpleNamespace(output_text="Grounded answer."))

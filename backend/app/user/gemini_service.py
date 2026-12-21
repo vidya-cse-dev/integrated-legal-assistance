@@ -40,11 +40,13 @@ GEMINI_HEALTH_TIMEOUT_MS = 10_000
 
 
 def _workload_identity_credentials() -> identity_pool.Credentials:
+    azure_wif_client_id = os.getenv("AZURE_WIF_CLIENT_ID", "").strip()
     required_settings = {
         "GOOGLE_WORKLOAD_IDENTITY_PROVIDER": GOOGLE_WORKLOAD_IDENTITY_PROVIDER,
         "AZURE_WIF_RESOURCE": AZURE_WIF_RESOURCE,
         "IDENTITY_ENDPOINT": IDENTITY_ENDPOINT,
         "IDENTITY_HEADER": IDENTITY_HEADER,
+        "AZURE_WIF_CLIENT_ID": azure_wif_client_id,
     }
     missing_settings = [
         setting for setting, value in required_settings.items() if not value
@@ -64,12 +66,13 @@ def _workload_identity_credentials() -> identity_pool.Credentials:
     query = [
         (key, value)
         for key, value in parse_qsl(endpoint.query, keep_blank_values=True)
-        if key not in {"api-version", "resource"}
+        if key.casefold() not in {"api-version", "resource", "client_id"}
     ]
     query.extend(
         (
             ("api-version", "2019-08-01"),
             ("resource", AZURE_WIF_RESOURCE),
+            ("client_id", azure_wif_client_id),
         )
     )
     identity_url = urlunsplit(
